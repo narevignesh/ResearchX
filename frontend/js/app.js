@@ -151,35 +151,38 @@ function initHomePage() {
         uploadSpinner?.classList.remove('d-none');
         if (uploadNotice) {
             uploadNotice.classList.remove('d-none');
-            uploadNotice.innerText = `Extracting concepts & searching Kaggle arXiv dataset for "${file.name}"...`;
+            uploadNotice.innerText = `Ingesting & analyzing paper "${file.name}" with PyMuPDF...`;
         }
 
         const formData = new FormData();
         formData.append('file', file);
 
         try {
-            const resp = await fetch('/api/search/upload-pdf', {
+            const resp = await fetch('/api/upload/analyze-pdf', {
                 method: 'POST',
                 body: formData
             });
             const data = await resp.json();
 
             if (!resp.ok || !data.success) {
-                alert(data.error || 'Failed to process PDF.');
+                alert(data.detail || data.error || 'Failed to process PDF.');
                 return;
             }
 
-            const topic = data.detected_topic || file.name.replace('.pdf', '');
-            const papers = (data.retrieval_results?.results || []).map(r => ({
-                ...r.paper,
-                relevance_score: r.relevance_score,
-                matching_keywords: r.matching_keywords || []
-            }));
-
-            saveRecentSearch(topic);
-            sessionStorage.setItem('rx_active_topic', topic);
+            const paper = data.paper;
+            sessionStorage.setItem('rx_uploaded_paper', JSON.stringify(paper));
+            sessionStorage.setItem('rx_active_paper_id', paper.id);
+            sessionStorage.setItem('rx_active_paper', JSON.stringify(paper));
+            
+            // Add to active retrieved papers list if not present
+            let papers = JSON.parse(sessionStorage.getItem('rx_retrieved_papers') || '[]');
+            papers = papers.filter(p => p.id !== paper.id && p.clean_id !== paper.id);
+            papers.unshift(paper);
             sessionStorage.setItem('rx_retrieved_papers', JSON.stringify(papers));
-            window.location.href = `/search?q=${encodeURIComponent(topic)}`;
+            
+            saveRecentSearch(paper.title || file.name);
+
+            window.location.href = data.redirect_url || `/summary?paper_id=${encodeURIComponent(paper.id)}&workflow=uploaded`;
 
         } catch (err) {
             alert(`Error: ${err.message}`);
@@ -424,6 +427,41 @@ async function initSummaryPage() {
 
     if (activeTopicHeader) activeTopicHeader.innerText = `"${state.activeTopic}"`;
 
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlPid = urlParams.get('paper_id');
+    const workflow = urlParams.get('workflow');
+
+    // Handle Uploaded Paper workflow
+    if (urlPid && urlPid.startsWith('upload_')) {
+        let uploadedPaper = null;
+        try {
+            const stored = sessionStorage.getItem('rx_uploaded_paper');
+            if (stored) {
+                uploadedPaper = JSON.parse(stored);
+            }
+        } catch (e) {}
+
+        if (!uploadedPaper || uploadedPaper.id !== urlPid) {
+            try {
+                const uResp = await fetch(`/api/upload/paper/${urlPid}`);
+                if (uResp.ok) {
+                    uploadedPaper = await uResp.json();
+                }
+            } catch (e) {}
+        }
+
+        if (uploadedPaper) {
+            const exists = state.retrievedPapers.some(p => p.id === uploadedPaper.id || p.clean_id === uploadedPaper.id);
+            if (!exists) {
+                state.retrievedPapers = [uploadedPaper, ...state.retrievedPapers];
+                sessionStorage.setItem('rx_retrieved_papers', JSON.stringify(state.retrievedPapers));
+            }
+            if (activeTopicHeader) {
+                activeTopicHeader.innerText = `Uploaded Paper: "${uploadedPaper.title}"`;
+            }
+        }
+    }
+
     // Load papers into state if empty
     if (state.retrievedPapers.length === 0) {
         try {
@@ -438,17 +476,16 @@ async function initSummaryPage() {
         } catch (e) {}
     }
 
-    if (headerPaperCount) headerPaperCount.innerText = `${state.retrievedPapers.length} Papers Retrieved`;
+    if (headerPaperCount) headerPaperCount.innerText = `${state.retrievedPapers.length} Papers Available`;
 
     // Populate paper dropdown
     if (paperSelect) {
         paperSelect.innerHTML = state.retrievedPapers.map(p => {
             const cleanId = p.clean_id || (p.id.startsWith('abs-') ? p.id.substring(4) : p.id);
-            return `<option value="${cleanId}">[${cleanId}] ${p.title}</option>`;
+            const prefix = (cleanId.startsWith('upload_') || p.is_uploaded) ? '[Uploaded] ' : `[${cleanId}] `;
+            return `<option value="${cleanId}">${prefix}${p.title}</option>`;
         }).join('');
 
-        const urlParams = new URLSearchParams(window.location.search);
-        const urlPid = urlParams.get('paper_id');
         if (urlPid) {
             paperSelect.value = urlPid;
         }
@@ -658,10 +695,37 @@ async function initSummaryPage() {
         };
 
         const cleanId = paper.clean_id || paperId;
+        const isUploaded = (cleanId && cleanId.startsWith('upload_')) || paper.is_uploaded;
+
         document.getElementById('indivPaperTitle').innerText = paper.title;
-        document.getElementById('indivPaperMeta').innerText = `arXiv:${cleanId} • ${paper.authors} • ${paper.publication_date || '2024'}`;
-        document.getElementById('indivArxivLink').href = `https://arxiv.org/abs/${cleanId}`;
-        document.getElementById('indivPdfLink').href = `https://arxiv.org/pdf/${cleanId}.pdf`;
+
+        if (isUploaded) {
+            document.getElementById('indivPaperMeta').innerText = `Uploaded Document • ${paper.authors || 'Extracted via PyMuPDF'} • ${paper.publication_date || '2024'}`;
+            const arxivLink = document.getElementById('indivArxivLink');
+            if (arxivLink) {
+                arxivLink.href = '#';
+                arxivLink.innerHTML = '<i class="bi bi-file-earmark-pdf"></i> Uploaded PDF';
+                arxivLink.onclick = (e) => { e.preventDefault(); };
+            }
+            const pdfLink = document.getElementById('indivPdfLink');
+            if (pdfLink) {
+                pdfLink.href = `/api/pdf/view/${cleanId}`;
+                pdfLink.target = '_blank';
+            }
+        } else {
+            document.getElementById('indivPaperMeta').innerText = `arXiv:${cleanId} • ${paper.authors} • ${paper.publication_date || '2024'}`;
+            const arxivLink = document.getElementById('indivArxivLink');
+            if (arxivLink) {
+                arxivLink.href = `https://arxiv.org/abs/${cleanId}`;
+                arxivLink.innerHTML = '<i class="bi bi-box-arrow-up-right"></i> arXiv';
+                arxivLink.onclick = null;
+            }
+            const pdfLink = document.getElementById('indivPdfLink');
+            if (pdfLink) {
+                pdfLink.href = `/api/pdf/view/${cleanId}`;
+                pdfLink.target = '_blank';
+            }
+        }
 
         // Check local cache
         if (state.summariesCache[cleanId]) {
@@ -702,7 +766,7 @@ async function initSummaryPage() {
         const markdownBody = data.full_summary_markdown || data.summary || '';
         
         // Remove duplicate Executive summary from body if already highlighted in card
-        let cleanBody = markdownBody.replace(/###\s*A\.\s*Executive Summary[\s\S]*?(?=###\s*B\.|\Z)/i, '').trim();
+        let cleanBody = markdownBody.replace(/###\s*(?:1\.|A\.)?\s*Executive Summary[\s\S]*?(?=###\s*(?:2\.|B\.)|\Z)/i, '').trim();
         
         if (indivSummaryRendered) {
             indivSummaryRendered.innerHTML = renderMarkdown(cleanBody);
@@ -765,7 +829,7 @@ async function initSummaryPage() {
         }
 
         let fullText = data.full_synthesis_text || '';
-        let cleanText = fullText.replace(/###\s*1\.\s*Executive Synthesis[\s\S]*?(?=###\s*2\.|\Z)/i, '').trim();
+        let cleanText = fullText.replace(/###\s*(?:1\.|A\.)?\s*Executive Synthesis[\s\S]*?(?=###\s*(?:2\.|B\.)|\Z)/i, '').trim();
 
         if (combSummaryRendered) {
             combSummaryRendered.innerHTML = renderMarkdown(cleanText);

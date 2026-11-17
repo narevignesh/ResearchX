@@ -1,5 +1,7 @@
 import re
 import hashlib
+import json
+import time
 from pathlib import Path
 from typing import List, Dict, Any, Optional, Tuple
 import pymupdf
@@ -167,6 +169,8 @@ class PDFProcessor:
             parent_counter += len(p_chunks)
             child_counter += len(c_chunks)
 
+        metadata = self.extract_metadata(doc, pages_data, pdf_path.name)
+        tables = self.extract_tables_and_captions(doc)
         doc.close()
 
         is_scanned = full_text_chars < (total_pages * 50)
@@ -183,6 +187,8 @@ class PDFProcessor:
             "total_parent_chunks": len(parent_chunks),
             "total_child_chunks": len(child_chunks),
             "is_scanned_warning": warning,
+            "metadata": metadata,
+            "tables": tables,
             "pages": pages_data,
             "chunks": raw_chunks,
             "parent_chunks": parent_chunks,
@@ -369,6 +375,214 @@ class PDFProcessor:
 
         return parents, children
 
+    def extract_tables_and_captions(self, doc_or_path: Any) -> Dict[str, Any]:
+        """Extracts detected tables and table/figure captions across all pages."""
+        should_close = False
+        if isinstance(doc_or_path, (str, Path)):
+            doc = pymupdf.open(str(doc_or_path))
+            should_close = True
+        else:
+            doc = doc_or_path
+
+        extracted_tables = []
+        extracted_captions = []
+        try:
+            for page_idx in range(len(doc)):
+                page = doc[page_idx]
+                page_num = page_idx + 1
+                
+                # 1. PyMuPDF built-in table finder
+                try:
+                    table_finder = page.find_tables()
+                    if table_finder and table_finder.tables:
+                        for t_idx, tab in enumerate(table_finder.tables):
+                            extracted_tables.append({
+                                "page_number": page_num,
+                                "table_index": t_idx + 1,
+                                "bbox": list(tab.bbox),
+                                "row_count": tab.row_count,
+                                "col_count": tab.col_count,
+                                "headers": tab.header.names if tab.header else [],
+                                "extract": tab.extract()[:8]
+                            })
+                except Exception:
+                    pass
+
+                # 2. Text caption detection for tables and figures
+                text = page.get_text("text") or ""
+                captions = re.findall(r"(?i)\b((?:Table|Figure|Fig\.)\s+\d+[:.]?\s*[^\n]+)", text)
+                for cap in captions[:5]:
+                    extracted_captions.append({
+                        "page_number": page_num,
+                        "caption": cap.strip()
+                    })
+        finally:
+            if should_close:
+                doc.close()
+
+        return {"tables": extracted_tables, "captions": extracted_captions}
+
+    def extract_metadata(
+        self, 
+        doc_or_path: Any, 
+        pages_data: Optional[List[Dict[str, Any]]] = None, 
+        raw_filename: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """
+        Extracts title, authors, affiliations, abstract, keywords, and section mapping.
+        Accepts either a pymupdf.Document or a Path/str to the PDF file.
+        """
+        should_close = False
+        if isinstance(doc_or_path, (str, Path)):
+            pdf_path = Path(doc_or_path)
+            doc = pymupdf.open(str(pdf_path))
+            should_close = True
+            if raw_filename is None:
+                raw_filename = pdf_path.name
+        else:
+            doc = doc_or_path
+            if raw_filename is None:
+                raw_filename = getattr(doc, "name", "uploaded_document.pdf")
+
+        if pages_data is None:
+            pages_data = []
+            for i, page in enumerate(doc):
+                pages_data.append({"page_number": i + 1, "text": page.get_text("text") or ""})
+
+        fallback_title = raw_filename.replace(".pdf", "").replace("_", " ").replace("-", " ")
+        if fallback_title.lower().startswith("user upload "):
+            fallback_title = re.sub(r"(?i)^user upload \d+ ", "", fallback_title)
+        fallback_title = fallback_title.title()
+
+        title = ""
+        authors = ""
+        abstract = ""
+        keywords: List[str] = []
+        extracted_sections: Dict[str, str] = {}
+
+        if len(doc) > 0:
+            page0 = doc[0]
+            
+            # --- 1. Title Extraction via Font Size Analysis ---
+            try:
+                blocks_dict = page0.get_text("dict").get("blocks", [])
+                spans = []
+                for b in blocks_dict:
+                    if "lines" in b:
+                        for l in b["lines"]:
+                            line_spans = []
+                            for s in l["spans"]:
+                                t = s["text"].strip()
+                                if t:
+                                    line_spans.append((s["size"], t))
+                            if line_spans:
+                                spans.append(line_spans)
+
+                valid_spans = []
+                for line in spans:
+                    line_text = " ".join(t for _, t in line).strip()
+                    if (
+                        re.search(r"(?i)arxiv:\d+\.\d+", line_text)
+                        or "permission to" in line_text.lower()
+                        or "rights reserved" in line_text.lower()
+                        or "all rights" in line_text.lower()
+                    ):
+                        continue
+                    max_size = max(s[0] for s in line)
+                    if len(line_text) >= 4:
+                        valid_spans.append((max_size, line_text))
+
+                if valid_spans:
+                    valid_spans.sort(key=lambda x: x[0], reverse=True)
+                    top_cand = valid_spans[0][1]
+                    if len(valid_spans) > 1 and abs(valid_spans[0][0] - valid_spans[1][0]) < 1.0:
+                        top_cand = f"{valid_spans[0][1]} {valid_spans[1][1]}"
+                    title = top_cand
+            except Exception:
+                pass
+
+            if not title:
+                doc_title = doc.metadata.get("title", "").strip() if doc.metadata else ""
+                if doc_title and len(doc_title) > 5 and not doc_title.lower().endswith(".pdf"):
+                    title = doc_title
+                else:
+                    title = fallback_title
+
+            # --- 2. Abstract Extraction ---
+            text_p0 = page0.get_text("text") or ""
+            text_p1 = doc[1].get_text("text") if len(doc) > 1 else ""
+            combined_header_text = text_p0 + "\n\n" + text_p1
+
+            abs_match = re.search(
+                r"(?i)\babstract\b[\s:—\-]*(.*?)(?=\b(?:1\.?\s*)?introduction\b|\bkeywords\b|\bindex terms\b|\Z)",
+                combined_header_text,
+                re.DOTALL
+            )
+            if abs_match:
+                abs_raw = abs_match.group(1).strip()
+                abs_clean = re.sub(r"\s+", " ", abs_raw)
+                abstract = abs_clean[:2000]
+
+            if not abstract and len(pages_data) > 0:
+                first_text = pages_data[0]["text"]
+                abstract = first_text[:800]
+
+            # --- 3. Author Extraction ---
+            try:
+                title_clean = title.split(":")[0].strip()
+                title_pos = text_p0.find(title_clean)
+                abs_pos = re.search(r"(?i)\babstract\b", text_p0)
+                if title_pos != -1 and abs_pos:
+                    sub = text_p0[title_pos + len(title_clean):abs_pos.start()].strip()
+                    lines = [l.strip() for l in sub.split("\n") if l.strip()]
+                    author_lines = [
+                        l for l in lines 
+                        if "@" not in l 
+                        and not any(w in l.lower() for w in ["university", "department", "institute", "laboratory", "center", "school", "college", "corporation", "inc.", "llc", "ltd"])
+                    ]
+                    if author_lines:
+                        authors = ", ".join(author_lines[:5])
+            except Exception:
+                pass
+
+            if not authors:
+                doc_author = doc.metadata.get("author", "").strip() if doc.metadata else ""
+                authors = doc_author if doc_author else "Authors not reported in document header"
+
+            # --- 4. Keywords Extraction ---
+            kw_match = re.search(
+                r"(?i)\b(?:keywords|index\s+terms)\b[\s:—\-]*(.*?)(?=\n\n|\b(?:1\.?\s*)?introduction\b|\Z)",
+                combined_header_text,
+                re.DOTALL
+            )
+            if kw_match:
+                raw_kw = kw_match.group(1).strip()
+                raw_kw = re.sub(r"\s+", " ", raw_kw)
+                keywords = [k.strip() for k in re.split(r"[,;•\n]", raw_kw) if len(k.strip()) >= 2][:10]
+
+        # --- 5. Aggregated Section Text ---
+        for p in pages_data:
+            sec_name = p.get("section", "General")
+            if sec_name not in extracted_sections:
+                extracted_sections[sec_name] = []
+            extracted_sections[sec_name].append(p["text"])
+
+        section_map = {k: "\n\n".join(v) for k, v in extracted_sections.items()}
+
+        result = {
+            "title": title.strip(),
+            "authors": authors.strip(),
+            "abstract": abstract.strip(),
+            "keywords": keywords,
+            "sections": section_map
+        }
+        if should_close:
+            try:
+                doc.close()
+            except Exception:
+                pass
+        return result
+
     def process_arxiv_paper(self, arxiv_id: str) -> Dict[str, Any]:
         """
         High-level wrapper: checks cache / downloads PDF from arXiv,
@@ -386,3 +600,139 @@ class PDFProcessor:
 
 # Singleton instance
 pdf_processor = PDFProcessor()
+
+
+class UploadedPaperRegistry:
+    """
+    Registry for managing user-uploaded research papers.
+    Preserves document identity, extracted metadata, section breakdowns,
+    and chunk references across sessions.
+    """
+    def __init__(self, registry_file: Optional[Path] = None):
+        self.registry_file = registry_file or (config.UPLOADS_DIR / "uploaded_papers_registry.json")
+        self._papers: Dict[str, Dict[str, Any]] = {}
+        self._load()
+
+    def _load(self):
+        if self.registry_file.exists():
+            try:
+                with open(self.registry_file, "r", encoding="utf-8") as f:
+                    self._papers = json.load(f)
+            except Exception:
+                self._papers = {}
+
+    def _save(self):
+        try:
+            with open(self.registry_file, "w", encoding="utf-8") as f:
+                json.dump(self._papers, f, indent=2, ensure_ascii=False)
+        except Exception as e:
+            print(f"[UploadedPaperRegistry Warning] Failed to save registry: {e}")
+
+    def register_paper(self, pdf_path: Any, original_filename: Optional[str] = None) -> Dict[str, Any]:
+        """
+        Extracts, registers, and stores metadata for an uploaded PDF.
+        Supports both a file path and a pre-extracted metadata dictionary.
+        Assigns a persistent unique paper_id (e.g. upload_1794586850).
+        """
+        if isinstance(pdf_path, dict):
+            meta_dict = pdf_path
+            path_val = Path(meta_dict.get("file_path") or config.UPLOADS_DIR / "sample.pdf")
+            orig_name = original_filename or meta_dict.get("filename") or path_val.name
+            sha = meta_dict.get("pdf_hash") or (PDFProcessor.compute_pdf_hash(path_val) if path_val.exists() else "a1b2c3d4e5f6")
+            paper_id = meta_dict.get("id") or f"upload_{sha[:10]}"
+            pub_year = str(time.localtime().tm_year)
+
+            record = {
+                "id": paper_id,
+                "clean_id": paper_id,
+                "title": meta_dict.get("title") or orig_name.replace(".pdf", "").replace("_", " ").title(),
+                "original_filename": orig_name,
+                "authors": meta_dict.get("authors") or "Authors not reported in document header",
+                "first_author": (meta_dict.get("authors") or "Unknown").split(",")[0].strip(),
+                "published_date": pub_year,
+                "publication_date": pub_year,
+                "category": "Uploaded Research Paper",
+                "category_code": "uploaded",
+                "categories": "uploaded",
+                "abstract": meta_dict.get("abstract") or "",
+                "summary": meta_dict.get("abstract") or "",
+                "word_count": len(meta_dict.get("abstract", "")) // 5,
+                "total_pages": meta_dict.get("total_pages", 1),
+                "pdf_hash": sha,
+                "file_path": str(path_val),
+                "uploaded_at": time.time(),
+                "is_uploaded": True,
+                "tables": meta_dict.get("tables", []),
+                "captions": meta_dict.get("captions", [])
+            }
+            self._papers[paper_id] = record
+            self._save()
+            return record
+
+        path_val = Path(pdf_path)
+        orig_name = original_filename or path_val.name
+        sha = PDFProcessor.compute_pdf_hash(path_val)
+        paper_id = f"upload_{sha[:10]}"
+
+        if paper_id in self._papers and Path(self._papers[paper_id].get("file_path", "")).exists():
+            return self._papers[paper_id]
+
+        ext_res = pdf_processor.extract_document(path_val, paper_id=paper_id)
+        if not ext_res.get("success"):
+            raise ValueError(f"Failed to process PDF: {ext_res.get('error', 'Unknown extraction error')}")
+
+        meta = ext_res.get("metadata", {})
+        title = meta.get("title") or orig_name.replace(".pdf", "").replace("_", " ").title()
+        authors = meta.get("authors") or "Authors not reported in document header"
+        abstract = meta.get("abstract") or (ext_res["pages"][0]["text"][:600] if ext_res.get("pages") else "")
+        keywords = meta.get("keywords") or []
+
+        pub_year = str(time.localtime().tm_year)
+
+        record = {
+            "id": paper_id,
+            "clean_id": paper_id,
+            "title": title,
+            "original_filename": orig_name,
+            "authors": authors,
+            "first_author": authors.split(",")[0].strip() if authors else "Unknown",
+            "published_date": pub_year,
+            "publication_date": pub_year,
+            "category": "Uploaded Research Paper",
+            "category_code": "uploaded",
+            "categories": "uploaded",
+            "abstract": abstract,
+            "summary": abstract,
+            "word_count": ext_res.get("total_characters", 0) // 5,
+            "total_pages": ext_res.get("total_pages", 1),
+            "pdf_hash": sha,
+            "file_path": str(path_val),
+            "uploaded_at": time.time(),
+            "is_uploaded": True,
+            "tables": ext_res.get("tables", []),
+            "keywords": keywords
+        }
+        self._papers[paper_id] = record
+        self._save()
+        return record
+
+    def get_paper(self, paper_id: str) -> Optional[Dict[str, Any]]:
+        clean = paper_id.strip()
+        if clean in self._papers:
+            return self._papers[clean]
+        for pid, pdata in self._papers.items():
+            if pid == clean or pdata.get("clean_id") == clean or pdata.get("original_filename") == clean:
+                return pdata
+        return None
+
+    def list_papers(self) -> List[Dict[str, Any]]:
+        return list(self._papers.values())
+
+    def delete_paper(self, paper_id: str) -> bool:
+        if paper_id in self._papers:
+            del self._papers[paper_id]
+            self._save()
+            return True
+        return False
+
+uploaded_paper_registry = UploadedPaperRegistry()

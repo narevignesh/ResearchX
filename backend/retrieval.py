@@ -400,50 +400,56 @@ class HybridRetrievalEngine:
             b_rank = data["bm25_rank"] if data["bm25_rank"] is not None else 150
             s_rank = data["sem_rank"] if data["sem_rank"] is not None else 150
             base_rrf = (bm25_weight / (rrf_constant + b_rank)) + (sem_weight / (rrf_constant + s_rank))
+            norm_rrf = base_rrf / max_possible_rrf
 
-            # Calibrated Scientific Relevance Scoring
-            relevance = 0.0
-            tier_label = "Moderate Relevance"
-            match_reason = "Contextual semantic proximity"
+            # Continuous lexical coverage ratios
+            t_hits = sum(1 for t in clean_tokens if re.search(r"\b" + re.escape(t), title_lower)) if clean_tokens else 0
+            a_hits = sum(1 for t in clean_tokens if re.search(r"\b" + re.escape(t), abstract_lower)) if clean_tokens else 0
+            c_title = t_hits / max(len(clean_tokens), 1)
+            c_abs = a_hits / max(len(clean_tokens), 1)
 
+            # Continuous bonuses
+            bonus = 0.0
+            match_reason = "Contextual semantic and lexical proximity"
             if exact_phrase_title:
-                relevance = 0.98
-                tier_label = "High Relevance"
+                bonus += 0.12
                 match_reason = f"Exact research topic in title: '{q_clean}'"
             elif expansion_hits_title > 0:
-                relevance = 0.95
-                tier_label = "High Relevance"
+                bonus += 0.08
                 matched_ex = [ex for ex in expansions if re.search(r"\b" + re.escape(ex) + r"\b", title_lower)][0]
                 match_reason = f"Target scientific entity in title: '{matched_ex.title()}'"
             elif all_tokens_title:
-                relevance = 0.92
-                tier_label = "High Relevance"
-                match_reason = "All query terms present in publication title"
-            elif exact_phrase_abs:
-                relevance = 0.88
-                tier_label = "Strong Relevance"
-                match_reason = f"Exact phrase verified in abstract: '{q_clean}'"
-            elif expansion_hits_abs > 0 and (data["bm25_rank"] is not None and data["bm25_rank"] <= 30):
-                relevance = 0.85
-                tier_label = "Strong Relevance"
-                match_reason = "Core scientific concept and domain entity verified in abstract"
-            elif all_tokens_abs and data["bm25_rank"] is not None:
-                relevance = 0.80
-                tier_label = "Strong Relevance"
-                match_reason = "Conjunctive coverage of all query concepts in abstract"
-            else:
-                # Weak or partial matches: Calibrate strictly by RRF
-                norm_rrf = min(0.65, max(0.20, (base_rrf / max_possible_rrf)))
-                # If paper only has one trivial token and is not in top 20 of both, reject
-                if data["bm25_rank"] is None or (data["bm25_rank"] > 40 and not all_tokens_abs):
-                    continue
-                relevance = norm_rrf
-                tier_label = "Related Context"
-                match_reason = "Partial keyword and semantic embedding proximity"
+                bonus += 0.06
+                match_reason = "All query concepts present in publication title"
+
+            if exact_phrase_abs:
+                bonus += 0.05
+                if not exact_phrase_title:
+                    match_reason = f"Exact phrase verified in abstract: '{q_clean}'"
+            elif expansion_hits_abs > 0:
+                bonus += 0.03
+                if match_reason == "Contextual semantic and lexical proximity":
+                    match_reason = "Core scientific domain entity verified in abstract"
+
+            # Base continuous formulation: 45% RRF + 30% title coverage + 15% abstract coverage + bonuses
+            raw_relevance = (0.45 * norm_rrf) + (0.30 * c_title) + (0.15 * c_abs) + bonus
+
+            # Penalize results lacking both title coverage and high ranking
+            if data["bm25_rank"] is None or (data["bm25_rank"] > 40 and not all_tokens_abs and c_title < 0.3):
+                raw_relevance *= 0.70
+
+            relevance = round(min(0.975, max(0.20, raw_relevance)), 4)
 
             # Strict Irrelevance Filtering: Discard papers below 50% relevance
             if relevance < 0.50:
                 continue
+
+            if relevance >= 0.82:
+                tier_label = "High Relevance"
+            elif relevance >= 0.70:
+                tier_label = "Strong Relevance"
+            else:
+                tier_label = "Moderate Relevance"
 
             clean_id = paper.get("clean_id") or paper["id"]
             if clean_id.startswith("abs-"):
@@ -455,12 +461,16 @@ class HybridRetrievalEngine:
             if len(pub_year) == 2:
                 pub_year = f"20{pub_year}" if int(pub_year) <= 26 else f"19{pub_year}"
 
+            # Factual confidence score
+            confidence_score = round(min(0.99, max(0.50, 0.60 * relevance + 0.40 * (1.0 if paper.get("abstract") and len(paper["abstract"]) > 200 else 0.5))), 4)
+
             scored_results.append({
                 "paper": paper,
                 "clean_id": clean_id,
                 "publication_year": pub_year,
                 "rrf_score": round(base_rrf, 6),
-                "relevance_score": round(relevance, 4),
+                "relevance_score": relevance,
+                "confidence_score": confidence_score,
                 "relevance_pct": int(round(relevance * 100)),
                 "relevance_tier": tier_label,
                 "explanation": match_reason,
@@ -471,9 +481,24 @@ class HybridRetrievalEngine:
                 "arxiv_pdf_url": f"https://arxiv.org/pdf/{clean_id}.pdf"
             })
 
-        # Sort descending by relevance score, then by RRF score
+        # Deduplicate papers by clean_id and normalized title
+        seen_clean_ids: Set[str] = set()
+        seen_normalized_titles: Set[str] = set()
+        deduped_results = []
+
+        # Sort descending by continuous relevance score, then by RRF score
         scored_results.sort(key=lambda x: (x["relevance_score"], x["rrf_score"]), reverse=True)
-        top_results = scored_results[:top_k]
+
+        for item in scored_results:
+            cid = item["clean_id"]
+            norm_title = re.sub(r"[^a-z0-9]", "", item["paper"]["title"].lower())
+            if cid in seen_clean_ids or norm_title in seen_normalized_titles:
+                continue
+            seen_clean_ids.add(cid)
+            seen_normalized_titles.add(norm_title)
+            deduped_results.append(item)
+
+        top_results = deduped_results[:top_k]
 
         strongly_relevant = [r for r in top_results if r["relevance_score"] >= 0.75]
         related_results = [r for r in top_results if 0.50 <= r["relevance_score"] < 0.75]

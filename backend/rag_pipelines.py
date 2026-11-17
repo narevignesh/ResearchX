@@ -2,6 +2,7 @@ import re
 import math
 import time
 import hashlib
+from pathlib import Path
 from typing import List, Dict, Any, Optional, Tuple, Set
 import numpy as np
 import faiss
@@ -31,7 +32,10 @@ class DocumentChunkStore:
         self.paper_stores: Dict[str, Dict[str, Any]] = {}
 
     def ensure_paper_indexed(self, paper_id: str) -> Dict[str, Any]:
-        clean_id = arxiv_service.clean_id(paper_id)
+        clean_id = paper_id.strip()
+        if not clean_id.startswith("upload_"):
+            clean_id = arxiv_service.clean_id(paper_id)
+
         if clean_id in self.paper_stores:
             return {
                 "success": True,
@@ -41,12 +45,22 @@ class DocumentChunkStore:
                 "pdf_hash": self.paper_stores[clean_id].get("pdf_hash", "")
             }
 
-        # 1. Parse PDF using block-sorted layout extraction
-        ext_res = pdf_processor.process_arxiv_paper(clean_id)
-        chunks = ext_res.get("chunks", [])
-        parent_chunks = ext_res.get("parent_chunks", [])
-        child_chunks = ext_res.get("child_chunks", [])
-        pdf_hash = ext_res.get("pdf_hash", "")
+        # Check if paper is an uploaded document
+        from backend.pdf_processing import uploaded_paper_registry
+        uploaded_doc = uploaded_paper_registry.get_paper(clean_id)
+        if uploaded_doc and Path(uploaded_doc.get("file_path", "")).exists():
+            ext_res = pdf_processor.extract_document(Path(uploaded_doc["file_path"]), paper_id=clean_id)
+            chunks = ext_res.get("chunks", [])
+            parent_chunks = ext_res.get("parent_chunks", [])
+            child_chunks = ext_res.get("child_chunks", [])
+            pdf_hash = ext_res.get("pdf_hash", uploaded_doc.get("pdf_hash", ""))
+        else:
+            # 1. Parse PDF using block-sorted layout extraction
+            ext_res = pdf_processor.process_arxiv_paper(clean_id)
+            chunks = ext_res.get("chunks", [])
+            parent_chunks = ext_res.get("parent_chunks", [])
+            child_chunks = ext_res.get("child_chunks", [])
+            pdf_hash = ext_res.get("pdf_hash", "")
 
         # 2. Resilient fallback: index verified dataset metadata if PDF offline
         if not chunks:
@@ -185,7 +199,9 @@ class DocumentChunkStore:
         }
 
     def get_store(self, paper_id: str) -> Optional[Dict[str, Any]]:
-        clean_id = arxiv_service.clean_id(paper_id)
+        clean_id = paper_id.strip()
+        if not clean_id.startswith("upload_"):
+            clean_id = arxiv_service.clean_id(paper_id)
         if clean_id not in self.paper_stores:
             self.ensure_paper_indexed(clean_id)
         return self.paper_stores.get(clean_id)
@@ -915,6 +931,7 @@ class RAGManager:
     """Central router and factory for all 8 RAG methods and advanced combinations."""
     def __init__(self):
         self.chunk_store = global_chunk_store
+        self.store = self.chunk_store
         self.pipelines: Dict[str, BaseRAGPipeline] = {
             # 8 Individual RAG Methods
             "naive": NaiveRAGPipeline(self.chunk_store),

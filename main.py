@@ -15,7 +15,7 @@ import config
 from backend.dataset import dataset_manager
 from backend.retrieval import retrieval_engine, KeywordExtractor
 from backend.arxiv import arxiv_service
-from backend.pdf_processing import pdf_processor
+from backend.pdf_processing import pdf_processor, uploaded_paper_registry
 from backend.rag import rag_pipeline
 from backend.research_analysis import research_analysis_service
 from backend.evaluation import evaluation_engine
@@ -149,29 +149,104 @@ async def hybrid_search(req: SearchRequest):
     )
     return res
 
-@app.post("/api/search/upload-pdf")
-async def upload_pdf_and_search(file: UploadFile = File(...), top_k: int = 10):
+@app.post("/api/upload/analyze-pdf")
+async def analyze_uploaded_pdf(file: UploadFile = File(...)):
     """
-    Workflow 1 & 2: User uploads research paper PDF.
-    System extracts text, automatically extracts keywords and primary topic,
-    and performs hybrid retrieval on the Kaggle arXiv dataset.
+    Workflow A: Direct Uploaded PDF Analysis.
+    Validates file (<=50MB, magic bytes %PDF-), extracts metadata (title, authors, abstract,
+    sections, tables, captions) via PyMuPDF font-size span analysis, registers in UploadedPaperRegistry,
+    indexes chunks into DocumentChunkStore, and returns paper metadata with direct redirect URL.
+    """
+    if not file.filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Please upload a valid PDF document.")
+    
+    content = await file.read()
+    if len(content) > 50 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="PDF exceeds maximum allowed size of 50 MB.")
+    if not content.startswith(b"%PDF-"):
+        raise HTTPException(status_code=400, detail="Invalid PDF file: Missing %PDF- header.")
+    
+    upload_path = config.UPLOADS_DIR / f"user_{int(time.time())}_{file.filename}"
+    with open(upload_path, "wb") as f:
+        f.write(content)
+        
+    # Extract structural metadata and tables
+    meta = pdf_processor.extract_metadata(upload_path)
+    meta["filename"] = file.filename
+    tables_captions = pdf_processor.extract_tables_and_captions(upload_path)
+    meta["tables"] = tables_captions.get("tables", [])
+    meta["captions"] = tables_captions.get("captions", [])
+    
+    # Register in registry
+    record = uploaded_paper_registry.register_paper(meta)
+    
+    # Pre-index chunks in DocumentChunkStore for instant RAG and chat
+    try:
+        rag_manager.store.ensure_paper_indexed(record["id"])
+    except Exception as e:
+        print(f"[Uploaded PDF Indexing Warning] {e}")
+        
+    return {
+        "success": True,
+        "workflow": "uploaded_analysis",
+        "paper": record,
+        "redirect_url": f"/summary?paper_id={record['id']}&workflow=uploaded"
+    }
+
+@app.get("/api/upload/papers")
+async def list_uploaded_papers():
+    """Returns all papers registered in the local uploaded papers registry."""
+    return {"papers": uploaded_paper_registry.list_papers()}
+
+@app.get("/api/upload/paper/{paper_id}")
+async def get_uploaded_paper(paper_id: str):
+    """Fetches metadata for a specific uploaded paper by its upload_<hash> ID."""
+    paper = uploaded_paper_registry.get_paper(paper_id)
+    if not paper:
+        raise HTTPException(status_code=404, detail="Uploaded paper not found in registry.")
+    return paper
+
+@app.post("/api/search/upload-pdf")
+async def upload_pdf_and_search(file: UploadFile = File(...), top_k: int = 10, workflow_mode: str = "combined"):
+    """
+    Workflow B & C: Upload research paper PDF.
+    Extracts structured metadata, registers uploaded paper in UploadedPaperRegistry,
+    extracts topics and keywords, performs hybrid retrieval on Kaggle arXiv dataset,
+    and returns both the uploaded paper and retrieved corpus papers for combined synthesis.
     """
     if not file.filename.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Please upload a valid PDF document.")
 
+    content = await file.read()
+    if len(content) > 50 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="PDF exceeds maximum allowed size of 50 MB.")
+    if not content.startswith(b"%PDF-"):
+        raise HTTPException(status_code=400, detail="Invalid PDF file: Missing %PDF- header.")
+
     upload_path = config.UPLOADS_DIR / f"user_upload_{int(time.time())}_{file.filename}"
-    with open(upload_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
+    with open(upload_path, "wb") as f:
+        f.write(content)
+
+    # Extract metadata and register
+    meta = pdf_processor.extract_metadata(upload_path)
+    meta["filename"] = file.filename
+    record = uploaded_paper_registry.register_paper(meta)
+    
+    # Pre-index for RAG
+    try:
+        rag_manager.store.ensure_paper_indexed(record["id"])
+    except Exception as e:
+        print(f"[Upload Index Warning] {e}")
 
     # Extract text from uploaded PDF with PyMuPDF
-    ext_res = pdf_processor.extract_document(upload_path, paper_id="user_uploaded_doc")
+    ext_res = pdf_processor.extract_document(upload_path, paper_id=record["id"])
     extracted_text = ""
     if ext_res.get("success") and ext_res.get("pages"):
         first_pages = [p["text"] for p in ext_res["pages"][:3]]
         extracted_text = " ".join(first_pages)
 
     if not extracted_text or len(extracted_text) < 30:
-        extracted_text = file.filename.replace(".pdf", "").replace("_", " ").replace("-", " ")
+        extracted_text = record.get("abstract", "") or file.filename.replace(".pdf", "").replace("_", " ").replace("-", " ")
 
     # Extract keywords and central topic
     q_info = KeywordExtractor.extract(extracted_text[:1200])
@@ -183,6 +258,8 @@ async def upload_pdf_and_search(file: UploadFile = File(...), top_k: int = 10):
 
     return {
         "success": True,
+        "workflow": "combined" if workflow_mode == "combined" else "search_topic",
+        "uploaded_paper": record,
         "filename": file.filename,
         "detected_topic": detected_topic,
         "extracted_keywords": q_info.get("keywords", []),
@@ -299,6 +376,11 @@ async def download_arxiv_pdf(arxiv_id: str):
 
 @app.get("/api/pdf/view/{paper_id}")
 async def view_pdf(paper_id: str):
+    # Check if paper is in local uploaded paper registry
+    up = uploaded_paper_registry.get_paper(paper_id)
+    if up and Path(up.get("file_path", "")).exists():
+        return FileResponse(path=up["file_path"], media_type="application/pdf", filename=up.get("filename", f"{paper_id}.pdf"))
+
     cached = arxiv_service.get_cached_pdf_path(paper_id)
     if not cached:
         # Trigger download if not cached
