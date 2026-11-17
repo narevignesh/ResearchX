@@ -1,0 +1,29 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Environment variables
+.env
+
+# Large dataset archives, databases and vector indices
+dataset/*.zip
+dataset/*.csv
+dataset/*.db
+vector_store/*.index
+vector_store/*.npy
+vector_store/*.bin
+vector_store/*.pkl
+
+# Uploads and temporary data
+uploads/user_upload_*
+
+# OS metadata
+.DS_Store
+Thumbs.db
+

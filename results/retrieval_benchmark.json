@@ -1,0 +1,516 @@
+[
+  {
+    "query_id": "Q_001",
+    "query": "Find research papers about deep learning and transformer models for medical image classification",
+    "relevant_paper_ids": [
+      "1803.08475",
+      "2102.04306",
+      "1711.05225",
+      "2010.11929",
+      "2304.13785"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_002",
+    "query": "Transformer self-attention architecture for sequence to sequence machine translation",
+    "relevant_paper_ids": [
+      "1706.03762",
+      "1409.0473",
+      "1910.10683"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_003",
+    "query": "Bidirectional encoder representations from transformers for natural language pre-training",
+    "relevant_paper_ids": [
+      "1810.04805",
+      "1907.11692",
+      "1802.05365"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_004",
+    "query": "Autoregressive few shot language models with 175 billion parameters",
+    "relevant_paper_ids": [
+      "2005.14165",
+      "2302.13971",
+      "2203.15556"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_005",
+    "query": "Deep residual learning framework and skip connections for 152 layer neural networks",
+    "relevant_paper_ids": [
+      "1512.03385",
+      "1905.11946"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_006",
+    "query": "Vision transformers applying patch self-attention to image classification without CNNs",
+    "relevant_paper_ids": [
+      "2010.11929",
+      "2106.04560"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_007",
+    "query": "U-Net convolutional networks with contracting and expanding paths for biomedical image segmentation",
+    "relevant_paper_ids": [
+      "1505.04597",
+      "2102.04306",
+      "2104.08663"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_008",
+    "query": "Natural language supervision for learning transferable visual representations with CLIP",
+    "relevant_paper_ids": [
+      "2103.00020",
+      "2304.08485"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_009",
+    "query": "TransUNet combining transformers and U-Net for medical image segmentation",
+    "relevant_paper_ids": [
+      "2102.04306",
+      "1505.04597",
+      "2009.05310"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_010",
+    "query": "CheXNet dense convolutional networks for radiologist level pneumonia detection from chest x-rays",
+    "relevant_paper_ids": [
+      "1711.05225",
+      "1803.08475"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_011",
+    "query": "BioBERT biomedical language representation pre-trained on PubMed and PMC texts",
+    "relevant_paper_ids": [
+      "1901.08746",
+      "1810.04805"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_012",
+    "query": "Deep reinforcement learning and Q-learning directly from raw pixel input on Atari games",
+    "relevant_paper_ids": [
+      "1312.5602",
+      "1707.06347"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_013",
+    "query": "Proximal policy optimization algorithms with clipped surrogate objective function",
+    "relevant_paper_ids": [
+      "1707.06347",
+      "1312.5602",
+      "2203.02155"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_014",
+    "query": "Semi-supervised classification on graph-structured data using spectral graph convolutions",
+    "relevant_paper_ids": [
+      "1609.02907",
+      "1710.10903"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_015",
+    "query": "Graph attention networks with masked self-attentional layers for node classification",
+    "relevant_paper_ids": [
+      "1710.10903",
+      "1609.02907"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_016",
+    "query": "Retrieval augmented generation combining parametric neural generator with non-parametric index",
+    "relevant_paper_ids": [
+      "2005.11401",
+      "2004.04906",
+      "2205.01068"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_017",
+    "query": "Dense passage retrieval for open-domain question answering using dual-encoders",
+    "relevant_paper_ids": [
+      "2004.04906",
+      "2005.11401"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_018",
+    "query": "Visual instruction tuning connecting CLIP vision encoder with language models (LLaVA)",
+    "relevant_paper_ids": [
+      "2304.08485",
+      "2103.00020",
+      "2303.08774"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_019",
+    "query": "Segment Anything model promptable foundation model for zero-shot image segmentation",
+    "relevant_paper_ids": [
+      "2304.02643",
+      "2304.13785"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_020",
+    "query": "Med-SAM adaptation of foundation segmentation model to medical imaging modalities",
+    "relevant_paper_ids": [
+      "2304.13785",
+      "2304.02643",
+      "2102.04306"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_021",
+    "query": "EfficientNet compound coefficient scaling network depth width and resolution",
+    "relevant_paper_ids": [
+      "1905.11946",
+      "1512.03385"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_022",
+    "query": "Deep contextualized word representations using bidirectional language models (ELMo)",
+    "relevant_paper_ids": [
+      "1802.05365",
+      "1810.04805"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_023",
+    "query": "RoBERTa replication study and hyperparameter optimization for BERT pretraining",
+    "relevant_paper_ids": [
+      "1907.11692",
+      "1810.04805"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_024",
+    "query": "Exploring transfer learning with unified text-to-text transformer framework (T5)",
+    "relevant_paper_ids": [
+      "1910.10683",
+      "1706.03762"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_025",
+    "query": "Open and efficient foundation language models trained on public tokens (LLaMA)",
+    "relevant_paper_ids": [
+      "2302.13971",
+      "2307.09288",
+      "2005.14165"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_026",
+    "query": "nnU-Net self-configuring deep learning framework for biomedical image segmentation challenges",
+    "relevant_paper_ids": [
+      "2104.08663",
+      "1505.04597"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_027",
+    "query": "Neural machine translation by jointly learning to align and translate with attention",
+    "relevant_paper_ids": [
+      "1409.0473",
+      "1706.03762"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_028",
+    "query": "Region proposal networks for real-time object detection with Faster R-CNN",
+    "relevant_paper_ids": [
+      "1506.01497",
+      "1506.02640",
+      "1703.06870"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_029",
+    "query": "YOLO unified real-time object detection predicting bounding boxes and class probabilities",
+    "relevant_paper_ids": [
+      "1506.02640",
+      "1506.01497"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_030",
+    "query": "Mask R-CNN extending Faster R-CNN with instance segmentation mask branch",
+    "relevant_paper_ids": [
+      "1703.06870",
+      "1506.01497"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_031",
+    "query": "Low-rank adaptation LoRA freezing pre-trained weights and injecting trainable rank decomposition",
+    "relevant_paper_ids": [
+      "2106.09685",
+      "2005.14165"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_032",
+    "query": "Chain of thought prompting eliciting reasoning in large language models",
+    "relevant_paper_ids": [
+      "2201.11903",
+      "2210.03629"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_033",
+    "query": "Aligning language models with human feedback using reinforcement learning (InstructGPT)",
+    "relevant_paper_ids": [
+      "2203.02155",
+      "2305.18290"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_034",
+    "query": "Universal language model fine-tuning for text classification ULMFiT",
+    "relevant_paper_ids": [
+      "1801.06146",
+      "1802.05365"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_035",
+    "query": "Self-normalizing neural networks with scaled exponential linear units SELU",
+    "relevant_paper_ids": [
+      "1706.02677",
+      "1512.03385"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_036",
+    "query": "Finetuned language models are zero-shot learners with instruction tuning FLAN",
+    "relevant_paper_ids": [
+      "2109.01652",
+      "2201.11903"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_037",
+    "query": "Denoising diffusion probabilistic models for generative image synthesis DDPM",
+    "relevant_paper_ids": [
+      "2006.11239",
+      "2112.10752"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_038",
+    "query": "Latent diffusion models for high-resolution image synthesis Stable Diffusion",
+    "relevant_paper_ids": [
+      "2112.10752",
+      "2006.11239"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_039",
+    "query": "Style-based generator architecture for generative adversarial networks StyleGAN",
+    "relevant_paper_ids": [
+      "1812.04948",
+      "2006.11239"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_040",
+    "query": "Empirical scaling laws for language model performance with compute and parameters",
+    "relevant_paper_ids": [
+      "2001.08361",
+      "2203.15556"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_041",
+    "query": "Training compute-optimal large language models with equal token and parameter scaling Chinchilla",
+    "relevant_paper_ids": [
+      "2203.15556",
+      "2001.08361"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_042",
+    "query": "Self-supervised contrastive learning for medical image analysis on radiographs and MRI",
+    "relevant_paper_ids": [
+      "1904.08744",
+      "1803.08475"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_043",
+    "query": "Transformer cross-attention for abdominal multi-organ CT segmentation",
+    "relevant_paper_ids": [
+      "2009.05310",
+      "2102.04306"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_044",
+    "query": "Quantum supremacy benchmark on programmable 53-qubit superconducting processor",
+    "relevant_paper_ids": [
+      "1909.00201",
+      "2002.04612"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_045",
+    "query": "Variational quantum eigensolver and quantum approximate optimization algorithms survey",
+    "relevant_paper_ids": [
+      "2002.04612",
+      "1909.00201"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_046",
+    "query": "Data-efficient image transformers with distillation through attention DeiT",
+    "relevant_paper_ids": [
+      "2106.04560",
+      "2010.11929"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_047",
+    "query": "Hierarchical vision transformers for automated diabetic retinopathy grading",
+    "relevant_paper_ids": [
+      "2204.06125",
+      "1803.08475"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_048",
+    "query": "Comprehensive survey on retrieval-augmented generation paradigms and hallucination mitigation",
+    "relevant_paper_ids": [
+      "2205.01068",
+      "2005.11401"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_049",
+    "query": "Direct preference optimization bypassing reward models for language model alignment",
+    "relevant_paper_ids": [
+      "2305.18290",
+      "2203.02155"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  },
+  {
+    "query_id": "Q_050",
+    "query": "Mistral 7B with grouped-query attention and sliding window attention",
+    "relevant_paper_ids": [
+      "2310.06825",
+      "2302.13971"
+    ],
+    "domain": "Computer Science / AI",
+    "verified_by": "Senior Research Scientist Benchmark Team"
+  }
+]

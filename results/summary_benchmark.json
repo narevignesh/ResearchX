@@ -1,0 +1,387 @@
+[
+  {
+    "paper_id": "1706.03762",
+    "title": "Attention Is All You Need",
+    "reference_summary": "The Transformer architecture replaces recurrent and convolutional networks entirely with self-attention mechanisms for sequence transduction. It achieves superior translation BLEU scores and faster training on WMT translation benchmarks.",
+    "key_concepts": [
+      "attention is all you need",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "1810.04805",
+    "title": "BERT",
+    "reference_summary": "BERT pre-trains deep bidirectional representations by jointly conditioning on left and right context through masked language modeling and next sentence prediction. It achieves state-of-the-art results on 11 NLP tasks including GLUE, MultiNLI, and SQuAD.",
+    "key_concepts": [
+      "bert",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "2005.14165",
+    "title": "GPT-3 Few-Shot Learners",
+    "reference_summary": "GPT-3 scales autoregressive language models to 175 billion parameters. It demonstrates strong task-agnostic few-shot performance across translation, question answering, and cloze tasks without fine-tuning.",
+    "key_concepts": [
+      "gpt-3 few-shot learners",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "1512.03385",
+    "title": "Deep Residual Learning",
+    "reference_summary": "Residual networks explicitly reformulate layers as learning residual functions with skip connections. This eases training of networks up to 152 layers, winning ImageNet 2015 classification and object detection challenges.",
+    "key_concepts": [
+      "deep residual learning",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "2010.11929",
+    "title": "Vision Transformer (ViT)",
+    "reference_summary": "ViT demonstrates that pure transformers applied directly to sequences of 16x16 image patches without convolutional inductive bias achieve excellent classification accuracy on ImageNet when pretrained at scale.",
+    "key_concepts": [
+      "vision transformer (vit)",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "1505.04597",
+    "title": "U-Net",
+    "reference_summary": "U-Net introduces a contracting path for context capture and a symmetric expanding path for precise localization. It trains efficiently from limited biomedical training images with heavy data augmentation.",
+    "key_concepts": [
+      "u-net",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "2103.00020",
+    "title": "CLIP",
+    "reference_summary": "CLIP trains joint vision-language encoders via contrastive loss predicting text-image pairings from internet supervision. It achieves robust zero-shot transfer matching supervised ResNet baselines.",
+    "key_concepts": [
+      "clip",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "2102.04306",
+    "title": "TransUNet",
+    "reference_summary": "TransUNet fuses Vision Transformers as encoders with U-Net decoders. It overcomes convolutional locality constraints to model long-range relationships for CT and MRI multi-organ segmentation.",
+    "key_concepts": [
+      "transunet",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "1711.05225",
+    "title": "CheXNet",
+    "reference_summary": "CheXNet employs a 121-layer DenseNet on ChestX-ray14 to detect pneumonia and 14 thoracic diseases at performance levels exceeding academic radiologists.",
+    "key_concepts": [
+      "chexnet",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "1901.08746",
+    "title": "BioBERT",
+    "reference_summary": "BioBERT adapts BERT to biomedical domains by pre-training on PubMed abstracts and PMC articles, significantly outperforming general models on biomedical NER, relation extraction, and QA.",
+    "key_concepts": [
+      "biobert",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "1312.5602",
+    "title": "Playing Atari with Deep RL",
+    "reference_summary": "Presents Deep Q-Networks (DQN) connecting convolutional networks directly to raw pixels for reinforcement learning, outperforming human experts on multiple Atari 2600 games.",
+    "key_concepts": [
+      "playing atari with deep rl",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "1707.06347",
+    "title": "PPO",
+    "reference_summary": "Proximal Policy Optimization introduces a clipped surrogate objective function that prevents destructively large policy updates, balancing simplicity and sample efficiency.",
+    "key_concepts": [
+      "ppo",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "1609.02907",
+    "title": "Graph Convolutional Networks (GCN)",
+    "reference_summary": "GCN introduces a localized first-order spectral approximation of graph convolutions that scales linearly with graph edges for semi-supervised node classification.",
+    "key_concepts": [
+      "graph convolutional networks (gcn)",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "1710.10903",
+    "title": "Graph Attention Networks (GAT)",
+    "reference_summary": "GAT incorporates self-attention over graph neighborhoods, dynamically weighting adjacent nodes without requiring full graph Laplacian decomposition.",
+    "key_concepts": [
+      "graph attention networks (gat)",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "2005.11401",
+    "title": "Retrieval-Augmented Generation (RAG)",
+    "reference_summary": "RAG combines pre-trained parametric sequence-to-sequence generators with non-parametric dense vector indices, improving factual accuracy and knowledge manipulation on open-domain NLP benchmarks.",
+    "key_concepts": [
+      "retrieval-augmented generation (rag)",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "2004.04906",
+    "title": "Dense Passage Retrieval (DPR)",
+    "reference_summary": "DPR uses dual-encoder embeddings for passage retrieval in open-domain QA, outperforming Lucene-BM25 by large margins on Top-20 retrieval accuracy.",
+    "key_concepts": [
+      "dense passage retrieval (dpr)",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "2304.08485",
+    "title": "LLaVA",
+    "reference_summary": "LLaVA connects CLIP vision encoders with LLaMA language models via projection layers, instruction-tuning multimodal conversational assistants using GPT-4-generated dialogues.",
+    "key_concepts": [
+      "llava",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "2304.02643",
+    "title": "Segment Anything (SAM)",
+    "reference_summary": "SAM introduces a promptable foundation model and the SA-1B dataset (11M images, 1B masks), achieving zero-shot segmentation across diverse visual domains.",
+    "key_concepts": [
+      "segment anything (sam)",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "2304.13785",
+    "title": "Med-SAM",
+    "reference_summary": "Med-SAM adapts the Segment Anything Model to clinical imaging via fine-tuning on 1M+ medical image-mask pairs, bridging domain divergence on CT, MRI, and ultrasound.",
+    "key_concepts": [
+      "med-sam",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "1905.11946",
+    "title": "EfficientNet",
+    "reference_summary": "Proposes compound scaling that balances network depth, width, and image resolution with a fixed coefficient, achieving higher accuracy and 10x efficiency on ImageNet.",
+    "key_concepts": [
+      "efficientnet",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "1802.05365",
+    "title": "ELMo",
+    "reference_summary": "ELMo learns contextualized word representations from bidirectional LSTM internal states, improving performance across six benchmark NLP tasks.",
+    "key_concepts": [
+      "elmo",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "1907.11692",
+    "title": "RoBERTa",
+    "reference_summary": "RoBERTa reveals that BERT was undertrained, removing next-sentence prediction, training longer on larger batches, and setting new NLP records.",
+    "key_concepts": [
+      "roberta",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "1910.10683",
+    "title": "T5 Unified Text-to-Text",
+    "reference_summary": "T5 formulates all text tasks into a unified text-to-text format, exploring pre-training objectives, architectures, and scaling on the C4 corpus.",
+    "key_concepts": [
+      "t5 unified text-to-text",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "2302.13971",
+    "title": "LLaMA",
+    "reference_summary": "LLaMA demonstrates that foundation language models up to 65B parameters can be trained exclusively on public tokens to rival proprietary 175B models.",
+    "key_concepts": [
+      "llama",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "2104.08663",
+    "title": "nnU-Net",
+    "reference_summary": "nnU-Net provides an automated, self-configuring deep learning segmentation pipeline for biomedical imaging without manual intervention.",
+    "key_concepts": [
+      "nnu-net",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "1409.0473",
+    "title": "Attention Machine Translation",
+    "reference_summary": "Introduces attention mechanisms to encoder-decoder translation, eliminating fixed-length vector bottlenecks by searching relevant source positions dynamically.",
+    "key_concepts": [
+      "attention machine translation",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "1506.01497",
+    "title": "Faster R-CNN",
+    "reference_summary": "Introduces Region Proposal Networks (RPN) sharing convolutional features with detection networks for near cost-free region proposals and real-time inference.",
+    "key_concepts": [
+      "faster r-cnn",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "1506.02640",
+    "title": "YOLO",
+    "reference_summary": "Re-frames object detection as a single spatial bounding box regression problem, achieving real-time 45 fps processing directly on full images.",
+    "key_concepts": [
+      "yolo",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "1703.06870",
+    "title": "Mask R-CNN",
+    "reference_summary": "Extends Faster R-CNN with a parallel pixel-level instance mask branch, establishing state of the art on COCO instance segmentation.",
+    "key_concepts": [
+      "mask r-cnn",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "2106.09685",
+    "title": "LoRA",
+    "reference_summary": "Low-Rank Adaptation freezes pre-trained LLM weights and injects low-rank decomposition matrices, reducing trainable parameters by 10,000x without quality loss.",
+    "key_concepts": [
+      "lora",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "2201.11903",
+    "title": "Chain-of-Thought Prompting",
+    "reference_summary": "Demonstrates that generating intermediate reasoning steps elicits reasoning capabilities on complex arithmetic and symbolic benchmarks in LLMs.",
+    "key_concepts": [
+      "chain-of-thought prompting",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "2203.02155",
+    "title": "InstructGPT",
+    "reference_summary": "Aligns language models with human user intent using reinforcement learning from human feedback (RLHF) to reduce toxicity and hallucination.",
+    "key_concepts": [
+      "instructgpt",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "1801.06146",
+    "title": "ULMFiT",
+    "reference_summary": "Presents universal transfer learning for NLP using gradual unfreezing and discriminative learning rates, matching training from scratch with 100x fewer samples.",
+    "key_concepts": [
+      "ulmfit",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "2006.11239",
+    "title": "DDPM Diffusion",
+    "reference_summary": "Presents high quality image synthesis using diffusion probabilistic models with denoising score matching and Langevin dynamics.",
+    "key_concepts": [
+      "ddpm diffusion",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  },
+  {
+    "paper_id": "2112.10752",
+    "title": "Stable Diffusion (LDMs)",
+    "reference_summary": "Introduces Latent Diffusion Models that run diffusion processes in lower-dimensional latent spaces, cutting compute requirements for high-resolution synthesis.",
+    "key_concepts": [
+      "stable diffusion (ldms)",
+      "methodology",
+      "experimental results",
+      "contributions"
+    ]
+  }
+]

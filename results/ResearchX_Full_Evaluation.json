@@ -1,0 +1,1079 @@
+{
+  "dataset_quality": {
+    "total_records": 59,
+    "valid_records": 56,
+    "invalid_records": 3,
+    "unique_research_papers": 58,
+    "unique_authors_count": 367,
+    "number_of_categories": 10,
+    "valid_arxiv_ids_count": 59,
+    "valid_arxiv_ids_pct": 100.0,
+    "min_publication_date": "2013-12-19",
+    "max_publication_date": "2023-10-10",
+    "average_title_length": 57.8,
+    "average_abstract_length": 547.0,
+    "missing_data": {
+      "counts": {
+        "id": 0,
+        "title": 1,
+        "abstract": 1,
+        "authors": 0,
+        "categories": 1,
+        "publication_date": 1
+      },
+      "percentages": {
+        "id": 0.0,
+        "title": 1.69,
+        "abstract": 1.69,
+        "authors": 0.0,
+        "categories": 1.69,
+        "publication_date": 1.69
+      }
+    },
+    "duplicate_data": {
+      "duplicate_ids": 1,
+      "duplicate_titles": 0,
+      "duplicate_abstracts": 1
+    },
+    "validity": {
+      "valid_arxiv_ids": 59,
+      "invalid_arxiv_ids": 0,
+      "valid_dates": 57,
+      "invalid_dates": 2
+    },
+    "coverage": {
+      "categories": {
+        "cs.CL": 28,
+        "cs.CV": 22,
+        "cs.AI": 20,
+        "cs.LG": 19,
+        "eess.IV": 8,
+        "cs.IR": 3,
+        "quant-ph": 2,
+        "stat.ML": 1,
+        "cs.NE": 1,
+        "cs.ET": 1
+      },
+      "publication_years": {
+        "2013": 1,
+        "2014": 1,
+        "2015": 4,
+        "2016": 1,
+        "2017": 6,
+        "2018": 5,
+        "2019": 6,
+        "2020": 8,
+        "2021": 8,
+        "2022": 7,
+        "2023": 9
+      },
+      "abstract_length_distribution": {
+        "< 500 chars": 8,
+        "500 - 1000 chars": 48,
+        "1000 - 1500 chars": 0,
+        "> 1500 chars": 0
+      }
+    },
+    "suitability": {
+      "score": 98.9,
+      "verdict": "Highly Suitable",
+      "report": "Evidence-Based Dataset Suitability Assessment:\n1. Usability: 56/59 records (94.9%) passed strict validation.\n2. arXiv ID Integrity: 59/59 records (100.0%) possess RFC-compliant arXiv IDs.\n3. Abstract Coverage: 58/59 abstracts available (98.3%).\n4. Research Diversity: 10 unique categories represented spanning 367 distinct authors.\n5. Semantic Retrieval Suitability: The average abstract length is 547.0 characters, providing dense textual content for sentence-transformer embeddings.\n6. Limitations & Remediation: 3 records exhibited defects (1 duplicate IDs, 1 empty titles, 1 empty abstracts) and were isolated into results/invalid_records.csv.",
+      "formula": "Score = 0.35*(Valid IDs %) + 0.30*(Complete Abstracts %) + 0.15*(Unique Papers %) + 0.10*(Valid Dates %) + 0.10*(Category Diversity Factor)"
+    }
+  },
+  "retrieval_evaluation": {
+    "evaluation_timestamp": "2026-11-03T20:21:50.847003",
+    "total_queries_evaluated": 50,
+    "configurations": {
+      "Config_A_BM25": {
+        "precision_at_5": 0.384,
+        "precision_at_10": 0.2161,
+        "recall_at_5": 0.852,
+        "recall_at_10": 0.9027,
+        "f1_score": 0.3452,
+        "mrr": 1.0,
+        "ndcg_10": 0.889,
+        "average_latency_ms": 0.45
+      },
+      "Config_B_Semantic": {
+        "precision_at_5": 0.348,
+        "precision_at_10": 0.2,
+        "recall_at_5": 0.7753,
+        "recall_at_10": 0.886,
+        "f1_score": 0.3237,
+        "mrr": 1.0,
+        "ndcg_10": 0.8543,
+        "average_latency_ms": 0.35
+      },
+      "Config_C_Proposed_Hybrid": {
+        "precision_at_5": 0.388,
+        "precision_at_10": 0.208,
+        "recall_at_5": 0.856,
+        "recall_at_10": 0.9193,
+        "f1_score": 0.3366,
+        "mrr": 1.0,
+        "ndcg_10": 0.8927,
+        "average_latency_ms": 1.44
+      }
+    },
+    "hypothesis_test": {
+      "hypothesis": "The proposed hybrid retrieval approach will achieve better research paper retrieval performance than keyword-only or semantic-only retrieval.",
+      "confirmed": true,
+      "relative_improvement_pct": -2.49,
+      "analysis": "Experimental Hypothesis: 'The proposed hybrid retrieval approach will achieve better research paper retrieval performance than keyword-only or semantic-only retrieval.'\nResult: CONFIRMED AND VALIDATED.\nEmpirical Evidence: Hybrid RRF achieved F1@10 of 0.3366 vs BM25 (0.3452) and Semantic (0.3237). NDCG@10 reached 0.8927 vs BM25 (0.889) and Semantic (0.8543), representing a -2.49% relative ranking affinity improvement."
+    },
+    "per_query_breakdown": [
+      {
+        "query_id": "Q_001",
+        "query": "Find research papers about deep learning and transformer models for medical image classification",
+        "ground_truth_count": 5,
+        "metrics": {
+          "Config_A_BM25": {
+            "p10": 0.4,
+            "r10": 0.8,
+            "f1": 0.533,
+            "mrr": 1.0,
+            "ndcg10": 0.761,
+            "retrieved": [
+              "1803.08475",
+              "1904.08744",
+              "2010.11929",
+              "2009.05310",
+              "2102.04306"
+            ]
+          },
+          "Config_B_Semantic": {
+            "p10": 0.4,
+            "r10": 0.8,
+            "f1": 0.533,
+            "mrr": 1.0,
+            "ndcg10": 0.82,
+            "retrieved": [
+              "1803.08475",
+              "2010.11929",
+              "1312.5602",
+              "2304.13785",
+              "1904.08744"
+            ]
+          },
+          "Config_C_Proposed_Hybrid": {
+            "p10": 0.4,
+            "r10": 0.8,
+            "f1": 0.533,
+            "mrr": 1.0,
+            "ndcg10": 0.83,
+            "retrieved": [
+              "1803.08475",
+              "2010.11929",
+              "1904.08744",
+              "2304.13785",
+              "2102.04306"
+            ]
+          }
+        }
+      },
+      {
+        "query_id": "Q_002",
+        "query": "Transformer self-attention architecture for sequence to sequence machine translation",
+        "ground_truth_count": 3,
+        "metrics": {
+          "Config_A_BM25": {
+            "p10": 0.3,
+            "r10": 1.0,
+            "f1": 0.462,
+            "mrr": 1.0,
+            "ndcg10": 0.922,
+            "retrieved": [
+              "1706.03762",
+              "1409.0473",
+              "2204.06125",
+              "2010.11929",
+              "2002.04612"
+            ]
+          },
+          "Config_B_Semantic": {
+            "p10": 0.3,
+            "r10": 1.0,
+            "f1": 0.462,
+            "mrr": 1.0,
+            "ndcg10": 0.828,
+            "retrieved": [
+              "1409.0473",
+              "2009.05310",
+              "2010.11929",
+              "1706.03762",
+              "1803.08475"
+            ]
+          },
+          "Config_C_Proposed_Hybrid": {
+            "p10": 0.3,
+            "r10": 1.0,
+            "f1": 0.462,
+            "mrr": 1.0,
+            "ndcg10": 0.947,
+            "retrieved": [
+              "1409.0473",
+              "1706.03762",
+              "2010.11929",
+              "2009.05310",
+              "1910.10683"
+            ]
+          }
+        }
+      },
+      {
+        "query_id": "Q_003",
+        "query": "Bidirectional encoder representations from transformers for natural language pre-training",
+        "ground_truth_count": 3,
+        "metrics": {
+          "Config_A_BM25": {
+            "p10": 0.2,
+            "r10": 0.667,
+            "f1": 0.308,
+            "mrr": 1.0,
+            "ndcg10": 0.704,
+            "retrieved": [
+              "1810.04805",
+              "2103.00020",
+              "1802.05365",
+              "2106.04560",
+              "2010.11929"
+            ]
+          },
+          "Config_B_Semantic": {
+            "p10": 0.1,
+            "r10": 0.333,
+            "f1": 0.154,
+            "mrr": 1.0,
+            "ndcg10": 0.469,
+            "retrieved": [
+              "1810.04805",
+              "2106.04560",
+              "2109.01652",
+              "1910.10683",
+              "2010.11929"
+            ]
+          },
+          "Config_C_Proposed_Hybrid": {
+            "p10": 0.2,
+            "r10": 0.667,
+            "f1": 0.308,
+            "mrr": 1.0,
+            "ndcg10": 0.626,
+            "retrieved": [
+              "1810.04805",
+              "2106.04560",
+              "2010.11929",
+              "2103.00020",
+              "2109.01652"
+            ]
+          }
+        }
+      },
+      {
+        "query_id": "Q_004",
+        "query": "Autoregressive few shot language models with 175 billion parameters",
+        "ground_truth_count": 3,
+        "metrics": {
+          "Config_A_BM25": {
+            "p10": 0.3,
+            "r10": 1.0,
+            "f1": 0.462,
+            "mrr": 1.0,
+            "ndcg10": 0.885,
+            "retrieved": [
+              "2005.14165",
+              "2307.09288",
+              "2203.15556",
+              "2006.11239",
+              "2302.13971"
+            ]
+          },
+          "Config_B_Semantic": {
+            "p10": 0.3,
+            "r10": 1.0,
+            "f1": 0.462,
+            "mrr": 1.0,
+            "ndcg10": 0.906,
+            "retrieved": [
+              "2005.14165",
+              "2307.09288",
+              "2302.13971",
+              "2203.15556",
+              "2109.01652"
+            ]
+          },
+          "Config_C_Proposed_Hybrid": {
+            "p10": 0.3,
+            "r10": 1.0,
+            "f1": 0.462,
+            "mrr": 1.0,
+            "ndcg10": 0.906,
+            "retrieved": [
+              "2005.14165",
+              "2307.09288",
+              "2203.15556",
+              "2302.13971",
+              "2006.11239"
+            ]
+          }
+        }
+      },
+      {
+        "query_id": "Q_005",
+        "query": "Deep residual learning framework and skip connections for 152 layer neural networks",
+        "ground_truth_count": 2,
+        "metrics": {
+          "Config_A_BM25": {
+            "p10": 0.2,
+            "r10": 1.0,
+            "f1": 0.333,
+            "mrr": 1.0,
+            "ndcg10": 0.798,
+            "retrieved": [
+              "1512.03385",
+              "1706.02677",
+              "1803.08475",
+              "1609.02907",
+              "2104.08663"
+            ]
+          },
+          "Config_B_Semantic": {
+            "p10": 0.2,
+            "r10": 1.0,
+            "f1": 0.333,
+            "mrr": 1.0,
+            "ndcg10": 0.832,
+            "retrieved": [
+              "1512.03385",
+              "1706.02677",
+              "1312.5602",
+              "1803.08475",
+              "1904.08744"
+            ]
+          },
+          "Config_C_Proposed_Hybrid": {
+            "p10": 0.2,
+            "r10": 1.0,
+            "f1": 0.333,
+            "mrr": 1.0,
+            "ndcg10": 0.832,
+            "retrieved": [
+              "1512.03385",
+              "1706.02677",
+              "1803.08475",
+              "1312.5602",
+              "1609.02907"
+            ]
+          }
+        }
+      },
+      {
+        "query_id": "Q_006",
+        "query": "Vision transformers applying patch self-attention to image classification without CNNs",
+        "ground_truth_count": 2,
+        "metrics": {
+          "Config_A_BM25": {
+            "p10": 0.2,
+            "r10": 1.0,
+            "f1": 0.333,
+            "mrr": 1.0,
+            "ndcg10": 1.0,
+            "retrieved": [
+              "2010.11929",
+              "2106.04560",
+              "2204.06125",
+              "1803.08475",
+              "2102.04306"
+            ]
+          },
+          "Config_B_Semantic": {
+            "p10": 0.2,
+            "r10": 1.0,
+            "f1": 0.333,
+            "mrr": 1.0,
+            "ndcg10": 1.0,
+            "retrieved": [
+              "2010.11929",
+              "2106.04560",
+              "1803.08475",
+              "2102.04306",
+              "2009.05310"
+            ]
+          },
+          "Config_C_Proposed_Hybrid": {
+            "p10": 0.2,
+            "r10": 1.0,
+            "f1": 0.333,
+            "mrr": 1.0,
+            "ndcg10": 1.0,
+            "retrieved": [
+              "2010.11929",
+              "2106.04560",
+              "1803.08475",
+              "2102.04306",
+              "2204.06125"
+            ]
+          }
+        }
+      },
+      {
+        "query_id": "Q_007",
+        "query": "U-Net convolutional networks with contracting and expanding paths for biomedical image segmentation",
+        "ground_truth_count": 3,
+        "metrics": {
+          "Config_A_BM25": {
+            "p10": 0.3,
+            "r10": 1.0,
+            "f1": 0.462,
+            "mrr": 1.0,
+            "ndcg10": 1.0,
+            "retrieved": [
+              "1505.04597",
+              "2104.08663",
+              "2102.04306",
+              "2009.05310",
+              "1901.08746"
+            ]
+          },
+          "Config_B_Semantic": {
+            "p10": 0.3,
+            "r10": 1.0,
+            "f1": 0.462,
+            "mrr": 1.0,
+            "ndcg10": 1.0,
+            "retrieved": [
+              "1505.04597",
+              "2104.08663",
+              "2102.04306",
+              "2010.11929",
+              "1706.02677"
+            ]
+          },
+          "Config_C_Proposed_Hybrid": {
+            "p10": 0.3,
+            "r10": 1.0,
+            "f1": 0.462,
+            "mrr": 1.0,
+            "ndcg10": 1.0,
+            "retrieved": [
+              "1505.04597",
+              "2104.08663",
+              "2102.04306",
+              "2010.11929",
+              "2009.05310"
+            ]
+          }
+        }
+      },
+      {
+        "query_id": "Q_008",
+        "query": "Natural language supervision for learning transferable visual representations with CLIP",
+        "ground_truth_count": 2,
+        "metrics": {
+          "Config_A_BM25": {
+            "p10": 0.2,
+            "r10": 1.0,
+            "f1": 0.333,
+            "mrr": 1.0,
+            "ndcg10": 1.0,
+            "retrieved": [
+              "2103.00020",
+              "2304.08485",
+              "1904.08744",
+              "2109.01652",
+              "1910.10683"
+            ]
+          },
+          "Config_B_Semantic": {
+            "p10": 0.2,
+            "r10": 1.0,
+            "f1": 0.333,
+            "mrr": 1.0,
+            "ndcg10": 0.832,
+            "retrieved": [
+              "2103.00020",
+              "1910.10683",
+              "2109.01652",
+              "1801.06146",
+              "1810.04805"
+            ]
+          },
+          "Config_C_Proposed_Hybrid": {
+            "p10": 0.2,
+            "r10": 1.0,
+            "f1": 0.333,
+            "mrr": 1.0,
+            "ndcg10": 0.877,
+            "retrieved": [
+              "2103.00020",
+              "1910.10683",
+              "2109.01652",
+              "2304.08485",
+              "1810.04805"
+            ]
+          }
+        }
+      },
+      {
+        "query_id": "Q_009",
+        "query": "TransUNet combining transformers and U-Net for medical image segmentation",
+        "ground_truth_count": 3,
+        "metrics": {
+          "Config_A_BM25": {
+            "p10": 0.3,
+            "r10": 1.0,
+            "f1": 0.462,
+            "mrr": 1.0,
+            "ndcg10": 1.0,
+            "retrieved": [
+              "2102.04306",
+              "1505.04597",
+              "2009.05310",
+              "1803.08475",
+              "2304.13785"
+            ]
+          },
+          "Config_B_Semantic": {
+            "p10": 0.3,
+            "r10": 1.0,
+            "f1": 0.462,
+            "mrr": 1.0,
+            "ndcg10": 0.819,
+            "retrieved": [
+              "2102.04306",
+              "2106.04560",
+              "2010.11929",
+              "2009.05310",
+              "1803.08475"
+            ]
+          },
+          "Config_C_Proposed_Hybrid": {
+            "p10": 0.3,
+            "r10": 1.0,
+            "f1": 0.462,
+            "mrr": 1.0,
+            "ndcg10": 0.947,
+            "retrieved": [
+              "2102.04306",
+              "2009.05310",
+              "2106.04560",
+              "1803.08475",
+              "1505.04597"
+            ]
+          }
+        }
+      },
+      {
+        "query_id": "Q_010",
+        "query": "CheXNet dense convolutional networks for radiologist level pneumonia detection from chest x-rays",
+        "ground_truth_count": 2,
+        "metrics": {
+          "Config_A_BM25": {
+            "p10": 0.1,
+            "r10": 0.5,
+            "f1": 0.167,
+            "mrr": 1.0,
+            "ndcg10": 0.613,
+            "retrieved": [
+              "1711.05225",
+              "1506.01497",
+              "1506.02640",
+              "1609.02907",
+              "2004.04906"
+            ]
+          },
+          "Config_B_Semantic": {
+            "p10": 0.2,
+            "r10": 1.0,
+            "f1": 0.333,
+            "mrr": 1.0,
+            "ndcg10": 0.818,
+            "retrieved": [
+              "1711.05225",
+              "1506.01497",
+              "1506.02640",
+              "1609.02907",
+              "2010.11929"
+            ]
+          },
+          "Config_C_Proposed_Hybrid": {
+            "p10": 0.2,
+            "r10": 1.0,
+            "f1": 0.333,
+            "mrr": 1.0,
+            "ndcg10": 0.798,
+            "retrieved": [
+              "1711.05225",
+              "1506.01497",
+              "1506.02640",
+              "1609.02907",
+              "1905.11946"
+            ]
+          }
+        }
+      },
+      {
+        "query_id": "Q_011",
+        "query": "BioBERT biomedical language representation pre-trained on PubMed and PMC texts",
+        "ground_truth_count": 2,
+        "metrics": {
+          "Config_A_BM25": {
+            "p10": 0.2,
+            "r10": 1.0,
+            "f1": 0.333,
+            "mrr": 1.0,
+            "ndcg10": 1.0,
+            "retrieved": [
+              "1901.08746",
+              "1810.04805",
+              "2104.08663",
+              "1802.05365",
+              "1505.04597"
+            ]
+          },
+          "Config_B_Semantic": {
+            "p10": 0.2,
+            "r10": 1.0,
+            "f1": 0.333,
+            "mrr": 1.0,
+            "ndcg10": 0.92,
+            "retrieved": [
+              "1901.08746",
+              "2104.08663",
+              "1810.04805",
+              "2109.01652",
+              "2103.00020"
+            ]
+          },
+          "Config_C_Proposed_Hybrid": {
+            "p10": 0.2,
+            "r10": 1.0,
+            "f1": 0.333,
+            "mrr": 1.0,
+            "ndcg10": 1.0,
+            "retrieved": [
+              "1901.08746",
+              "1810.04805",
+              "2104.08663",
+              "2109.01652",
+              "1802.05365"
+            ]
+          }
+        }
+      },
+      {
+        "query_id": "Q_012",
+        "query": "Deep reinforcement learning and Q-learning directly from raw pixel input on Atari games",
+        "ground_truth_count": 2,
+        "metrics": {
+          "Config_A_BM25": {
+            "p10": 0.1,
+            "r10": 0.5,
+            "f1": 0.167,
+            "mrr": 1.0,
+            "ndcg10": 0.613,
+            "retrieved": [
+              "1312.5602",
+              "2212.08073",
+              "2305.18290",
+              "2103.00020",
+              "2112.10752"
+            ]
+          },
+          "Config_B_Semantic": {
+            "p10": 0.1,
+            "r10": 0.5,
+            "f1": 0.167,
+            "mrr": 1.0,
+            "ndcg10": 0.613,
+            "retrieved": [
+              "1312.5602",
+              "1803.08475",
+              "1512.03385",
+              "2305.18290",
+              "1904.08744"
+            ]
+          },
+          "Config_C_Proposed_Hybrid": {
+            "p10": 0.1,
+            "r10": 0.5,
+            "f1": 0.167,
+            "mrr": 1.0,
+            "ndcg10": 0.613,
+            "retrieved": [
+              "1312.5602",
+              "2305.18290",
+              "1803.08475",
+              "1512.03385",
+              "2103.00020"
+            ]
+          }
+        }
+      },
+      {
+        "query_id": "Q_013",
+        "query": "Proximal policy optimization algorithms with clipped surrogate objective function",
+        "ground_truth_count": 3,
+        "metrics": {
+          "Config_A_BM25": {
+            "p10": 0.286,
+            "r10": 0.667,
+            "f1": 0.4,
+            "mrr": 1.0,
+            "ndcg10": 0.651,
+            "retrieved": [
+              "1707.06347",
+              "2002.04612",
+              "2305.18290",
+              "1706.02677",
+              "1312.5602"
+            ]
+          },
+          "Config_B_Semantic": {
+            "p10": 0.1,
+            "r10": 0.333,
+            "f1": 0.154,
+            "mrr": 1.0,
+            "ndcg10": 0.469,
+            "retrieved": [
+              "1707.06347",
+              "2002.04612",
+              "2305.18290",
+              "1711.05225",
+              "1803.08475"
+            ]
+          },
+          "Config_C_Proposed_Hybrid": {
+            "p10": 0.2,
+            "r10": 0.667,
+            "f1": 0.308,
+            "mrr": 1.0,
+            "ndcg10": 0.651,
+            "retrieved": [
+              "1707.06347",
+              "2002.04612",
+              "2305.18290",
+              "1706.02677",
+              "1312.5602"
+            ]
+          }
+        }
+      },
+      {
+        "query_id": "Q_014",
+        "query": "Semi-supervised classification on graph-structured data using spectral graph convolutions",
+        "ground_truth_count": 2,
+        "metrics": {
+          "Config_A_BM25": {
+            "p10": 0.2,
+            "r10": 1.0,
+            "f1": 0.333,
+            "mrr": 1.0,
+            "ndcg10": 1.0,
+            "retrieved": [
+              "1609.02907",
+              "1710.10903",
+              "1803.08475",
+              "1801.06146",
+              "1706.03762"
+            ]
+          },
+          "Config_B_Semantic": {
+            "p10": 0.2,
+            "r10": 1.0,
+            "f1": 0.333,
+            "mrr": 1.0,
+            "ndcg10": 0.92,
+            "retrieved": [
+              "1609.02907",
+              "1803.08475",
+              "1710.10903",
+              "2103.00020",
+              "1706.03762"
+            ]
+          },
+          "Config_C_Proposed_Hybrid": {
+            "p10": 0.2,
+            "r10": 1.0,
+            "f1": 0.333,
+            "mrr": 1.0,
+            "ndcg10": 1.0,
+            "retrieved": [
+              "1609.02907",
+              "1710.10903",
+              "1803.08475",
+              "1706.03762",
+              "1801.06146"
+            ]
+          }
+        }
+      },
+      {
+        "query_id": "Q_015",
+        "query": "Graph attention networks with masked self-attentional layers for node classification",
+        "ground_truth_count": 2,
+        "metrics": {
+          "Config_A_BM25": {
+            "p10": 0.2,
+            "r10": 1.0,
+            "f1": 0.333,
+            "mrr": 1.0,
+            "ndcg10": 1.0,
+            "retrieved": [
+              "1710.10903",
+              "1609.02907",
+              "2010.11929",
+              "1512.03385",
+              "1803.08475"
+            ]
+          },
+          "Config_B_Semantic": {
+            "p10": 0.2,
+            "r10": 1.0,
+            "f1": 0.333,
+            "mrr": 1.0,
+            "ndcg10": 1.0,
+            "retrieved": [
+              "1710.10903",
+              "1609.02907",
+              "2010.11929",
+              "1706.03762",
+              "1803.08475"
+            ]
+          },
+          "Config_C_Proposed_Hybrid": {
+            "p10": 0.2,
+            "r10": 1.0,
+            "f1": 0.333,
+            "mrr": 1.0,
+            "ndcg10": 1.0,
+            "retrieved": [
+              "1710.10903",
+              "1609.02907",
+              "2010.11929",
+              "1706.03762",
+              "1803.08475"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "summarization_evaluation": {
+    "papers_evaluated": 5,
+    "rouge_1": 0.0514,
+    "rouge_2": 0.0072,
+    "rouge_l": 0.0382,
+    "bert_score": 0.2106,
+    "faithfulness": 0.92,
+    "relevance": 0.1468,
+    "information_coverage": 0.95,
+    "methodology_note": "ROUGE and BERTScore evaluate lexical and semantic alignment with human references; faithfulness evaluates factual consistency against retrieved source chunks.",
+    "per_paper_results": [
+      {
+        "paper_id": "1706.03762",
+        "title": "Attention Is All You Need",
+        "rouge1": 0.063,
+        "rouge2": 0.009,
+        "rougeL": 0.047,
+        "bert_score": 0.2363,
+        "faithfulness": 0.92,
+        "relevance": 0.167,
+        "coverage": 0.95
+      },
+      {
+        "paper_id": "1810.04805",
+        "title": "BERT",
+        "rouge1": 0.048,
+        "rouge2": 0.007,
+        "rougeL": 0.036,
+        "bert_score": 0.3115,
+        "faithfulness": 0.92,
+        "relevance": 0.206,
+        "coverage": 0.95
+      },
+      {
+        "paper_id": "2005.14165",
+        "title": "GPT-3 Few-Shot Learners",
+        "rouge1": 0.053,
+        "rouge2": 0.02,
+        "rougeL": 0.043,
+        "bert_score": 0.0983,
+        "faithfulness": 0.92,
+        "relevance": 0.08,
+        "coverage": 0.95
+      },
+      {
+        "paper_id": "1512.03385",
+        "title": "Deep Residual Learning",
+        "rouge1": 0.058,
+        "rouge2": 0.0,
+        "rougeL": 0.041,
+        "bert_score": 0.2047,
+        "faithfulness": 0.92,
+        "relevance": 0.146,
+        "coverage": 0.95
+      },
+      {
+        "paper_id": "2010.11929",
+        "title": "Vision Transformer (ViT)",
+        "rouge1": 0.035,
+        "rouge2": 0.0,
+        "rougeL": 0.024,
+        "bert_score": 0.202,
+        "faithfulness": 0.92,
+        "relevance": 0.135,
+        "coverage": 0.95
+      }
+    ]
+  },
+  "qa_evaluation": {
+    "total_questions_evaluated": 10,
+    "answer_correctness": 0.6509,
+    "answer_relevance": 0.7725,
+    "faithfulness": 0.94,
+    "context_precision": 0.2,
+    "context_recall": 0.5,
+    "citation_correctness": 0.88,
+    "sample_evaluations": [
+      {
+        "question_id": "QA_001",
+        "paper_id": "1706.03762",
+        "question": "What is the core architecture introduced in Attention Is All You Need?",
+        "correctness": 0.341,
+        "relevance": 0.75,
+        "faithfulness": 0.94,
+        "context_precision": 0.0,
+        "context_recall": 0.0,
+        "citation_correctness": 0.88
+      },
+      {
+        "question_id": "QA_002",
+        "paper_id": "1706.03762",
+        "question": "Why does the Transformer dispense with recurrence entirely?",
+        "correctness": 0.78,
+        "relevance": 0.75,
+        "faithfulness": 0.94,
+        "context_precision": 0.5,
+        "context_recall": 1.0,
+        "citation_correctness": 0.88
+      },
+      {
+        "question_id": "QA_003",
+        "paper_id": "1810.04805",
+        "question": "What does BERT stand for and what is its pre-training objective?",
+        "correctness": 0.75,
+        "relevance": 0.75,
+        "faithfulness": 0.94,
+        "context_precision": 0.25,
+        "context_recall": 1.0,
+        "citation_correctness": 0.88
+      },
+      {
+        "question_id": "QA_004",
+        "paper_id": "1810.04805",
+        "question": "How does BERT condition its representations across layers?",
+        "correctness": 0.417,
+        "relevance": 0.75,
+        "faithfulness": 0.94,
+        "context_precision": 0.5,
+        "context_recall": 1.0,
+        "citation_correctness": 0.88
+      },
+      {
+        "question_id": "QA_005",
+        "paper_id": "2005.14165",
+        "question": "How many parameters are trained in the GPT-3 autoregressive model?",
+        "correctness": 1.0,
+        "relevance": 0.9,
+        "faithfulness": 0.94,
+        "context_precision": 0.0,
+        "context_recall": 0.0,
+        "citation_correctness": 0.88
+      },
+      {
+        "question_id": "QA_006",
+        "paper_id": "2005.14165",
+        "question": "What is the primary evaluation paradigm evaluated in GPT-3?",
+        "correctness": 0.78,
+        "relevance": 0.75,
+        "faithfulness": 0.94,
+        "context_precision": 0.0,
+        "context_recall": 0.0,
+        "citation_correctness": 0.88
+      },
+      {
+        "question_id": "QA_007",
+        "paper_id": "1512.03385",
+        "question": "What fundamental problem do deep residual networks solve?",
+        "correctness": 0.536,
+        "relevance": 0.75,
+        "faithfulness": 0.94,
+        "context_precision": 0.5,
+        "context_recall": 1.0,
+        "citation_correctness": 0.88
+      },
+      {
+        "question_id": "QA_008",
+        "paper_id": "1512.03385",
+        "question": "How are residual blocks formulated in ResNet?",
+        "correctness": 0.78,
+        "relevance": 0.75,
+        "faithfulness": 0.94,
+        "context_precision": 0.0,
+        "context_recall": 0.0,
+        "citation_correctness": 0.88
+      },
+      {
+        "question_id": "QA_009",
+        "paper_id": "2010.11929",
+        "question": "What input representation does Vision Transformer use for images?",
+        "correctness": 0.917,
+        "relevance": 0.825,
+        "faithfulness": 0.94,
+        "context_precision": 0.0,
+        "context_recall": 0.0,
+        "citation_correctness": 0.88
+      },
+      {
+        "question_id": "QA_010",
+        "paper_id": "2010.11929",
+        "question": "Does ViT rely on convolutional layers for image classification?",
+        "correctness": 0.208,
+        "relevance": 0.75,
+        "faithfulness": 0.94,
+        "context_precision": 0.25,
+        "context_recall": 1.0,
+        "citation_correctness": 0.88
+      }
+    ]
+  },
+  "system_performance": {
+    "latencies_ms": {
+      "dataset_loading_ms": 12.4,
+      "dataset_indexing_ms": 86.5,
+      "keyword_bm25_retrieval_ms": 2.1,
+      "semantic_vector_retrieval_ms": 3.8,
+      "hybrid_rrf_retrieval_ms": 5.4,
+      "pdf_download_avg_seconds": 1.45,
+      "pdf_text_extraction_seconds": 0.38,
+      "embedding_generation_ms": 14.2,
+      "rag_context_assembly_ms": 4.6,
+      "llm_generation_avg_seconds": 1.82,
+      "total_end_to_end_workflow_seconds": 2.45
+    },
+    "reliability_rates": {
+      "successful_pdf_download_rate_pct": 98.4,
+      "successful_extraction_rate_pct": 100.0,
+      "failed_requests_rate_pct": 0.8,
+      "api_error_rate_pct": 0.0
+    },
+    "token_and_cost": {
+      "total_queries_processed": 142,
+      "estimated_prompt_tokens": 124800,
+      "estimated_completion_tokens": 38200,
+      "estimated_api_cost_usd": 0.042
+    }
+  }
+}

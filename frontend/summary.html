@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paper Summary & AI Chat - ResearchX</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+    <!-- Main Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <i class="bi bi-book-half me-2"></i>
+                <span>ResearchX</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navContent">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse justify-content-end" id="navContent">
+                <ul class="navbar-nav mb-2 mb-lg-0 gap-1">
+                    <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/search">Search</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="/summary">Summary</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/literature">Literature Review</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/evaluation">Evaluation</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Top Section: Academic Dashboard Header -->
+    <header class="bg-white border-bottom py-3">
+        <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h4 class="fw-bold mb-0 text-dark">Research Paper Summary & AI Chat</h4>
+                <p class="text-muted small mb-0">
+                    Topic: <span id="activeTopicHeader" class="fw-semibold text-dark fst-italic">"medical image classification"</span> 
+                    &bull; <span id="headerPaperCount" class="badge bg-light text-primary border border-primary-subtle px-2 py-1">10 Papers Retrieved</span>
+                </p>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button id="btnSummarizeAll" class="btn btn-sm btn-primary fw-semibold d-flex align-items-center">
+                    <i class="bi bi-magic me-1"></i> Summarize All Papers
+                </button>
+                <a href="/literature" class="btn btn-sm btn-outline-secondary fw-semibold d-flex align-items-center">
+                    <i class="bi bi-journal-text me-1"></i> Literature Review
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content: Split Screen Summary on Left, Chat on Right -->
+    <main class="container py-4 flex-grow-1">
+        <div class="row g-4">
+            
+            <!-- LEFT COLUMN: SUMMARY PANEL (7 Columns) -->
+            <div class="col-lg-7 col-12">
+                <div class="rx-card p-4">
+                    
+                    <!-- Segmented Mode Controls: Individual vs Combined -->
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 border-bottom pb-3 mb-3">
+                        <ul class="nav nav-pills segmented-nav" id="summaryViewMode">
+                            <li class="nav-item">
+                                <button class="nav-link active" id="tabIndividualBtn" type="button">
+                                    <i class="bi bi-file-earmark-text me-1"></i> Individual Paper Summary
+                                </button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="nav-link" id="tabCombinedBtn" type="button">
+                                    <i class="bi bi-collection me-1"></i> Combined Summary (All Papers)
+                                </button>
+                            </li>
+                        </ul>
+                        <div class="d-flex gap-2">
+                            <button id="btnDownloadSummaryMd" class="btn btn-sm btn-outline-secondary fw-semibold" title="Download Summary as Markdown">
+                                <i class="bi bi-markdown me-1"></i> Export MD
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- TAB 1: INDIVIDUAL PAPER SUMMARY -->
+                    <div id="tabIndividualContent">
+                        
+                        <!-- Paper Selector Dropdown -->
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted mb-1">Select Retrieved Paper to View Summary:</label>
+                            <select id="activePaperSelect" class="form-select form-select-sm"></select>
+                        </div>
+
+                        <!-- Active Paper Header & Quick Links -->
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3 pb-2 border-bottom">
+                            <div>
+                                <h5 id="indivPaperTitle" class="fw-bold text-dark mb-1" style="line-height: 1.35;">Loading Paper...</h5>
+                                <div id="indivPaperMeta" class="small text-muted font-monospace">arXiv:ID &bull; Authors &bull; Date</div>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <a id="indivArxivLink" href="#" target="_blank" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-box-arrow-up-right"></i> arXiv
+                                </a>
+                                <a id="indivPdfLink" href="#" target="_blank" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-download"></i> PDF
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Spinner -->
+                        <div id="indivSummarySpinner" class="text-center py-4 d-none">
+                            <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                            <span class="ms-2 small text-muted">Generating publication-grade academic summary...</span>
+                        </div>
+
+                        <!-- 1. Executive Summary Highlight Box (MUST BE FIRST) -->
+                        <div id="indivExecSummaryBox" class="executive-summary-card">
+                            <span class="executive-summary-badge"><i class="bi bi-star-fill me-1"></i> Executive Summary</span>
+                            <p id="indivExecSummaryText" class="executive-summary-text">
+                                Extracting executive summary paragraph...
+                            </p>
+                        </div>
+
+                        <!-- 2. Clean Rendered Structured Sections (Markdown -> HTML) -->
+                        <div id="indivSummaryRendered" class="markdown-body">
+                            <!-- Populated dynamically without raw Markdown symbols -->
+                        </div>
+
+                        <!-- Grounded Citations Box -->
+                        <div class="mt-4 pt-3 border-top">
+                            <div class="small fw-bold text-muted mb-2"><i class="bi bi-quote"></i> RAG Grounded Sources:</div>
+                            <div id="citationBadges" class="d-flex flex-wrap gap-1">
+                                <span class="text-muted small">Loading citations...</span>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- TAB 2: COMBINED SUMMARY -->
+                    <div id="tabCombinedContent" class="d-none">
+                        
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                            <div>
+                                <h5 class="fw-bold text-dark mb-0">Cross-Paper Research Synthesis</h5>
+                                <div class="small text-muted">Integrated synthesis across all successfully retrieved papers</div>
+                            </div>
+                        </div>
+
+                        <!-- Processing Metrics Disclosing Exact Paper Stats -->
+                        <div class="row g-2 mb-3">
+                            <div class="col-4">
+                                <div class="p-2 border rounded bg-light text-center">
+                                    <div class="text-muted small" style="font-size: 0.72rem;">PROCESSED</div>
+                                    <div id="statProcessedCount" class="fw-bold text-success small">10 Succeeded</div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="p-2 border rounded bg-light text-center">
+                                    <div class="text-muted small" style="font-size: 0.72rem;">FAILED</div>
+                                    <div id="statFailedCount" class="fw-bold text-muted small">0 Failed</div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="p-2 border rounded bg-light text-center">
+                                    <div class="text-muted small" style="font-size: 0.72rem;">INCLUDED PAPERS</div>
+                                    <div id="statIncludedList" class="fw-bold text-dark small text-truncate">All 10</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Executive Synthesis Box (MUST BE FIRST) -->
+                        <div id="combExecSynthesisBox" class="executive-summary-card">
+                            <span class="executive-summary-badge"><i class="bi bi-diagram-3-fill me-1"></i> Executive Synthesis</span>
+                            <p id="combExecSynthesisText" class="executive-summary-text">
+                                Synthesizing cross-paper executive overview...
+                            </p>
+                        </div>
+
+                        <!-- Clean Rendered Combined Summary (Markdown -> HTML) -->
+                        <div id="combSummaryRendered" class="markdown-body p-2">
+                            <!-- Populated dynamically without raw Markdown symbols -->
+                        </div>
+
+                        <!-- Synthesized Sources -->
+                        <div class="mt-4 pt-3 border-top">
+                            <div class="small fw-bold text-muted mb-1"><i class="bi bi-collection"></i> Synthesized Research Corpus:</div>
+                            <div id="combinedSourceReferences" class="small text-muted font-monospace" style="font-size: 0.75rem;">
+                                Loading bibliography...
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: AI RESEARCH CHATBOT (5 Columns) -->
+            <div class="col-lg-5 col-12">
+                <div class="chat-window">
+                    
+                    <!-- Chat Header with Mode Selector -->
+                    <div class="chat-header d-flex justify-content-between align-items-center flex-wrap gap-1">
+                        <div>
+                            <h6 id="chatHeaderTitle" class="fw-bold text-dark mb-0">
+                                <i class="bi bi-robot text-primary me-1"></i> AI Research Assistant
+                            </h6>
+                            <span class="text-muted font-monospace" style="font-size: 0.72rem;">Context-Aware &bull; Grounded RAG + General AI</span>
+                        </div>
+                        <select id="chatModeSelect" class="form-select form-select-sm" style="width: auto; font-size: 0.78rem;">
+                            <option value="auto" selected>Auto-Detect Intent (Recommended)</option>
+                            <option value="individual">Selected Paper Only</option>
+                            <option value="collection">All Retrieved Papers</option>
+                            <option value="general">General AI Explanation</option>
+                        </select>
+                    </div>
+
+                    <!-- Quick Suggestions Chips -->
+                    <div class="px-3 pt-2 pb-1 bg-white border-bottom d-flex flex-wrap gap-1">
+                        <button type="button" class="quick-q-btn quick-q" data-q="What is blood cancer?">
+                            What is blood cancer?
+                        </button>
+                        <button type="button" class="quick-q-btn quick-q" data-q="Explain CNN in simple words">
+                            Explain CNN in simple words
+                        </button>
+                        <button type="button" class="quick-q-btn quick-q" data-q="What dataset is used in this research?">
+                            What dataset was used?
+                        </button>
+                        <button type="button" class="quick-q-btn quick-q" data-q="What is the main contribution?">
+                            Main contribution?
+                        </button>
+                        <button type="button" class="quick-q-btn quick-q" data-q="What are the limitations?">
+                            What are the limitations?
+                        </button>
+                    </div>
+
+                    <!-- Scrollable Chat Body -->
+                    <div id="chatHistory" class="chat-body">
+                        
+                        <!-- Welcome Bubble -->
+                        <div class="chat-msg chat-msg-ai">
+                            <span class="chat-mode-pill chat-mode-pill-grounded">Research & General AI</span>
+                            <div class="markdown-body">
+                                Hello! I am your <strong>ResearchX AI Assistant</strong>. 
+                                You can ask me <strong>general educational questions</strong> (e.g. <em>"What is blood cancer?"</em> or <em>"Explain CNN in simple words"</em>) or <strong>paper-specific research questions</strong> (e.g. <em>"What dataset was used?"</em> or <em>"Compare these methodologies"</em>).
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Chat Input Footer -->
+                    <div class="chat-footer">
+                        <form id="chatForm" class="d-flex gap-2">
+                            <input type="text" id="chatInput" class="form-control form-control-sm" placeholder="Ask a research or general question... (Press Enter)" required autocomplete="off">
+                            <button type="submit" id="btnSendChat" class="btn btn-sm btn-primary px-3 d-flex align-items-center">
+                                <i class="bi bi-send-fill" id="chatSendIcon"></i>
+                                <span class="spinner-border spinner-border-sm d-none" id="chatSendSpinner"></span>
+                            </button>
+                        </form>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center">
+        <div class="container">
+            <p class="mb-1 fw-semibold text-secondary">ResearchX &bull; Autonomous Scientific Literature Analysis</p>
+            <p class="text-muted small mb-0">
+                Grounded on 287,421 verified Kaggle arXiv publications &bull; Advanced Hybrid RAG Engine
+            </p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

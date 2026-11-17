@@ -1,0 +1,4 @@
+Configuration,Precision@5,Precision@10,Recall@5,Recall@10,F1@10,MRR,NDCG@10,Latency_ms
+Config_A_BM25,0.384,0.2161,0.852,0.9027,0.3452,1.0,0.889,0.45
+Config_B_Semantic,0.348,0.2,0.7753,0.886,0.3237,1.0,0.8543,0.35
+Config_C_Proposed_Hybrid,0.388,0.208,0.856,0.9193,0.3366,1.0,0.8927,1.44
