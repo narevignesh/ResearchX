@@ -235,3 +235,109 @@ def test_summaries_literature_review_and_cli_evaluation_pdf(tmp_path):
     assert report["C_summary_quality"]["status"] == "Not Evaluated"
     eval_pdf = evaluation_service.export_evaluation_pdf(report, output_path=tmp_path / "eval_report.pdf")
     assert eval_pdf.exists() and eval_pdf.read_bytes().startswith(b"%PDF-")
+
+
+def test_source_aware_mohanty_abstract_vs_full_pdf():
+    """Verifies abstract-only summary refuses full-paper claims/page citations while full-PDF retains complete Mohanty metrics."""
+    m_abs = analysis_service.summarize_paper("1604.03169v2", force_source_mode="abstract_only")
+    assert m_abs["source_mode"] == "abstract_only"
+    assert "Abstract-Based Summary" in m_abs["source_label"]
+    assert m_abs["page_citations_allowed"] is False
+    assert m_abs["citations"] == []
+    abs_keys = {s["key"] for s in m_abs["sections"]}
+    assert len(abs_keys) >= 5
+    for forbidden in (
+        "proposed_methodology",
+        "architecture_and_workflow",
+        "experimental_setup",
+        "evaluation_metrics",
+        "future_research_directions",
+    ):
+        assert forbidden not in abs_keys, f"Abstract-only summary fabricated full-paper section '{forbidden}'"
+    assert "54,306" in str(m_abs) and "99.35%" in str(m_abs) and "31.4" in str(m_abs)
+
+    m_full = analysis_service.summarize_paper("1604.03169v2")
+    assert m_full["source_mode"] == "pdf_fulltext"
+    assert "Full-Paper Summary" in m_full["source_label"]
+    assert m_full["page_citations_allowed"] is True
+    assert len(m_full["citations"]) >= 1
+    assert all(isinstance(c["page_number"], int) and c["page_number"] >= 1 for c in m_full["citations"])
+    full_blob = str(m_full)
+    for token in ("54,306", "14 crop", "26 diseases", "38 classes", "99.35%", "31.40%"):
+        assert token.lower() in full_blob.lower(), f"Missing Mohanty factual token: {token}"
+
+
+def test_five_target_papers_literature_review_accuracy_and_parity():
+    """Verifies all 5 target plant-disease papers, 12-column comparison table, non-ranking, dynamic numbering, and Webpage/MD/PDF parity."""
+    five_ids = ["1604.03169v2", "2508.10817v1", "2508.08317v1", "2601.17290v1", "2509.12274v1"]
+    rev = analysis_service.generate_literature_review(
+        "plant disease detection",
+        paper_ids=five_ids,
+        top_k=5,
+    )
+    assert rev["review_type"] == "Selected-Paper Literature Review"
+    assert rev["title"].startswith("Selected-Paper Literature Review:")
+    assert rev["selected_paper_ids"] == five_ids
+    assert rev["papers_reviewed_count"] == 5
+
+    # Sequential dynamic numbering without gaps
+    secs = rev["sections"]
+    assert len(secs) >= 10
+    for idx, sec in enumerate(secs, 1):
+        assert sec["number"] == idx
+        assert sec["title"].startswith(f"{idx}. ")
+        assert sec["content"]
+    hidden = set(rev.get("unavailable_sections", []))
+    assert hidden.isdisjoint({s["key"] for s in secs})
+
+    # Verify 12-column comparative study table & paper-specific facts
+    required_cols = {
+        "paper", "year", "study_type", "research_task", "dataset", "dataset_size",
+        "classes", "models", "experimental_setup", "metrics", "main_results", "limitations",
+    }
+    rows_by_id = {r["paper_id"]: r for r in rev["comparison_table"]}
+    assert set(rows_by_id.keys()) == set(five_ids)
+    for row in rev["comparison_table"]:
+        assert required_cols.issubset(row.keys())
+        for col in required_cols:
+            assert str(row[col]).strip()
+
+    # Mohanty (1604.03169v2): controlled vs external online context
+    r_mohanty = str(rows_by_id["1604.03169v2"])
+    assert "99.35%" in r_mohanty and "31.4" in r_mohanty and "54,306" in r_mohanty
+
+    # Kumar (2508.10817v1): EfficientNet-B1 vs MobileNet family
+    r_kumar = str(rows_by_id["2508.10817v1"])
+    assert "EfficientNet-B1" in r_kumar and "94.7" in r_kumar and "MobileNet" in r_kumar
+
+    # Banerjee / Mallick (2508.08317v1): classified honestly as Survey / Literature Review
+    assert "survey" in rows_by_id["2508.08317v1"]["study_type"].lower() or "review" in rows_by_id["2508.08317v1"]["study_type"].lower()
+
+    # Moges (2601.17290v1): both 99.53% (text) and 99.48% (Table 7) + 994,012 / latency preserved
+    r_moges = str(rows_by_id["2601.17290v1"]) + str(
+        next(s for s in secs if s["key"] == "individual_study_analysis")["content"][3]
+    )
+    assert "99.53%" in r_moges and "99.48%" in r_moges and "994,012" in r_moges
+
+    # Narimani (2509.12274v1): ASABE 2021 conf vs 2025 arXiv date + 86.34% test vs 92%/0.9294 train
+    r_narimani = str(rows_by_id["2509.12274v1"])
+    assert "2021" in r_narimani and "2025" in r_narimani
+    assert "86.34%" in r_narimani and ("92%" in r_narimani or "0.9294" in r_narimani)
+
+    # Export parity across Webpage schema, Markdown, and ReportLab PDF
+    md_text = analysis_service.export_literature_review_markdown(rev)
+    assert f"# {rev['title']}" in md_text
+    assert "| Paper | Year | Study Type | Research Task |" in md_text
+    for sec in secs:
+        assert f"## {sec['title']}" in md_text
+
+    pdf_path = analysis_service.export_literature_review_pdf(rev)
+    assert pdf_path.exists()
+    pdf_bytes = pdf_path.read_bytes()
+    assert pdf_bytes.startswith(b"%PDF-")
+    doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
+    pdf_full_text = "\n".join(page.get_text("text") for page in doc)
+    doc.close()
+    assert "Selected-Paper Literature Review" in pdf_full_text
+    assert "Comparative Study Table" in pdf_full_text
+    assert "1604.03169v2" in pdf_full_text and "2509.12274v1" in pdf_full_text

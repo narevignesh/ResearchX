@@ -219,7 +219,7 @@ class EvaluationService:
         }
 
     def evaluate_summary_quality(self, run_llm: bool = True) -> Dict[str, Any]:
-        """Section C: Summary structure, cache, & unsupported-section suppression evaluation."""
+        """Section C: Overall multi-paper summary quality, source verification, and cache metrics."""
         if not run_llm or not ai_engine.is_configured():
             return {
                 "status": "Not Evaluated",
@@ -229,35 +229,63 @@ class EvaluationService:
         try:
             from app.analysis import analysis_service
 
-            sample_hits = retrieval_engine.hybrid_search("blood cancer detection", top_k=2, use_gemini_fallback=False)
-            if not sample_hits.get("results"):
-                return {"status": "Not Evaluated", "reason": "No sample paper retrieved for live summary test."}
-            pid = sample_hits["results"][0]["paper"]["clean_id"]
+            target_ids = ["1604.03169v2", "2508.10817v1", "2508.08317v1", "2601.17290v1", "2509.12274v1"]
+            sample_hits = retrieval_engine.hybrid_search("plant disease detection", top_k=5, use_gemini_fallback=False)
+            candidate_ids = [
+                pid for pid in target_ids if dataset_manager.get_paper_by_id(pid)
+            ] or [h["paper"]["clean_id"] for h in sample_hits.get("results", [])]
+            if not candidate_ids:
+                return {"status": "Not Evaluated", "reason": "No sample papers retrieved for live summary evaluation."}
 
-            t0 = time.perf_counter()
-            cold = analysis_service.summarize_paper(pid, force_refresh=True)
-            cold_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+            results = []
+            warm_latencies = []
+            for pid in candidate_ids:
+                t_w = time.perf_counter()
+                res = analysis_service.summarize_paper(pid, force_refresh=False)
+                warm_latencies.append(round((time.perf_counter() - t_w) * 1000.0, 1))
+                results.append(res)
 
-            t1 = time.perf_counter()
-            warm = analysis_service.summarize_paper(pid, force_refresh=False)
-            warm_ms = round((time.perf_counter() - t1) * 1000.0, 1)
+            # Check abstract-only behavior cleanly on cached/live path as well
+            abs_res = None
+            try:
+                abs_res = analysis_service.summarize_paper(candidate_ids[0], force_refresh=False, force_source_mode="abstract_only")
+            except Exception:
+                abs_res = None
 
-            exec_paras = [p for p in (cold.get("executive_summary") or "").split("\n\n") if p.strip()]
-            secs = cold.get("sections", [])
-            dyn_valid = all(s.get("number") == i + 1 for i, s in enumerate(secs))
-            ver = cold.get("verification") or {}
+            n = len(results)
+            full_pdf_count = sum(1 for r in results if r.get("source_mode") == "pdf_fulltext")
+            abs_only_count = sum(1 for r in results if r.get("source_mode") == "abstract_only")
+            avg_sections = round(sum(len(r.get("sections", [])) for r in results) / n, 1)
+            total_suppressed = sum(len(r.get("unavailable_sections", [])) for r in results)
+            dyn_valid_all = all(
+                all(s.get("number") == i + 1 for i, s in enumerate(r.get("sections", [])))
+                for r in results
+            )
+            exec_single_all = all(
+                len([p for p in (r.get("executive_summary") or "").split("\n\n") if p.strip()]) == 1
+                for r in results
+            )
+            verified_cnt = sum(
+                1 for r in results if str((r.get("verification") or {}).get("status", "")).startswith("verified") or "regenerated" in str((r.get("verification") or {}).get("status", ""))
+            )
+            cit_passed_cnt = sum(
+                1 for r in results if (r.get("verification") or {}).get("citation_checks_passed") is True
+            )
+
             return {
                 "status": "Evaluated",
-                "tested_paper_id": pid,
-                "source_mode": cold.get("source_mode"),
-                "rendered_sections_count": len(secs),
-                "suppressed_empty_sections_count": len(cold.get("unavailable_sections", [])),
-                "dynamic_numbering_valid": dyn_valid,
-                "executive_summary_single_paragraph": len(exec_paras) == 1,
-                "verification_status": ver.get("status", "Not Evaluated"),
-                "citation_checks_passed": ver.get("citation_checks_passed"),
-                "cold_latency_ms": cold_ms,
-                "warm_cache_latency_ms": warm_ms,
+                "papers_evaluated": n,
+                "evaluated_paper_ids": candidate_ids,
+                "full_pdf_summaries": full_pdf_count,
+                "abstract_only_summaries": abs_only_count,
+                "abstract_only_guard_verified": bool(abs_res and abs_res.get("page_citations_allowed") is False and abs_res.get("citations") == []),
+                "avg_rendered_sections": avg_sections,
+                "total_suppressed_empty_sections": total_suppressed,
+                "dynamic_numbering_valid_all": dyn_valid_all,
+                "executive_summary_single_paragraph_all": exec_single_all,
+                "verification_pass_rate": f"{verified_cnt}/{n} ({round(100 * verified_cnt / n, 1)}%)",
+                "citation_checks_pass_rate": f"{cit_passed_cnt}/{n} ({round(100 * cit_passed_cnt / n, 1)}%)",
+                "avg_cached_retrieval_latency_ms": round(sum(warm_latencies) / len(warm_latencies), 1),
                 "rouge_l": "Not Evaluated (reference summaries in summary_benchmark.json use unindexed external IDs)",
             }
         except Exception as exc:
@@ -327,7 +355,13 @@ class EvaluationService:
         try:
             from app.analysis import analysis_service
 
-            rev = analysis_service.generate_literature_review(query="blood cancer detection", top_k=4, force_refresh=False)
+            five_ids = ["1604.03169v2", "2508.10817v1", "2508.08317v1", "2601.17290v1", "2509.12274v1"]
+            rev = analysis_service.generate_literature_review(
+                query="plant disease detection",
+                paper_ids=five_ids,
+                top_k=5,
+                force_refresh=False,
+            )
             md_text = analysis_service.export_literature_review_markdown(rev)
             pdf_path = analysis_service.export_literature_review_pdf(rev)
             pdf_ok = pdf_path.exists() and pdf_path.stat().st_size > 1000
@@ -335,14 +369,22 @@ class EvaluationService:
                 pdf_path.unlink(missing_ok=True)
             lit_secs = rev.get("sections", [])
             lit_ver = rev.get("verification") or {}
+            comp_rows = rev.get("comparison_table", [])
+            required_12 = {
+                "paper", "year", "study_type", "research_task", "dataset", "dataset_size",
+                "classes", "models", "experimental_setup", "metrics", "main_results", "limitations",
+            }
+            cols_complete = all(required_12.issubset(r.keys()) for r in comp_rows)
             return {
                 "status": "Evaluated",
+                "review_type": rev.get("review_type"),
                 "papers_reviewed": rev.get("papers_reviewed_count", 0),
                 "sections_rendered": len(lit_secs),
                 "suppressed_empty_sections": len(rev.get("unavailable_sections", [])),
                 "dynamic_numbering_valid": all(s.get("number") == i + 1 for i, s in enumerate(lit_secs)),
                 "verification_status": lit_ver.get("status"),
-                "comparison_table_rows": len(rev.get("comparison_table", [])),
+                "comparison_table_rows": len(comp_rows),
+                "comparison_table_12_columns_verified": cols_complete,
                 "markdown_bytes": len(md_text.encode("utf-8")),
                 "pdf_export_valid": pdf_ok,
             }

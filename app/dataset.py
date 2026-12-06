@@ -17,6 +17,7 @@ import json
 import re
 import sqlite3
 import time
+import unicodedata
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -36,6 +37,8 @@ LEGACY_ARXIV_RE = re.compile(r"^[a-zA-Z\-]+(\.[a-zA-Z\-]+)?/\d{7}(v\d+)?$")
 def clean_arxiv_id(raw_id: str) -> str:
     """Normalizes dataset arXiv IDs (e.g., 'abs-2501.00113v1' -> '2501.00113v1', 'cs-9308101v1' -> 'cs/9308101v1')."""
     clean = str(raw_id or "").strip()
+    if clean.lower().startswith("arxiv:"):
+        clean = clean[6:].strip()
     if clean.startswith("abs-"):
         clean = clean[4:]
     elif re.match(r"^[a-zA-Z\-]+-\d{7}(v\d+)?$", clean):
@@ -43,6 +46,40 @@ def clean_arxiv_id(raw_id: str) -> str:
         prefix, rest = clean.split("-", 1)
         clean = f"{prefix}/{rest}"
     return clean
+
+
+def strip_arxiv_version(arxiv_id: str) -> str:
+    """Strips trailing version suffix (`v1`, `v2`, ...) from a clean arXiv identifier."""
+    clean = clean_arxiv_id(arxiv_id)
+    return re.sub(r"v\d+$", "", clean)
+
+
+def normalize_doi(raw_doi: str) -> str:
+    """Normalizes DOIs into lowercase canonical form without resolver URL prefixes."""
+    val = str(raw_doi or "").strip()
+    val = re.sub(r"^https?://(?:dx\.)?doi\.org/", "", val, flags=re.I)
+    val = re.sub(r"^doi:\s*", "", val, flags=re.I)
+    return val.rstrip(".,;)").lower()
+
+
+def normalize_title(raw_title: str) -> str:
+    """Normalizes a paper title for strict canonical comparison."""
+    val = re.sub(r"[^a-z0-9\s]", " ", (raw_title or "").lower())
+    return " ".join(val.split())
+
+
+def extract_author_surnames(raw_authors: str) -> List[str]:
+    """Extracts ASCII-folded normalized lowercase author surnames for secondary canonical verification."""
+    ascii_str = unicodedata.normalize("NFKD", raw_authors or "").encode("ascii", "ignore").decode("ascii")
+    cleaned = re.sub(r"[\d*†‡§]+", " ", ascii_str)
+    cleaned = re.sub(r"\band\b", ",", cleaned, flags=re.I)
+    parts = [p.strip() for p in re.split(r"[,;]+", cleaned) if p.strip()]
+    surnames: List[str] = []
+    for part in parts:
+        tokens = re.findall(r"[a-zA-Z]{2,}", part)
+        if tokens:
+            surnames.append(tokens[-1].lower())
+    return list(dict.fromkeys(surnames))
 
 
 def is_valid_arxiv_id(arxiv_id: str) -> bool:
@@ -398,22 +435,126 @@ class DatasetManager:
         }
 
     def get_paper_by_id(self, paper_id: str) -> Optional[Dict[str, Any]]:
-        """Fetches a single paper from SQLite by raw ID or cleaned arXiv ID."""
+        """Fetches a single paper from SQLite by raw ID or cleaned arXiv ID (version-aware)."""
         pid = (paper_id or "").strip()
         if not pid:
             return None
         cleaned = clean_arxiv_id(pid)
-        no_ver = re.sub(r"v\d+$", "", cleaned)
+        no_ver = strip_arxiv_version(cleaned)
 
         with db_session(self.db_path) as conn:
             cur = conn.cursor()
             row = cur.execute("SELECT * FROM papers WHERE id = ? LIMIT 1", (pid,)).fetchone()
-            if not row:
+            if not row and cleaned:
                 row = cur.execute(
-                    "SELECT * FROM papers WHERE clean_id = ? OR clean_id LIKE ? LIMIT 1",
-                    (cleaned, f"{no_ver}%"),
+                    "SELECT * FROM papers WHERE clean_id = ? LIMIT 1",
+                    (cleaned,),
+                ).fetchone()
+            if not row and no_ver:
+                row = cur.execute(
+                    "SELECT * FROM papers WHERE clean_id = ? OR clean_id LIKE ? ORDER BY clean_id DESC LIMIT 1",
+                    (no_ver, f"{no_ver}v%"),
                 ).fetchone()
             return self._row_to_dict(row) if row else None
+
+    def find_catalog_paper_by_arxiv_id(self, arxiv_id: str) -> Optional[Dict[str, Any]]:
+        """Matches an arXiv ID (exact or base version e.g. v1 vs v2) against SQLite catalog."""
+        if not arxiv_id or not is_valid_arxiv_id(clean_arxiv_id(arxiv_id)):
+            return None
+        return self.get_paper_by_id(clean_arxiv_id(arxiv_id))
+
+    def find_catalog_paper_by_doi(self, doi: str) -> Optional[Dict[str, Any]]:
+        """Matches a normalized DOI against canonical_papers / paper_sources or abstract text in SQLite."""
+        norm_doi = normalize_doi(doi)
+        if not norm_doi:
+            return None
+        with db_session(self.db_path) as conn:
+            cur = conn.cursor()
+            row = cur.execute(
+                "SELECT canonical_id FROM canonical_papers WHERE LOWER(doi) = ? LIMIT 1",
+                (norm_doi,),
+            ).fetchone()
+            if row:
+                cid = row["canonical_id"]
+                cat = self.get_paper_by_id(cid)
+                if cat:
+                    return cat
+            ps_row = cur.execute(
+                "SELECT canonical_id FROM paper_sources WHERE LOWER(doi) = ? LIMIT 1",
+                (norm_doi,),
+            ).fetchone()
+            if ps_row:
+                cat = self.get_paper_by_id(ps_row["canonical_id"])
+                if cat:
+                    return cat
+            # Search papers_fts for papers mentioning this exact DOI in their abstract
+            fts_q = '"' + norm_doi.replace('"', "") + '"'
+            try:
+                fts_rows = cur.execute(
+                    "SELECT p.* FROM papers_fts f JOIN papers p ON p.id = f.id WHERE papers_fts MATCH ? LIMIT 5",
+                    (fts_q,),
+                ).fetchall()
+                for r in fts_rows:
+                    if norm_doi in (r["abstract"] or "").lower():
+                        return self._row_to_dict(r)
+            except sqlite3.OperationalError:
+                pass
+        return None
+
+    def find_catalog_paper_by_title_authors(
+        self, title: str, authors: str
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Strict fallback match requiring BOTH high title similarity (>= 0.90 Jaccard/containment)
+        AND overlapping author surnames. Never merges loosely similar titles alone.
+        """
+        from difflib import SequenceMatcher
+
+        nt = normalize_title(title)
+        if len(nt) < 12:
+            return None
+        up_surnames = set(extract_author_surnames(authors))
+        fts_stop = {
+            "the", "and", "for", "with", "using", "based", "from", "into", "via",
+            "towards", "study", "analysis", "approach", "method", "novel", "over",
+        }
+        tokens = [w for w in nt.split() if len(w) > 2 and w not in fts_stop]
+        if len(tokens) < 2:
+            tokens = [w for w in nt.split() if len(w) > 2]
+        if len(tokens) < 2:
+            return None
+        # Pick longest distinctive content words and restrict FTS5 explicitly to `title`
+        distinctive = sorted(dict.fromkeys(tokens), key=len, reverse=True)[:4]
+        fts_query = " AND ".join(f'title : "{t}"' for t in distinctive)
+        with db_session(self.db_path) as conn:
+            try:
+                rows = conn.execute(
+                    "SELECT p.* FROM papers_fts f JOIN papers p ON p.id = f.id "
+                    "WHERE papers_fts MATCH ? LIMIT 25",
+                    (fts_query,),
+                ).fetchall()
+            except sqlite3.OperationalError:
+                return None
+
+        for r in rows:
+            cand_nt = normalize_title(r["title"])
+            if not cand_nt:
+                continue
+            sim = SequenceMatcher(None, nt, cand_nt).ratio()
+            if sim < 0.90:
+                continue
+            cand_surnames = set(extract_author_surnames(r["authors"] or ""))
+            # Must confirm via author overlap whenever both sides have parsed author names
+            if up_surnames and cand_surnames:
+                overlap = up_surnames & cand_surnames
+                needed = 1 if min(len(up_surnames), len(cand_surnames)) == 1 else max(1, min(len(up_surnames), len(cand_surnames)) // 2)
+                if len(overlap) < needed:
+                    continue
+            elif sim < 0.97:
+                # Without author confirmation, require near-identical title
+                continue
+            return self._row_to_dict(r)
+        return None
 
     def get_papers_by_ids(self, ids: List[str]) -> Dict[str, Dict[str, Any]]:
         """Batch fetches paper metadata dictionaries keyed by SQLite `id`."""

@@ -134,6 +134,12 @@ class GeminiEngine:
                     status_code=400,
                 )
             if code == 429 or "resource_exhausted" in lower_msg or "quota" in lower_msg:
+                if "per day" in lower_msg or "requestsperday" in lower_msg:
+                    return GeminiAPIError(
+                        code="DAILY_QUOTA_EXCEEDED",
+                        message="Daily Gemini API free-tier request quota exceeded. Please retry after quota resets or switch keys.",
+                        status_code=429,
+                    )
                 return GeminiAPIError(
                     code="RATE_LIMIT_EXCEEDED",
                     message="Gemini API rate limit or quota exceeded. Please wait a moment and retry.",
@@ -219,8 +225,9 @@ class GeminiEngine:
                 if not self._is_retryable(mapped) or attempt == self.max_retries - 1:
                     raise mapped
 
-            # Limited exponential backoff: 1s, 2s, 4s
-            time.sleep(2**attempt)
+            # Wait longer on 429 RPM rate limits vs brief network blips
+            wait_s = 12 * (attempt + 1) if (last_error and last_error.code == "RATE_LIMIT_EXCEEDED") else (2**attempt)
+            time.sleep(wait_s)
 
         if last_error:
             raise last_error

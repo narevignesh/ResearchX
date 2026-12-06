@@ -584,6 +584,23 @@ body {
   margin-bottom: 0.75rem;
 }
 
+.rx-comparison-table {
+  font-size: 0.78rem;
+  min-width: 1120px;
+}
+
+.rx-comparison-table th {
+  white-space: nowrap;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.rx-comparison-table td {
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
 /* ==========================================================================
    FOOTER & RESPONSIVE / PRINT RULES
    ========================================================================== */

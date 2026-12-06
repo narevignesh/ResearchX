@@ -26,6 +26,7 @@ const state = {
 };
 
 function persistSearchState() {
+    state.selectedIds = Array.from(new Set((state.selectedIds || []).filter(Boolean)));
     sessionStorage.setItem('rx_workflow_mode', state.workflowMode);
     sessionStorage.setItem('rx_active_topic', state.activeTopic);
     sessionStorage.setItem('rx_top_k', String(state.topK));
@@ -36,16 +37,18 @@ function persistSearchState() {
 }
 
 function getPaperId(paperObj) {
-    return paperObj?.clean_id || paperObj?.id || '';
+    return paperObj?.canonical_id || paperObj?.clean_id || paperObj?.id || '';
 }
 
 function getSelectedPaperObjects() {
     const selectedSet = new Set(state.selectedIds);
+    const seen = new Set();
     const out = [];
     for (const item of state.searchResults) {
         const p = item.paper || item;
         const pid = getPaperId(p);
-        if (pid && selectedSet.has(pid)) {
+        if (pid && selectedSet.has(pid) && !seen.has(pid)) {
+            seen.add(pid);
             out.push(p);
         }
     }
@@ -195,16 +198,21 @@ function initHomePage() {
         try {
             const data = await apiRequest('/api/upload', { method: 'POST', body: fd });
             const uploaded = data.uploaded_paper;
-            const relatedResults = data.related_search?.results || [];
+            const upId = getPaperId(uploaded);
+            const relatedResults = (data.related_search?.results || []).filter(
+                r => getPaperId(r.paper || r) !== upId
+            );
             const keywords = data.extracted_keywords || [];
 
             const uploadedItem = {
                 paper: uploaded,
-                clean_id: uploaded.id,
+                clean_id: upId,
                 is_uploaded_primary: true,
                 relevance_score: 1.0,
                 relevance_pct: 100,
-                match_reason: 'Your uploaded PDF (primary document)',
+                match_reason: uploaded.merged_with_existing
+                    ? 'Your uploaded PDF (merged with catalog metadata; full PDF text active)'
+                    : 'Your uploaded PDF (primary document)',
                 matching_keywords: keywords.slice(0, 6)
             };
 
@@ -214,11 +222,11 @@ function initHomePage() {
             state.activeTopic = data.related_search?.primary_topic || uploaded.title;
             state.topK = simK;
             state.searchResults = [uploadedItem, ...relatedResults];
-            state.selectedIds = state.searchResults.map(r => getPaperId(r.paper || r));
+            state.selectedIds = Array.from(new Set(state.searchResults.map(r => getPaperId(r.paper || r)).filter(Boolean)));
             persistSearchState();
 
             saveRecentSearch(uploaded.title || file.name);
-            window.location.href = data.redirect_url || `/search?mode=upload&upload_id=${encodeURIComponent(uploaded.id)}&top_k=${simK}`;
+            window.location.href = data.redirect_url || `/search?mode=upload&upload_id=${encodeURIComponent(upId)}&top_k=${simK}`;
         } catch (err) {
             if (uploadErrorBox) {
                 uploadErrorBox.innerText = err.message;
@@ -296,7 +304,7 @@ async function initSearchPage() {
         topKSelect.value = String(state.topK || 5);
     }
 
-    if ((urlMode === 'upload' || urlUploadId) && state.uploadedPaper && (!urlUploadId || state.uploadedPaper.id === urlUploadId)) {
+    if ((urlMode === 'upload' || urlUploadId) && state.uploadedPaper && (!urlUploadId || getPaperId(state.uploadedPaper) === urlUploadId || state.uploadedPaper.upload_id === urlUploadId)) {
         state.workflowMode = 'upload';
         showUploadBanner();
         if (activeTopicLabel) activeTopicLabel.innerText = `"${state.activeTopic || state.uploadedPaper.title}"`;
@@ -398,29 +406,31 @@ async function initSearchPage() {
         if (!state.uploadedPaper) return;
         showUploadBanner();
         skeleton?.classList.remove('d-none');
-        if (resultsContainer) resultsContainer.innerHTML = '';
 
+        const upId = getPaperId(state.uploadedPaper);
         const seedQuery = (state.uploadedKeywords || []).slice(0, 6).join(' ') || state.uploadedPaper.title;
         try {
             const data = await apiRequest('/api/search', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ query: seedQuery, top_k: simK })
+                body: JSON.stringify({ query: seedQuery, top_k: simK, exclude_paper_id: upId })
             });
             const uploadedItem = {
                 paper: state.uploadedPaper,
-                clean_id: state.uploadedPaper.id,
+                clean_id: upId,
                 is_uploaded_primary: true,
                 relevance_score: 1.0,
                 relevance_pct: 100,
-                match_reason: 'Your uploaded PDF (primary document)',
+                match_reason: state.uploadedPaper.merged_with_existing
+                    ? 'Your uploaded PDF (merged with catalog metadata; full PDF text active)'
+                    : 'Your uploaded PDF (primary document)',
                 matching_keywords: (state.uploadedKeywords || []).slice(0, 6)
             };
-            const related = data.results || [];
+            const related = (data.results || []).filter(r => getPaperId(r.paper || r) !== upId);
             state.topK = simK;
             state.activeTopic = data.primary_topic || state.uploadedPaper.title;
             state.searchResults = [uploadedItem, ...related];
-            state.selectedIds = state.searchResults.map(r => getPaperId(r.paper || r));
+            state.selectedIds = Array.from(new Set(state.searchResults.map(r => getPaperId(r.paper || r)).filter(Boolean)));
             persistSearchState();
 
             if (activeTopicLabel) activeTopicLabel.innerText = `"${state.activeTopic}"`;
@@ -432,7 +442,8 @@ async function initSearchPage() {
             }
             renderCurrentItems();
         } catch (err) {
-            if (resultsContainer) resultsContainer.innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message)}</div>`;
+            const topicBox = document.getElementById('topicResultsContainer');
+            if (topicBox) topicBox.innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message)}</div>`;
         } finally {
             skeleton?.classList.add('d-none');
         }
@@ -441,7 +452,12 @@ async function initSearchPage() {
     async function runTopicSearch(query, topK) {
         skeleton?.classList.remove('d-none');
         warningBox?.classList.add('d-none');
-        if (resultsContainer) resultsContainer.innerHTML = '';
+        const upSec = document.getElementById('uploadedPaperSection');
+        const relSec = document.getElementById('relatedPapersSection');
+        const topicBox = document.getElementById('topicResultsContainer');
+        upSec?.classList.add('d-none');
+        relSec?.classList.add('d-none');
+        if (topicBox) topicBox.innerHTML = '';
 
         try {
             const data = await apiRequest('/api/search', {
@@ -451,10 +467,19 @@ async function initSearchPage() {
             });
 
             const results = data.results || [];
+            const seenIds = new Set();
+            const uniqueResults = [];
+            for (const item of results) {
+                const pid = getPaperId(item.paper || item);
+                if (pid && !seenIds.has(pid)) {
+                    seenIds.add(pid);
+                    uniqueResults.push(item);
+                }
+            }
             state.activeTopic = query;
             state.topK = topK;
-            state.searchResults = results;
-            state.selectedIds = results.map(r => getPaperId(r.paper || r)).filter(Boolean);
+            state.searchResults = uniqueResults;
+            state.selectedIds = Array.from(seenIds);
             persistSearchState();
 
             if (data.insufficient_warning && warningBox && warningText) {
@@ -464,21 +489,41 @@ async function initSearchPage() {
             renderCurrentItems();
         } catch (err) {
             resultsControlCard?.classList.add('d-none');
-            if (resultsContainer) resultsContainer.innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message)}</div>`;
+            if (topicBox) topicBox.innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message)}</div>`;
         } finally {
             skeleton?.classList.add('d-none');
         }
     }
 
     function renderCurrentItems() {
-        const count = state.searchResults.length;
+        const uniqueItems = [];
+        const seen = new Set();
+        for (const item of state.searchResults) {
+            const pid = getPaperId(item.paper || item);
+            if (pid && !seen.has(pid)) {
+                seen.add(pid);
+                uniqueItems.push(item);
+            }
+        }
+        state.searchResults = uniqueItems;
+        const count = uniqueItems.length;
         resultsControlCard?.classList.remove('d-none');
-        if (resultsPill) resultsPill.innerText = `${count} paper(s)`;
+
+        const isUploadFlow = state.workflowMode === 'upload' && uniqueItems.some(i => i.is_uploaded_primary || (i.paper || i).is_uploaded);
+        if (resultsPill) {
+            if (isUploadFlow) {
+                const relCount = uniqueItems.filter(i => !(i.is_uploaded_primary || (i.paper || i).is_uploaded)).length;
+                resultsPill.innerText = `Uploaded Paper: 1 • Related Papers: ${relCount} • Total Unique: ${count}`;
+            } else {
+                resultsPill.innerText = `${count} unique paper(s)`;
+            }
+        }
         updateSelectedBadge();
 
         if (!count) {
-            if (resultsContainer) {
-                resultsContainer.innerHTML = `
+            const topicBox = document.getElementById('topicResultsContainer');
+            if (topicBox) {
+                topicBox.innerHTML = `
                     <div class="rx-card p-4 text-center">
                         <i class="bi bi-search text-muted fs-2 d-block mb-2"></i>
                         <h6 class="fw-bold text-dark">No relevant papers found</h6>
@@ -491,86 +536,119 @@ async function initSearchPage() {
     }
 
     function updateSelectedBadge() {
-        const validSet = new Set(state.searchResults.map(r => getPaperId(r.paper || r)));
-        state.selectedIds = state.selectedIds.filter(id => validSet.has(id));
+        const validSet = new Set(state.searchResults.map(r => getPaperId(r.paper || r)).filter(Boolean));
+        state.selectedIds = Array.from(new Set(state.selectedIds.filter(id => validSet.has(id))));
         persistSearchState();
         if (selectedCountPill) {
-            selectedCountPill.innerText = `${state.selectedIds.length} of ${state.searchResults.length} selected`;
+            selectedCountPill.innerText = `${state.selectedIds.length} of ${validSet.size} selected`;
         }
     }
 
+    function renderPaperCard(item, idx, selectedSet) {
+        const p = item.paper || item;
+        const cid = getPaperId(p);
+        const isUploaded = Boolean(p.is_uploaded || item.is_uploaded_primary || String(cid).startsWith('upload_'));
+        const isChecked = selectedSet.has(cid);
+        const abs = p.abstract || '';
+        const isLong = abs.length > 260;
+        const snippet = isLong ? abs.slice(0, 260) + '...' : abs;
+        const uid = `abs_${idx}_${cid.replace(/[^a-zA-Z0-9]/g, '_')}`;
+
+        const arxBadge = p.arxiv_id
+            ? `<span class="badge bg-light text-dark border font-monospace">${escapeHtml(p.arxiv_id)}</span>`
+            : (!isUploaded ? `<span class="badge bg-light text-dark border font-monospace">${escapeHtml(cid)}</span>` : '');
+        const sourceBadge = isUploaded
+            ? `<span class="badge bg-primary">${escapeHtml(p.source_type || 'Uploaded PDF')}</span> ${arxBadge}`
+            : arxBadge;
+        const pubDateText = p.publication_date && p.publication_date !== 'Unknown'
+            ? p.publication_date
+            : (p.publication_year || 'Year unavailable');
+
+        const externalLinks = (p.arxiv_url || p.arxiv_id)
+            ? `<a href="${escapeHtml(p.arxiv_url || ('https://arxiv.org/abs/' + (p.arxiv_id || cid)))}" target="_blank" class="btn btn-sm btn-outline-secondary">Original</a>
+               <a href="/api/pdf/${encodeURIComponent(cid)}" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="bi bi-file-earmark-pdf"></i> PDF</a>`
+            : `<a href="/api/pdf/${encodeURIComponent(cid)}" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="bi bi-file-earmark-pdf"></i> PDF</a>`;
+
+        return `
+            <article class="paper-item ${isUploaded ? 'border-primary' : ''}">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-1">
+                    <div class="d-flex align-items-start gap-2 flex-grow-1">
+                        <input class="form-check-input mt-1 chk-paper-select" type="checkbox"
+                               data-paper-id="${escapeHtml(cid)}" ${isChecked ? 'checked' : ''} aria-label="Select paper">
+                        <a href="/summary?paper_id=${encodeURIComponent(cid)}" class="paper-title view-single-link" data-paper-id="${escapeHtml(cid)}">
+                            ${escapeHtml(p.title)}
+                        </a>
+                    </div>
+                    <div class="d-flex align-items-center flex-wrap gap-2">
+                        <span class="badge-relevance">${isUploaded ? 'Uploaded Paper' : `Relevance: ${item.relevance_pct}%`}</span>
+                        <a href="/summary?paper_id=${encodeURIComponent(cid)}" class="btn btn-sm btn-rx-primary px-3 py-1 view-single-link" data-paper-id="${escapeHtml(cid)}">View Summary</a>
+                        ${externalLinks}
+                    </div>
+                </div>
+                <div class="small text-muted mb-1 ps-4">
+                    <span class="fw-semibold text-dark">${escapeHtml(p.authors)}</span> &bull;
+                    ${sourceBadge} &bull;
+                    <span>${escapeHtml(pubDateText)}</span>
+                    ${p.doi ? `&bull; <span class="badge bg-light text-dark border">DOI: ${escapeHtml(p.doi)}</span>` : ''}
+                    ${p.category_code && !isUploaded ? `&bull; <span class="badge bg-light text-primary border">${escapeHtml(p.category_code)}</span>` : ''}
+                </div>
+                ${p.affiliations ? `<div class="small text-muted mb-1 ps-4 fst-italic">${escapeHtml(p.affiliations)}</div>` : ''}
+                ${item.match_reason ? `
+                    <div class="small text-primary mb-1 ps-4">
+                        <i class="bi bi-check2-circle me-1"></i><strong>Match:</strong> ${escapeHtml(item.match_reason)}
+                    </div>` : ''}
+                ${item.matched_passage ? `
+                    <div class="small text-secondary bg-light border rounded px-2 py-1 mb-1 ms-4">
+                        <strong>Matched PDF Passage${item.matched_page ? ` (Page ${escapeHtml(item.matched_page)})` : ''}:</strong> "${escapeHtml(item.matched_passage)}..."
+                    </div>` : ''}
+                <p class="small text-secondary mb-1 ps-4">
+                    <span id="${uid}_short">${escapeHtml(snippet)}</span>
+                    ${isLong ? `<span id="${uid}_full" class="d-none">${escapeHtml(abs)}</span>
+                    <button type="button" class="btn btn-link btn-sm p-0 ms-1" onclick="toggleAbstract('${uid}')" id="${uid}_toggle">Read more</button>` : ''}
+                </p>
+                ${(item.matching_keywords && item.matching_keywords.length) ? `
+                    <div class="d-flex flex-wrap gap-1 ps-4">
+                        ${item.matching_keywords.map(k => `<span class="badge-concept">${escapeHtml(k)}</span>`).join('')}
+                    </div>` : ''}
+            </article>`;
+    }
+
     function renderResults(sortBy) {
-        let items = [...state.searchResults];
-        const uploadedItems = items.filter(i => (i.paper || i).is_uploaded || i.is_uploaded_primary);
-        const datasetItems = items.filter(i => !((i.paper || i).is_uploaded || i.is_uploaded_primary));
+        const upSec = document.getElementById('uploadedPaperSection');
+        const upBox = document.getElementById('uploadedPaperContainer');
+        const relSec = document.getElementById('relatedPapersSection');
+        const relBox = document.getElementById('relatedPapersContainer');
+        const relBadge = document.getElementById('relatedSectionBadge');
+        const topicBox = document.getElementById('topicResultsContainer');
+
+        const uploadedItems = state.searchResults.filter(i => i.is_uploaded_primary);
+        const otherItems = state.searchResults.filter(i => !i.is_uploaded_primary);
 
         if (sortBy === 'date_desc') {
-            datasetItems.sort((a, b) => (b.paper.publication_date || '').localeCompare(a.paper.publication_date || ''));
+            otherItems.sort((a, b) => (b.paper.publication_date || '').localeCompare(a.paper.publication_date || ''));
         } else if (sortBy === 'date_asc') {
-            datasetItems.sort((a, b) => (a.paper.publication_date || '').localeCompare(b.paper.publication_date || ''));
+            otherItems.sort((a, b) => (a.paper.publication_date || '').localeCompare(b.paper.publication_date || ''));
         } else {
-            datasetItems.sort((a, b) => (b.relevance_score || 0) - (a.relevance_score || 0));
+            otherItems.sort((a, b) => (b.relevance_score || 0) - (a.relevance_score || 0));
         }
 
-        items = [...uploadedItems, ...datasetItems];
         const selectedSet = new Set(state.selectedIds);
-
-        resultsContainer.innerHTML = items.map((item, idx) => {
-            const p = item.paper || item;
-            const cid = getPaperId(p);
-            const isUploaded = Boolean(p.is_uploaded || String(cid).startsWith('upload_'));
-            const isChecked = selectedSet.has(cid);
-            const abs = p.abstract || '';
-            const isLong = abs.length > 260;
-            const snippet = isLong ? abs.slice(0, 260) + '...' : abs;
-            const uid = `abs_${idx}_${cid.replace(/[^a-zA-Z0-9]/g, '_')}`;
-
-            const sourceBadge = isUploaded
-                ? `<span class="badge bg-primary">Uploaded PDF</span>`
-                : `<span class="badge bg-light text-dark border font-monospace">${escapeHtml(cid)}</span>`;
-
-            const externalLinks = isUploaded
-                ? `<a href="/api/pdf/${encodeURIComponent(cid)}" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="bi bi-file-earmark-pdf"></i> PDF</a>`
-                : `<a href="${escapeHtml(p.arxiv_url || ('https://arxiv.org/abs/' + cid))}" target="_blank" class="btn btn-sm btn-outline-secondary">Original</a>
-                   <a href="${escapeHtml(p.pdf_url || ('/api/pdf/' + cid))}" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="bi bi-file-earmark-pdf"></i> PDF</a>`;
-
-            return `
-                <article class="paper-item ${isUploaded ? 'border-primary' : ''}">
-                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-1">
-                        <div class="d-flex align-items-start gap-2 flex-grow-1">
-                            <input class="form-check-input mt-1 chk-paper-select" type="checkbox"
-                                   data-paper-id="${escapeHtml(cid)}" ${isChecked ? 'checked' : ''} aria-label="Select paper">
-                            <a href="/summary?paper_id=${encodeURIComponent(cid)}" class="paper-title view-single-link" data-paper-id="${escapeHtml(cid)}">
-                                ${escapeHtml(p.title)}
-                            </a>
-                        </div>
-                        <div class="d-flex align-items-center flex-wrap gap-2">
-                            <span class="badge-relevance">${isUploaded ? 'Uploaded Paper' : `Relevance: ${item.relevance_pct}%`}</span>
-                            <a href="/summary?paper_id=${encodeURIComponent(cid)}" class="btn btn-sm btn-rx-primary px-3 py-1 view-single-link" data-paper-id="${escapeHtml(cid)}">View Summary</a>
-                            ${externalLinks}
-                        </div>
-                    </div>
-                    <div class="small text-muted mb-1 ps-4">
-                        <span class="fw-semibold text-dark">${escapeHtml(p.authors)}</span> &bull;
-                        ${sourceBadge} &bull;
-                        <span>${escapeHtml(p.publication_date)}</span>
-                        ${p.category_code && !isUploaded ? `&bull; <span class="badge bg-light text-primary border">${escapeHtml(p.category_code)}</span>` : ''}
-                    </div>
-                    ${item.match_reason ? `
-                        <div class="small text-primary mb-1 ps-4">
-                            <i class="bi bi-check2-circle me-1"></i><strong>Match:</strong> ${escapeHtml(item.match_reason)}
-                        </div>` : ''}
-                    <p class="small text-secondary mb-1 ps-4">
-                        <span id="${uid}_short">${escapeHtml(snippet)}</span>
-                        ${isLong ? `<span id="${uid}_full" class="d-none">${escapeHtml(abs)}</span>
-                        <button type="button" class="btn btn-link btn-sm p-0 ms-1" onclick="toggleAbstract('${uid}')" id="${uid}_toggle">Read more</button>` : ''}
-                    </p>
-                    ${(item.matching_keywords && item.matching_keywords.length) ? `
-                        <div class="d-flex flex-wrap gap-1 ps-4">
-                            ${item.matching_keywords.map(k => `<span class="badge-concept">${escapeHtml(k)}</span>`).join('')}
-                        </div>` : ''}
-                </article>`;
-        }).join('');
+        if (state.workflowMode === 'upload' && uploadedItems.length) {
+            upSec?.classList.remove('d-none');
+            relSec?.classList.remove('d-none');
+            if (topicBox) topicBox.innerHTML = '';
+            if (upBox) upBox.innerHTML = uploadedItems.map((it, idx) => renderPaperCard(it, idx, selectedSet)).join('');
+            if (relBadge) relBadge.innerText = `${otherItems.length} Unique Related Paper(s)`;
+            if (relBox) {
+                relBox.innerHTML = otherItems.length
+                    ? otherItems.map((it, idx) => renderPaperCard(it, idx + 1, selectedSet)).join('')
+                    : `<div class="rx-card p-3 small text-muted">No additional distinct related papers were found beyond your uploaded paper.</div>`;
+            }
+        } else {
+            upSec?.classList.add('d-none');
+            relSec?.classList.add('d-none');
+            if (topicBox) topicBox.innerHTML = otherItems.map((it, idx) => renderPaperCard(it, idx, selectedSet)).join('');
+        }
 
         resultsContainer.querySelectorAll('.chk-paper-select').forEach(chk => {
             chk.addEventListener('change', (e) => {
@@ -760,6 +838,8 @@ async function initSummaryPage() {
             srcBadge.className = isUp ? 'badge bg-primary' : 'badge bg-light text-dark border';
             srcBadge.innerText = isUp ? 'Uploaded PDF' : `Paper ID: ${paperId}`;
         }
+        const modeBadge = document.getElementById('indivSourceModeBadge');
+        if (modeBadge) modeBadge.classList.add('d-none');
         document.getElementById('indivPaperTitle').innerText = paper?.title || `Paper ${paperId}`;
         document.getElementById('indivPaperMeta').innerText = paper
             ? `${paper.authors || 'Authors unavailable'} • ${paper.publication_date || ''}`
@@ -768,9 +848,10 @@ async function initSummaryPage() {
         const arxivLink = document.getElementById('indivArxivLink');
         const pdfLink = document.getElementById('indivPdfLink');
         if (arxivLink) {
-            if (isUp) arxivLink.classList.add('d-none');
+            const arxHref = paper?.arxiv_url || (paper?.arxiv_id ? `https://arxiv.org/abs/${encodeURIComponent(paper.arxiv_id)}` : (!isUp ? `https://arxiv.org/abs/${encodeURIComponent(paperId)}` : ''));
+            if (!arxHref) arxivLink.classList.add('d-none');
             else {
-                arxivLink.href = `https://arxiv.org/abs/${encodeURIComponent(paperId)}`;
+                arxivLink.href = arxHref;
                 arxivLink.classList.remove('d-none');
             }
         }
@@ -814,11 +895,22 @@ async function initSummaryPage() {
         const info = data.paper_metadata || {};
         if (info.title) document.getElementById('indivPaperTitle').innerText = info.title;
 
-        const coverageLabel = data.source_mode === 'pdf_fulltext' ? 'Full Paper' : 'Abstract Only';
+        const isFullPdf = data.source_mode === 'pdf_fulltext';
+        const modeBadge = document.getElementById('indivSourceModeBadge');
+        if (modeBadge) {
+            modeBadge.className = isFullPdf
+                ? 'badge bg-success-subtle text-success border border-success-subtle'
+                : 'badge bg-warning-subtle text-dark border border-warning-subtle';
+            modeBadge.innerText = data.source_label || (isFullPdf ? 'Full-Paper Summary (PDF Text Verified)' : 'Abstract-Based Summary (Full PDF Unavailable)');
+            modeBadge.classList.remove('d-none');
+        }
+
+        const coverageLabel = info.text_coverage || (isFullPdf ? 'Full PDF Text' : 'Abstract Only – PDF Unavailable');
         const metaParts = [
             info.authors,
             info.author_year,
-            info.publication_date,
+            info.publication_dates_detail || info.publication_date,
+            info.study_type,
             coverageLabel
         ].filter(Boolean);
         document.getElementById('indivPaperMeta').innerText = metaParts.join(' • ');
@@ -863,13 +955,13 @@ async function initSummaryPage() {
             return `<div class="academic-section"><h6>${escapeHtml(sec.title)}</h6>${bodyHtml}</div>`;
         }).filter(Boolean).join('');
 
-        const citationsHtml = Array.isArray(data.citations) && data.citations.length
+        const citationsHtml = (data.page_citations_allowed !== false && Array.isArray(data.citations) && data.citations.length)
             ? `<div class="academic-section">
                    <h6>Supporting Citations</h6>
                    ${data.citations.map(ev => `
                        <div class="p-2 border rounded bg-light mb-2 small">
                            <div><strong>${escapeHtml(ev.claim)}</strong></div>
-                           <div class="text-muted">${escapeHtml(info.title || data.paper_id)} &bull; Page ${escapeHtml(ev.page_number)}, ${escapeHtml(ev.section_name)}</div>
+                           <div class="text-muted">${escapeHtml(info.title || data.paper_id)}${ev.page_number ? ` &bull; Page ${escapeHtml(ev.page_number)}` : ''}${ev.section_name ? `, ${escapeHtml(ev.section_name)}` : ''}</div>
                            ${ev.excerpt ? `<div class="fst-italic text-secondary mt-1">"${escapeHtml(ev.excerpt)}"</div>` : ''}
                        </div>`).join('')}
                </div>`
@@ -1075,7 +1167,7 @@ function formatIndividualSummaryMarkdown(data) {
     const info = data.paper_metadata || {};
     const lines = [
         `# ${info.title || data.paper_id}`,
-        `**Citation:** ${info.author_year || ''} | **ID:** ${data.paper_id} | **Date:** ${info.publication_date || ''}`,
+        `**Source Coverage:** ${data.source_label || info.text_coverage || ''} | **Study Type:** ${info.study_type || 'N/A'} | **Citation:** ${info.author_year || ''} | **ID:** ${data.paper_id} | **Date:** ${info.publication_dates_detail || info.publication_date || ''}`,
         `\n## Executive Summary\n${data.executive_summary || ''}`
     ];
     (data.sections || []).forEach(sec => {
@@ -1170,9 +1262,21 @@ async function initLiteraturePage() {
         reportCard?.classList.remove('d-none');
         if (countBadge) countBadge.innerText = `${rev.papers_reviewed_count} Paper(s) Analyzed`;
 
+        const typeBadge = document.getElementById('litReviewTypeBadge');
+        if (typeBadge) typeBadge.innerText = rev.review_type || 'Selected-Paper Literature Review';
         document.getElementById('litReportTitle').innerText = rev.title;
         document.getElementById('litReportMeta').innerText =
             `Generated: ${rev.generated_date} • Studies Reviewed: ${rev.papers_reviewed_count}`;
+
+        const scopeEl = document.getElementById('litReviewScope');
+        if (scopeEl) {
+            if (rev.review_scope) {
+                scopeEl.innerText = rev.review_scope;
+                scopeEl.classList.remove('d-none');
+            } else {
+                scopeEl.classList.add('d-none');
+            }
+        }
         document.getElementById('litExecSummary').innerText = rev.executive_summary || '';
 
         const tocEntries = [];
@@ -1184,33 +1288,69 @@ async function initLiteraturePage() {
 
             let bodyHtml = '';
             if (sec.kind === 'studies') {
-                bodyHtml = (sec.content || []).map(st => `
+                bodyHtml = (sec.content || []).map(st => {
+                    const srcBadgeCls = st.source_mode === 'pdf_fulltext'
+                        ? 'bg-success-subtle text-success border border-success-subtle'
+                        : 'bg-warning-subtle text-dark border border-warning-subtle';
+                    return `
                     <div class="study-card">
                         <div class="d-flex justify-content-between align-items-start flex-wrap gap-1 mb-1">
                             <div class="fw-bold text-dark">${escapeHtml(st.title)} (${escapeHtml(st.author_year || st.year)})</div>
-                            <span class="badge ${st.is_uploaded ? 'bg-primary' : 'bg-light text-dark border'}">${st.is_uploaded ? 'Uploaded PDF' : escapeHtml(st.paper_id)}</span>
+                            <div class="d-flex flex-wrap gap-1">
+                                ${st.study_type ? `<span class="badge bg-info-subtle text-dark border">${escapeHtml(st.study_type)}</span>` : ''}
+                                <span class="badge ${srcBadgeCls}">${escapeHtml(st.source_label || (st.source_mode === 'pdf_fulltext' ? 'Full PDF' : 'Abstract Only'))}</span>
+                                <span class="badge ${st.is_uploaded ? 'bg-primary' : 'bg-light text-dark border'}">${st.is_uploaded ? 'Uploaded PDF' : escapeHtml(st.paper_id)}</span>
+                            </div>
                         </div>
-                        <div class="small text-muted mb-1">${escapeHtml(st.authors)}</div>
-                        <p class="small mb-1">${escapeHtml(st.overview || '')}</p>
-                        ${Array.isArray(st.findings) && st.findings.length ? `<div class="small text-secondary"><strong>Key Findings:</strong> ${escapeHtml(st.findings.join(' '))}</div>` : ''}
-                    </div>`).join('');
+                        <div class="small text-muted mb-2">
+                            ${escapeHtml(st.authors)}${st.publication_dates ? ` &bull; ${escapeHtml(st.publication_dates)}` : ''}
+                        </div>
+                        <ul class="small mb-0 ps-3">
+                            ${st.research_problem ? `<li><strong>Research Task &amp; Problem:</strong> ${escapeHtml(st.research_problem)}</li>` : ''}
+                            ${st.methodology ? `<li><strong>Methodology:</strong> ${escapeHtml(st.methodology)}</li>` : ''}
+                            ${st.dataset_and_setup ? `<li><strong>Dataset &amp; Experimental Setup:</strong> ${escapeHtml(st.dataset_and_setup)}</li>` : ''}
+                            ${st.models ? `<li><strong>Models / Approaches:</strong> ${escapeHtml(st.models)}</li>` : ''}
+                            ${st.experiments_and_results ? `<li><strong>Experiments &amp; Results:</strong> ${escapeHtml(st.experiments_and_results)}</li>` : ''}
+                            ${st.discrepancies ? `<li><strong>Source Verification Notes:</strong> ${escapeHtml(st.discrepancies)}</li>` : ''}
+                            ${st.limitations ? `<li><strong>Limitations:</strong> ${escapeHtml(st.limitations)}</li>` : ''}
+                        </ul>
+                    </div>`;
+                }).join('');
             } else if (sec.kind === 'comparison_table') {
                 bodyHtml = `
                     <div class="table-responsive">
-                        <table class="table table-sm table-bordered align-middle small mb-0">
+                        <table class="table table-sm table-bordered table-striped align-middle mb-0 rx-comparison-table">
                             <thead class="table-dark">
-                                <tr><th>Paper</th><th>Year</th><th>Research Problem</th><th>Method</th><th>Dataset</th><th>Main Findings</th><th>Limitations</th></tr>
+                                <tr>
+                                    <th>Paper</th>
+                                    <th>Year</th>
+                                    <th>Study Type</th>
+                                    <th>Research Task</th>
+                                    <th>Dataset</th>
+                                    <th>Dataset Size</th>
+                                    <th>Classes</th>
+                                    <th>Models</th>
+                                    <th>Experimental Setup</th>
+                                    <th>Metrics</th>
+                                    <th>Main Results</th>
+                                    <th>Limitations</th>
+                                </tr>
                             </thead>
                             <tbody>
                                 ${(sec.content || []).map(r => `
                                     <tr>
                                         <td class="fw-semibold">${escapeHtml(r.paper)}</td>
                                         <td>${escapeHtml(r.year)}</td>
-                                        <td>${escapeHtml(r.research_problem)}</td>
-                                        <td>${escapeHtml(r.method)}</td>
-                                        <td>${escapeHtml(r.dataset)}</td>
-                                        <td>${escapeHtml(r.main_findings)}</td>
-                                        <td>${escapeHtml(r.limitations)}</td>
+                                        <td>${escapeHtml(r.study_type || '')}</td>
+                                        <td>${escapeHtml(r.research_task || r.research_problem || '')}</td>
+                                        <td>${escapeHtml(r.dataset || '')}</td>
+                                        <td>${escapeHtml(r.dataset_size || '')}</td>
+                                        <td>${escapeHtml(r.classes || '')}</td>
+                                        <td>${escapeHtml(r.models || r.method || '')}</td>
+                                        <td>${escapeHtml(r.experimental_setup || '')}</td>
+                                        <td>${escapeHtml(r.metrics || '')}</td>
+                                        <td>${escapeHtml(r.main_results || r.main_findings || '')}</td>
+                                        <td>${escapeHtml(r.limitations || '')}</td>
                                     </tr>`).join('')}
                             </tbody>
                         </table>

@@ -118,7 +118,23 @@
         </div>
 
         <!-- Results Container -->
-        <div id="searchResultsList"></div>
+        <div id="searchResultsList">
+            <section id="uploadedPaperSection" class="mb-4 d-none">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                    <h6 class="fw-bold text-primary mb-0"><i class="bi bi-file-earmark-check me-1"></i> Your Uploaded Paper</h6>
+                    <span id="uploadedSectionBadge" class="badge bg-primary-subtle text-primary border border-primary-subtle">1 Uploaded Paper</span>
+                </div>
+                <div id="uploadedPaperContainer"></div>
+            </section>
+            <section id="relatedPapersSection" class="d-none">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                    <h6 id="relatedSectionHeading" class="fw-bold text-dark mb-0"><i class="bi bi-journals me-1"></i> Related Research Papers</h6>
+                    <span id="relatedSectionBadge" class="badge bg-secondary-subtle text-dark border">0 Papers</span>
+                </div>
+                <div id="relatedPapersContainer"></div>
+            </section>
+            <div id="topicResultsContainer"></div>
+        </div>
     </main>
 
     <footer class="text-center text-muted">

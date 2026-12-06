@@ -115,3 +115,53 @@ def init_database(db_path: Optional[Path] = None) -> None:
                 created_at REAL NOT NULL
             )
         """)
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS canonical_papers (
+                canonical_id TEXT PRIMARY KEY,
+                doi TEXT,
+                arxiv_id TEXT,
+                arxiv_base_id TEXT,
+                title TEXT NOT NULL,
+                normalized_title TEXT,
+                authors TEXT,
+                affiliations TEXT,
+                publication_year TEXT,
+                publication_date TEXT,
+                abstract TEXT,
+                primary_source_type TEXT,
+                extraction_status TEXT,
+                document_hash TEXT,
+                created_at REAL NOT NULL,
+                updated_at REAL NOT NULL
+            )
+        """)
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_canon_doi ON canonical_papers(doi)")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_canon_arxiv_base ON canonical_papers(arxiv_base_id)")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_canon_hash ON canonical_papers(document_hash)")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_canon_norm_title ON canonical_papers(normalized_title)")
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS paper_sources (
+                source_uid TEXT PRIMARY KEY,
+                canonical_id TEXT NOT NULL,
+                source_type TEXT NOT NULL,
+                source_id TEXT NOT NULL,
+                arxiv_id TEXT,
+                arxiv_base_id TEXT,
+                doi TEXT,
+                document_hash TEXT,
+                file_path TEXT,
+                original_filename TEXT,
+                version_tag TEXT,
+                extraction_status TEXT,
+                total_pages INTEGER,
+                metadata_json TEXT,
+                created_at REAL NOT NULL
+            )
+        """)
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_ps_canon ON paper_sources(canonical_id)")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_ps_source_id ON paper_sources(source_id)")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_ps_hash ON paper_sources(document_hash)")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_ps_arxiv_base ON paper_sources(arxiv_base_id)")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_ps_doi ON paper_sources(doi)")

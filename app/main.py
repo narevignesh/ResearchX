@@ -103,6 +103,7 @@ class SearchRequest(BaseModel):
     query: str
     top_k: int = 5
     category_filter: Optional[str] = None
+    exclude_paper_id: Optional[str] = None
 
 
 class IndividualSummaryRequest(BaseModel):
@@ -186,10 +187,12 @@ async def search_papers(req: SearchRequest):
     top_k = max(1, min(50, int(req.top_k)))
     t0 = time.time()
     try:
+        excl_paper = rag_engine.get_paper_metadata(req.exclude_paper_id) if req.exclude_paper_id else None
         data = retrieval_engine.hybrid_search(
             query=q,
             top_k=top_k,
             category_filter=req.category_filter,
+            exclude_paper=excl_paper,
         )
         elapsed_ms = round((time.time() - t0) * 1000, 1)
         data["processing_time_ms"] = elapsed_ms
@@ -229,8 +232,11 @@ async def upload_pdf(
 
     k = max(1, min(20, int(top_k)))
     try:
-        record = uploaded_paper_registry.register_upload(target_path, safe_name)
-        rag_engine.store.ensure_paper_indexed(record["id"])
+        record = uploaded_paper_registry.register_upload(
+            target_path, safe_name, allow_failed_extraction=True
+        )
+        if record.get("fulltext_available"):
+            rag_engine.store.ensure_paper_indexed(record["canonical_id"])
 
         related_payload = None
         extracted_keywords: List[str] = []
@@ -240,14 +246,28 @@ async def upload_pdf(
             extracted_keywords = q_info.get("keywords", [])
             search_query = " ".join(extracted_keywords[:6]) or record["title"]
             related_payload = retrieval_engine.hybrid_search(
-                query=search_query, top_k=k, use_gemini_fallback=False
+                query=search_query,
+                top_k=k,
+                use_gemini_fallback=False,
+                exclude_paper=record,
             )
+
+        rel_results = (related_payload or {}).get("results") or []
+        dup_excluded = (related_payload or {}).get("duplicates_excluded", 0)
+        counts = {
+            "uploaded_paper_count": 1,
+            "related_paper_limit": k,
+            "related_papers_count": len(rel_results),
+            "duplicates_excluded": dup_excluded,
+            "total_unique_papers": 1 + len(rel_results),
+        }
 
         return ok({
             "uploaded_paper": record,
             "extracted_keywords": extracted_keywords,
             "related_search": related_payload,
-            "redirect_url": f"/search?mode=upload&upload_id={record['id']}&top_k={k}",
+            "counts": counts,
+            "redirect_url": f"/search?mode=upload&upload_id={record['canonical_id']}&top_k={k}",
         })
     except ValueError as ve:
         return err("PDF_PROCESSING_ERROR", str(ve), 400)

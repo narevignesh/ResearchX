@@ -46,7 +46,10 @@ class DocumentVectorStore:
     @staticmethod
     def _normalize_id(paper_id: str) -> str:
         pid = (paper_id or "").strip()
-        return pid if pid.startswith("upload_") else clean_arxiv_id(pid)
+        if not pid:
+            return pid
+        resolved = uploaded_paper_registry.resolve_canonical_id(pid)
+        return resolved if resolved else (pid if pid.startswith("upload_") else clean_arxiv_id(pid))
 
     @staticmethod
     def _tokenize(text: str) -> List[str]:
@@ -59,7 +62,7 @@ class DocumentVectorStore:
         if not chunks:
             raise ValueError(f"No chunks available to index for '{paper_id}'.")
 
-        # Validate chunk provenance before indexing
+        # Validate required chunk provenance keys before indexing
         for ch in chunks:
             if ch.get("paper_id") != paper_id:
                 logger.error("DOCUMENT_ISOLATION_ERROR indexing %s: foreign paper_id=%s", paper_id, ch.get("paper_id"))
@@ -70,6 +73,10 @@ class DocumentVectorStore:
                 logger.error("DOCUMENT_ISOLATION_ERROR indexing %s: hash mismatch", paper_id)
                 raise DocumentIsolationError(
                     f"Document hash mismatch during indexing for {paper_id}"
+                )
+            if not ch.get("chunk_id") or "page_number" not in ch or not ch.get("source_type"):
+                raise DocumentIsolationError(
+                    f"Incomplete chunk provenance metadata while indexing '{paper_id}'."
                 )
 
         texts = [ch["text"] for ch in chunks]
@@ -99,9 +106,29 @@ class DocumentVectorStore:
         """
         cid = self._normalize_id(paper_id)
 
-        # 1. Uploaded PDF path
+        # 1. Uploaded PDF path (primary full-text source whenever uploaded & extraction succeeded)
         uploaded_rec = uploaded_paper_registry.get_paper(cid)
         if uploaded_rec:
+            if uploaded_rec.get("extraction_status") == "extraction_failed" or uploaded_rec.get("fulltext_available") is False:
+                # Never report pdf_fulltext when extraction failed; fall back strictly to verified catalog abstract if present
+                cat_meta = dataset_manager.get_paper_by_id(cid)
+                if cat_meta and cat_meta.get("abstract"):
+                    abstract_text = cat_meta["abstract"].strip()
+                    abs_hash = f"meta_{hash(abstract_text) & 0xFFFFFFFF:08x}"
+                    chunks = [{
+                        "paper_id": cid,
+                        "arxiv_id": cid,
+                        "upload_id": uploaded_rec.get("upload_id"),
+                        "document_hash": abs_hash,
+                        "page_number": None,
+                        "section_name": "Abstract Only (PDF Extraction Failed)",
+                        "chunk_id": f"{cid}_abs_c0",
+                        "text": abstract_text,
+                        "source_type": "abstract_only",
+                    }]
+                    return self._build_store_from_chunks(cid, abs_hash, chunks, "abstract_only")
+                raise ValueError(f"PDF text extraction failed for '{cid}' and no fallback abstract is available.")
+
             pdf_path = Path(uploaded_rec.get("file_path", ""))
             if not pdf_path.exists():
                 raise FileNotFoundError(f"Uploaded PDF missing on disk for '{cid}'.")
@@ -109,7 +136,9 @@ class DocumentVectorStore:
             if not force_rebuild and cid in self._stores and self._stores[cid]["document_hash"] == current_hash:
                 return self._stores[cid]
 
-            ext = pdf_processor.extract_document(pdf_path, paper_id=cid)
+            ext = pdf_processor.extract_document(
+                pdf_path, paper_id=cid, upload_id=uploaded_rec.get("upload_id")
+            )
             if not ext.get("success") or not ext.get("chunks"):
                 raise ValueError(ext.get("error", f"Could not extract chunks from '{cid}'."))
             return self._build_store_from_chunks(cid, ext["document_hash"], ext["chunks"], "pdf_fulltext")
@@ -121,7 +150,7 @@ class DocumentVectorStore:
             if not force_rebuild and cid in self._stores and self._stores[cid]["document_hash"] == current_hash:
                 return self._stores[cid]
 
-        if not force_rebuild and cid in self._stores:
+        if not force_rebuild and cid in self._stores and self._stores[cid].get("source_mode") == "pdf_fulltext":
             return self._stores[cid]
 
         ext = pdf_processor.process_arxiv_paper(cid)
@@ -129,6 +158,9 @@ class DocumentVectorStore:
             return self._build_store_from_chunks(cid, ext["document_hash"], ext["chunks"], "pdf_fulltext")
 
         # 3. Verified dataset abstract fallback when arXiv PDF is unreachable
+        if not force_rebuild and cid in self._stores and self._stores[cid].get("source_mode") == "abstract_only":
+            return self._stores[cid]
+
         meta = dataset_manager.get_paper_by_id(cid)
         if meta and meta.get("abstract"):
             abstract_text = meta["abstract"].strip()
@@ -144,9 +176,9 @@ class DocumentVectorStore:
                     "arxiv_id": cid,
                     "upload_id": None,
                     "document_hash": abs_hash,
-                    "page_number": 1,
-                    "section_name": "Abstract (Metadata Only - PDF Unavailable)",
-                    "chunk_id": f"{cid}_p1_c0",
+                    "page_number": None,
+                    "section_name": "Abstract Only (PDF Unavailable)",
+                    "chunk_id": f"{cid}_abs_c0",
                     "text": part1,
                     "source_type": "abstract_only",
                 }
@@ -157,9 +189,9 @@ class DocumentVectorStore:
                     "arxiv_id": cid,
                     "upload_id": None,
                     "document_hash": abs_hash,
-                    "page_number": 1,
-                    "section_name": "Abstract (Metadata Only - PDF Unavailable)",
-                    "chunk_id": f"{cid}_p1_c1",
+                    "page_number": None,
+                    "section_name": "Abstract Only (PDF Unavailable)",
+                    "chunk_id": f"{cid}_abs_c1",
                     "text": part2,
                     "source_type": "abstract_only",
                 })
@@ -262,12 +294,32 @@ class RAGEngine:
 
     @staticmethod
     def get_paper_metadata(paper_id: str) -> Optional[Dict[str, Any]]:
-        """Fetches unified paper metadata from uploaded registry or Kaggle SQLite DB."""
+        """Fetches unified paper metadata from uploaded canonical registry or Kaggle SQLite DB."""
         cid = DocumentVectorStore._normalize_id(paper_id)
         up = uploaded_paper_registry.get_paper(cid)
         if up:
             return up
         return dataset_manager.get_paper_by_id(cid)
+
+    @staticmethod
+    def validate_chunks_belong_to_selection(
+        chunks: List[Dict[str, Any]], allowed_paper_ids: List[str]
+    ) -> List[Dict[str, Any]]:
+        """Validates every chunk belongs to the exact selected canonical paper ID(s)."""
+        allowed = {DocumentVectorStore._normalize_id(p) for p in allowed_paper_ids if p}
+        verified: List[Dict[str, Any]] = []
+        for ch in chunks:
+            pid = DocumentVectorStore._normalize_id(str(ch.get("paper_id") or ""))
+            if pid not in allowed:
+                raise DocumentIsolationError(
+                    f"Cross-paper contamination rejected: chunk '{ch.get('chunk_id')}' belongs to '{pid}', outside {sorted(allowed)}."
+                )
+            if not ch.get("document_hash") or not ch.get("chunk_id") or not ch.get("source_type"):
+                raise DocumentIsolationError(
+                    f"Rejected chunk missing required provenance fields: '{ch.get('chunk_id')}'."
+                )
+            verified.append(ch)
+        return verified
 
     @staticmethod
     def _format_history(history: List[Dict[str, str]]) -> str:
@@ -323,9 +375,10 @@ class RAGEngine:
     @staticmethod
     def _find_ungrounded_numbers(text: str, evidence_corpus: str) -> List[str]:
         """Detects concrete percentage/decimal numbers absent from verified evidence text."""
-        candidates = re.findall(r"\b\d+(?:\.\d+)?%|\b0\.\d{2,4}\b", text or "")
+        norm_text = re.sub(r"(\d)\s+%", r"\1%", text or "")
+        candidates = re.findall(r"\b\d+(?:\.\d+)?%|\b0\.\d{2,4}\b", norm_text)
         missing = []
-        ev_low = (evidence_corpus or "").lower()
+        ev_low = re.sub(r"(\d)\s+%", r"\1%", (evidence_corpus or "").lower())
         for num in candidates:
             bare = num.rstrip("%")
             if bare not in ev_low and num.lower() not in ev_low:
@@ -346,7 +399,8 @@ class RAGEngine:
         self, raw_evidence: Any, chunks: List[Dict[str, Any]]
     ) -> Tuple[List[Dict[str, Any]], List[str]]:
         """Validates citation page numbers and section names against actual retrieved chunks."""
-        valid_pages = {int(ch.get("page_number", 1)) for ch in chunks}
+        valid_pages = {int(ch["page_number"]) for ch in chunks if ch.get("page_number") is not None}
+        is_abstract_only = len(valid_pages) == 0
         valid_sections = {str(ch.get("section_name", "")).strip().lower() for ch in chunks}
         valid_items: List[Dict[str, Any]] = []
         issues: List[str] = []
@@ -356,6 +410,13 @@ class RAGEngine:
                 continue
             quote = str(item.get("quote") or "").strip()
             sec = str(item.get("section_name") or "").strip()
+            if is_abstract_only:
+                if item.get("page_number") is not None:
+                    issues.append("Page citation disallowed when only abstract metadata is available")
+                if quote:
+                    valid_items.append({"quote": quote, "page_number": None, "section_name": "Abstract Only"})
+                continue
+
             try:
                 pg = int(item.get("page_number", 1))
             except Exception:
@@ -363,10 +424,9 @@ class RAGEngine:
 
             if pg not in valid_pages:
                 issues.append(f"Invalid page_number={pg} outside retrieved chunks {sorted(valid_pages)}")
-                pg = chunks[0]["page_number"] if chunks else 1
+                pg = sorted(valid_pages)[0]
             if not sec or (valid_sections and sec.lower() not in valid_sections):
-                # Re-map section from matching page chunk if possible
-                matching = [ch["section_name"] for ch in chunks if int(ch.get("page_number", 1)) == pg]
+                matching = [ch["section_name"] for ch in chunks if ch.get("page_number") == pg]
                 sec = matching[0] if matching else (chunks[0]["section_name"] if chunks else "Document Excerpt")
             if quote:
                 valid_items.append({"quote": quote, "page_number": pg, "section_name": sec})
@@ -519,7 +579,11 @@ class RAGEngine:
                 raise DocumentIsolationError(f"Contaminated chunk detected for '{cid}'.")
 
         evidence_text = "\n\n".join(
-            f"[Chunk {i+1} | Paper: {cid} | Page {ch['page_number']} | Section: {ch['section_name']}]\n{ch['text']}"
+            (
+                f"[Chunk {i+1} | Paper: {cid} | Page {ch['page_number']} | Section: {ch['section_name']}]\n{ch['text']}"
+                if ch.get("page_number") is not None
+                else f"[Chunk {i+1} | Paper: {cid} | {ch['section_name']}]\n{ch['text']}"
+            )
             for i, ch in enumerate(chunks)
         )
         hist_block = self._format_history(history or [])

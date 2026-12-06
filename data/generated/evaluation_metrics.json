@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06 21:18:20",
+  "generated_at": "2026-12-06 23:23:41",
   "A_dataset_quality": {
     "dataset_name": "Kaggle arXiv Scientific Research Papers Dataset",
     "original_rows": 287421,
@@ -47,7 +47,7 @@
       "f1@10": 0.2321,
       "mrr": 0.52,
       "ndcg@10": 0.4088,
-      "avg_latency_ms": 185.42
+      "avg_latency_ms": 179.06
     },
     "semantic_full_corpus": {
       "status": "Not Evaluated",
@@ -63,7 +63,7 @@
       "f1@10": 0.2321,
       "mrr": 0.56,
       "ndcg@10": 0.4305,
-      "avg_latency_ms": 369.46
+      "avg_latency_ms": 599.9
     },
     "domain_guard_checks": [
       {
@@ -82,51 +82,53 @@
   },
   "C_summary_quality": {
     "status": "Evaluated",
-    "tested_paper_id": "2508.17216v1",
-    "source_mode": "pdf_fulltext",
-    "rendered_sections_count": 17,
-    "suppressed_empty_sections_count": 1,
-    "dynamic_numbering_valid": true,
-    "executive_summary_single_paragraph": true,
-    "verification_status": "verified",
-    "citation_checks_passed": true,
-    "cold_latency_ms": 13942.9,
-    "warm_cache_latency_ms": 740.9,
+    "papers_evaluated": 5,
+    "evaluated_paper_ids": [
+      "1604.03169v2",
+      "2508.10817v1",
+      "2508.08317v1",
+      "2601.17290v1",
+      "2509.12274v1"
+    ],
+    "full_pdf_summaries": 5,
+    "abstract_only_summaries": 0,
+    "abstract_only_guard_verified": false,
+    "avg_rendered_sections": 10.2,
+    "total_suppressed_empty_sections": 39,
+    "dynamic_numbering_valid_all": true,
+    "executive_summary_single_paragraph_all": true,
+    "verification_pass_rate": "5/5 (100.0%)",
+    "citation_checks_pass_rate": "5/5 (100.0%)",
+    "avg_cached_retrieval_latency_ms": 3289.1,
     "rouge_l": "Not Evaluated (reference summaries in summary_benchmark.json use unindexed external IDs)"
   },
   "D_chat_and_rag_quality": {
-    "status": "Evaluated",
+    "status": "Partially Evaluated",
     "rag_chunk_isolation_verified": true,
-    "general_mode_answered": true,
-    "general_mode_latency_ms": 2516.1,
-    "selected_paper_mode_answered": true,
-    "selected_paper_has_sources": true,
-    "chat_verification_status": "verified",
-    "chat_citation_checks_passed": true,
-    "qa_benchmark": "Not Evaluated (qa_benchmark.json PDF pages unavailable locally)"
+    "error": "Daily Gemini API free-tier request quota exceeded. Please retry after quota resets or switch keys."
   },
   "E_literature_review_quality": {
     "status": "Evaluated",
-    "papers_reviewed": 4,
-    "sections_rendered": 18,
-    "suppressed_empty_sections": 2,
+    "review_type": "Selected-Paper Literature Review",
+    "papers_reviewed": 5,
+    "sections_rendered": 12,
+    "suppressed_empty_sections": 6,
     "dynamic_numbering_valid": true,
-    "verification_status": "verified",
-    "comparison_table_rows": 4,
-    "markdown_bytes": 18277,
+    "verification_status": "regenerated_and_verified",
+    "comparison_table_rows": 5,
+    "comparison_table_12_columns_verified": true,
+    "markdown_bytes": 32276,
     "pdf_export_valid": true
   },
   "F_system_performance": {
     "status": "Evaluated",
     "gemini_model": "models/gemini-3.5-flash-lite",
     "gemini_startup_status": "READY",
-    "cold_hybrid_search_ms": 818.93,
-    "warm_cached_search_ms": 0.4
+    "cold_hybrid_search_ms": 1354.01,
+    "warm_cached_search_ms": 1474.59
   },
   "G_test_results": {
-    "status": "Evaluated",
-    "exit_code": 0,
-    "passed": true,
-    "summary": "21 passed in 140.99s (0:02:20)"
+    "status": "Not Evaluated",
+    "reason": "Skipped inside active pytest process or disabled by flag."
   }
 }

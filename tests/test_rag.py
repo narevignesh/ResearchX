@@ -116,3 +116,71 @@ def test_summary_verification_catches_fabricated_numbers_and_bad_citations():
     assert bool(verified_raw.get("executive_summary"))
     assert all("99.87%" not in str(x) for x in verified_raw.get("experimental_results", []))
     assert all(c["page_number"] == 1 for c in verified_raw.get("citations", []))
+
+
+def test_abstract_only_blocks_page_citations_in_rag_and_summary():
+    """Ensures abstract-only sources cannot emit fake page citations in verification or RAG."""
+    chunks_abs = [{
+        "paper_id": "1604.03169v2",
+        "arxiv_id": "1604.03169v2",
+        "upload_id": None,
+        "document_hash": "meta_only_hash",
+        "page_number": None,
+        "section_name": "Abstract Only (PDF Unavailable)",
+        "chunk_id": "1604.03169v2_abs_c0",
+        "text": "Using 54,306 PlantVillage images across 14 crop species and 26 diseases, model achieved 99.35% accuracy and 31.4% on online images.",
+        "source_type": "abstract_only",
+    }]
+
+    # 1. Summary verifier rejects fabricated page numbers when source_mode == abstract_only
+    draft_with_fake_page = {
+        "executive_summary": "Abstract reported 99.35% on PlantVillage and 31.4% on online images.",
+        "citations": [{"claim": "99.35% accuracy", "page_number": 2, "section_name": "Results", "excerpt": "99.35%"}],
+    }
+    verified_abs, ver_meta = analysis_service._verify_and_correct_summary(
+        cid="1604.03169v2",
+        doc_hash="meta_only_hash",
+        meta={"title": "Using Deep Learning for Image-Based Plant Disease Detection", "abstract": chunks_abs[0]["text"]},
+        chunks=chunks_abs,
+        evidence_block=f"[Abstract Only (PDF Unavailable)]\n{chunks_abs[0]['text']}",
+        draft=draft_with_fake_page,
+        source_mode="abstract_only",
+    )
+    assert verified_abs.get("citations", []) == []
+    assert ver_meta["source_mode"] == "abstract_only"
+    assert ver_meta["page_citations_allowed"] is False
+
+    # 2. RAG citation validator rejects page_number when chunks have page_number=None
+    valid_ev, ev_issues = rag_engine._validate_evidence_citations(
+        raw_evidence=[{"page_number": 3, "section_name": "Methodology", "quote": "99.35%"}],
+        chunks=chunks_abs,
+    )
+    assert valid_ev and valid_ev[0]["page_number"] is None
+    assert any("disallowed" in msg.lower() for msg in ev_issues)
+
+
+def test_literature_review_verifier_rejects_ungrounded_numbers_and_foreign_ids():
+    """Ensures _verify_and_correct_literature_review detects fabricated numbers and foreign arXiv IDs."""
+    processed = [{
+        "paper_id": "1604.03169v2",
+        "source_mode": "pdf_fulltext",
+        "source_label": "Full-Paper Summary (PDF Text Verified)",
+        "paper_metadata": {"title": "Mohanty Paper", "authors": "Mohanty et al.", "author_year": "Mohanty et al. (2016)"},
+    }]
+    digests = ["ID: 1604.03169v2 | PlantVillage 54,306 images, 38 classes, 99.35% held-out, 31.40% online."]
+    comp = [{"paper_id": "1604.03169v2", "paper": "Mohanty Paper", "main_results": "99.35% PlantVillage vs 31.40% online"}]
+    bad_draft = {
+        "executive_summary": "Reviewed Mohanty (99.35%) and external paper 9999.12345v1 reporting 77.77% accuracy.",
+        "introduction": "PlantVillage dataset evaluation.",
+    }
+    repaired_body, meta = analysis_service._verify_and_correct_literature_review(
+        query="plant disease",
+        processed=processed,
+        study_digests=digests,
+        comparison_table=comp,
+        draft=bad_draft,
+    )
+    assert meta["regenerated"] is True
+    repaired_blob = str(repaired_body)
+    assert "9999.12345v1" not in repaired_blob
+    assert "77.77%" not in repaired_blob

@@ -11,6 +11,7 @@ Combines:
    rejection, and calibrated relevance scoring with transparent match reasons.
 """
 
+from difflib import SequenceMatcher
 import json
 import re
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -23,7 +24,77 @@ from sentence_transformers import SentenceTransformer
 from app import config
 from app.ai_engine import GeminiAPIError, ai_engine
 from app.database import db_session
-from app.dataset import dataset_manager
+from app.dataset import (
+    clean_arxiv_id,
+    dataset_manager,
+    extract_author_surnames,
+    is_valid_arxiv_id,
+    normalize_doi,
+    normalize_title,
+    strip_arxiv_version,
+)
+from app.pdf_processor import uploaded_paper_registry
+
+
+def is_same_canonical_paper(p1: Optional[Dict[str, Any]], p2: Optional[Dict[str, Any]]) -> bool:
+    """
+    Determines if two paper metadata dicts represent the exact same scholarly work using:
+      1. Canonical / upload ID match
+      2. Normalized DOI match
+      3. Normalized arXiv base ID match (version-agnostic: v1 == v2)
+      4. Exact PDF document hash match
+      5. Strict normalized title (>=0.90) + author surname overlap
+    Never merges two distinct works solely on a loosely similar title.
+    """
+    if not p1 or not p2:
+        return False
+
+    ids1 = {str(p1.get(k) or "").strip() for k in ("canonical_id", "id", "clean_id", "upload_id") if p1.get(k)}
+    ids2 = {str(p2.get(k) or "").strip() for k in ("canonical_id", "id", "clean_id", "upload_id") if p2.get(k)}
+    if ids1 & ids2:
+        return True
+
+    doi1 = normalize_doi(p1.get("doi") or "")
+    doi2 = normalize_doi(p2.get("doi") or "")
+    if doi1 and doi2 and doi1 == doi2:
+        return True
+
+    def _arx_bases(p: Dict[str, Any]) -> Set[str]:
+        out: Set[str] = set()
+        for k in ("arxiv_id", "arxiv_base_id", "clean_id", "id"):
+            val = clean_arxiv_id(str(p.get(k) or ""))
+            if val and is_valid_arxiv_id(val):
+                out.add(strip_arxiv_version(val))
+        for src in (p.get("sources") or []):
+            for sk in ("arxiv_id", "arxiv_base_id", "source_id"):
+                val = clean_arxiv_id(str(src.get(sk) or ""))
+                if val and is_valid_arxiv_id(val):
+                    out.add(strip_arxiv_version(val))
+        return out
+
+    if _arx_bases(p1) & _arx_bases(p2):
+        return True
+
+    h1 = str(p1.get("document_hash") or "").strip()
+    h2 = str(p2.get("document_hash") or "").strip()
+    if h1 and h2 and h1 == h2:
+        return True
+
+    nt1 = normalize_title(p1.get("title") or "")
+    nt2 = normalize_title(p2.get("title") or "")
+    if len(nt1) >= 12 and len(nt2) >= 12:
+        sim = SequenceMatcher(None, nt1, nt2).ratio()
+        if sim >= 0.90:
+            s1 = set(extract_author_surnames(p1.get("authors") or ""))
+            s2 = set(extract_author_surnames(p2.get("authors") or ""))
+            if s1 and s2:
+                overlap = s1 & s2
+                needed = 1 if min(len(s1), len(s2)) == 1 else max(1, min(len(s1), len(s2)) // 2)
+                if len(overlap) >= needed:
+                    return True
+            elif sim >= 0.97:
+                return True
+    return False
 
 STOP_WORDS: Set[str] = {
     "a", "about", "above", "after", "again", "against", "all", "am", "an", "and",
@@ -431,19 +502,24 @@ class HybridRetrievalEngine:
         min_relevance: float = 0.45,
         use_gemini_fallback: bool = True,
         bypass_cache: bool = False,
+        exclude_paper: Optional[Dict[str, Any]] = None,
+        include_uploaded: bool = True,
     ) -> Dict[str, Any]:
         """
         Executes full Hybrid Retrieval + Semantic Reranking + RRF + Validation.
-        Never pads sparse results with unrelated papers: if fewer than `top_k` papers
-        satisfy the relevance bar, returns only the verified relevant papers with a notice.
+        Merges/deduplicates canonical papers across uploaded PDFs and database records,
+        optionally excludes a primary uploaded paper so it appears separately,
+        and never pads sparse results with unrelated papers.
         """
         q_info = self.extractor.extract(query)
         q_clean = q_info["cleaned_query"] or query.lower().strip()
         tokens = q_info["tokens"]
         expansions, conflicts = self._get_expansions_and_conflicts(q_clean)
 
+        uploaded_list = uploaded_paper_registry.list_papers() if include_uploaded else []
+        cache_eligible = not bypass_cache and exclude_paper is None and not uploaded_list
         cache_key = (q_clean, top_k, category_filter or "", round(min_relevance, 2), self.faiss_ready)
-        if not bypass_cache and cache_key in self._search_cache:
+        if cache_eligible and cache_key in self._search_cache:
             return dict(self._search_cache[cache_key])
 
         # Bounded candidate pool improves CPU latency ~3x without sacrificing precision
@@ -458,22 +534,31 @@ class HybridRetrievalEngine:
                 expansions = list(dict.fromkeys(expansions + gemini_terms))
                 bm25_hits = self.bm25_search(query, top_k=pool_size, extra_terms=gemini_terms)
 
-        # Build unified candidate dictionary keyed by raw DB ID
+        # Build unified candidate dictionary keyed by canonical paper ID
         candidates: Dict[str, Dict[str, Any]] = {}
         for item in bm25_hits:
-            pid = item["paper"]["id"]
+            p = item["paper"]
+            pid = uploaded_paper_registry.resolve_canonical_id(p["clean_id"])
+            up_match = uploaded_paper_registry.get_paper(pid)
+            if up_match and up_match.get("fulltext_available"):
+                # Use merged canonical uploaded metadata while keeping relevance stats
+                p = {**p, **up_match, "id": pid, "clean_id": pid, "canonical_id": pid}
             candidates[pid] = {
-                "paper": item["paper"],
+                "paper": p,
                 "bm25_rank": item["rank"],
                 "bm25_raw": item["bm25_raw"],
                 "sem_rank": None,
                 "semantic_score": 0.0,
             }
         for item in sem_hits:
-            pid = item["paper"]["id"]
+            p = item["paper"]
+            pid = uploaded_paper_registry.resolve_canonical_id(p["clean_id"])
             if pid not in candidates:
+                up_match = uploaded_paper_registry.get_paper(pid)
+                if up_match and up_match.get("fulltext_available"):
+                    p = {**p, **up_match, "id": pid, "clean_id": pid, "canonical_id": pid}
                 candidates[pid] = {
-                    "paper": item["paper"],
+                    "paper": p,
                     "bm25_rank": None,
                     "bm25_raw": 0.0,
                     "sem_rank": item["rank"],
@@ -483,14 +568,67 @@ class HybridRetrievalEngine:
                 candidates[pid]["sem_rank"] = item["rank"]
                 candidates[pid]["semantic_score"] = item["semantic_score"]
 
+        # Include uploaded PDFs & their extracted body passages in Topic Search when relevant
+        if include_uploaded and uploaded_list:
+            for rec in uploaded_list:
+                if exclude_paper and is_same_canonical_paper(rec, exclude_paper):
+                    continue
+                cid = rec.get("canonical_id") or rec["id"]
+                matched_passage = ""
+                matched_page = None
+                body_token_hits = 0
+                dh = rec.get("document_hash") or ""
+                cache_json = config.UPLOADS_DIR / f".cache_{dh[:16]}.json" if dh else None
+                if rec.get("fulltext_available") and cache_json and cache_json.exists():
+                    try:
+                        with open(cache_json, "r", encoding="utf-8") as cf:
+                            ext_cached = json.load(cf)
+                        best_hits = 0
+                        for ch in ext_cached.get("chunks", []):
+                            ct = ch.get("text", "")
+                            ct_low = ct.lower()
+                            hits = sum(
+                                1 for t in tokens if re.search(r"\b" + re.escape(t) + r"(?:s|es)?\b", ct_low)
+                            )
+                            if q_clean and q_clean in ct_low:
+                                hits = max(hits, 2)
+                            if hits > best_hits:
+                                best_hits = hits
+                                matched_passage = ct[:220]
+                                matched_page = ch.get("page_number")
+                        body_token_hits = best_hits
+                    except Exception:
+                        pass
+
+                title_abs_low = f"{rec.get('title', '')} {rec.get('abstract', '')}".lower()
+                meta_hits = sum(
+                    1 for t in tokens if re.search(r"\b" + re.escape(t) + r"(?:s|es)?\b", title_abs_low)
+                )
+                if q_clean and q_clean in title_abs_low:
+                    meta_hits = max(meta_hits, 2)
+                if cid in candidates:
+                    if matched_passage:
+                        candidates[cid]["matched_passage"] = matched_passage
+                        candidates[cid]["matched_page"] = matched_page
+                elif meta_hits >= 1 or body_token_hits >= 1:
+                    candidates[cid] = {
+                        "paper": rec,
+                        "bm25_rank": 1 if (meta_hits + body_token_hits) >= max(1, len(tokens) // 2) else 20,
+                        "bm25_raw": float(meta_hits + body_token_hits),
+                        "sem_rank": None,
+                        "semantic_score": 0.0,
+                        "matched_passage": matched_passage,
+                        "matched_page": matched_page,
+                    }
+
         # Filter by category & domain intent before computing batch Sentence-Transformer similarity
         filtered_list: List[Dict[str, Any]] = []
         for pid, data in candidates.items():
             paper = data["paper"]
             if category_filter and category_filter.lower() not in (paper.get("category_code") or "").lower():
                 continue
-            t_low = paper["title"].lower()
-            a_low = paper["abstract"].lower()
+            t_low = (paper.get("title") or "").lower()
+            a_low = f"{paper.get('abstract') or ''} {data.get('matched_passage') or ''}".lower()
             if not self._validate_domain_intent(q_clean, tokens, expansions, conflicts, t_low, a_low):
                 continue
             filtered_list.append(data)
@@ -499,7 +637,8 @@ class HybridRetrievalEngine:
         if filtered_list:
             q_vec = self.embedder.encode([f"{q_clean} {' '.join(expansions[:3])}".strip()])[0]
             doc_texts = [
-                f"{d['paper']['title']}. {d['paper']['abstract'][:240]}" for d in filtered_list
+                f"{d['paper']['title']}. {(d['paper'].get('abstract') or d.get('matched_passage') or '')[:240]}"
+                for d in filtered_list
             ]
             doc_vecs = self.embedder.encode(doc_texts, batch_size=64)
             cos_scores = np.dot(doc_vecs, q_vec)
@@ -563,6 +702,15 @@ class HybridRetrievalEngine:
             elif exp_title_hits and (c_abs >= 0.45 or len(tokens) <= 3):
                 relevance = max(relevance, 0.72 + 0.16 * real_sem)
 
+            if data.get("matched_passage"):
+                mp_low = data["matched_passage"].lower()
+                p_hits = sum(
+                    1 for t in tokens
+                    if re.search(r"\b" + re.escape(t) + r"(?:s|es)?\b", mp_low)
+                )
+                if (q_clean and q_clean in mp_low) or p_hits >= max(1, len(tokens) // 2):
+                    relevance = max(relevance, 0.78 + 0.14 * real_sem)
+
             relevance = round(min(0.99, max(0.0, relevance)), 4)
 
             if relevance < min_relevance:
@@ -577,7 +725,10 @@ class HybridRetrievalEngine:
             elif c_title >= 0.5 and tokens:
                 reasons.append(f"{t_hits}/{len(tokens)} query terms in title")
 
-            if exact_abs and not exact_title:
+            if data.get("matched_passage"):
+                pg_lbl = f"Page {data['matched_page']}" if data.get("matched_page") else "Uploaded PDF"
+                reasons.append(f"Matched uploaded full text ({pg_lbl})")
+            elif exact_abs and not exact_title:
                 reasons.append("Exact phrase matched in abstract")
             elif exp_abs_hits and not exp_title_hits:
                 reasons.append(f"Related concept '{exp_abs_hits[0]}' verified in abstract")
@@ -589,12 +740,12 @@ class HybridRetrievalEngine:
 
             matched_kws = [
                 kw for kw in (q_info["keywords"] + exp_title_hits + exp_abs_hits)
-                if re.search(r"\b" + re.escape(kw.lower()) + r"\b", f"{t_low} {a_low}")
+                if re.search(r"\b" + re.escape(kw.lower()) + r"\b", f"{t_low} {a_low} {(data.get('matched_passage') or '').lower()}")
             ]
 
-            scored_results.append({
+            item_dict: Dict[str, Any] = {
                 "paper": paper,
-                "clean_id": paper["clean_id"],
+                "clean_id": paper.get("canonical_id") or paper["clean_id"],
                 "relevance_score": relevance,
                 "relevance_pct": int(round(relevance * 100)),
                 "semantic_score": round(real_sem, 4),
@@ -602,23 +753,34 @@ class HybridRetrievalEngine:
                 "rrf_score": round(rrf_score, 6),
                 "match_reason": " · ".join(reasons),
                 "matching_keywords": list(dict.fromkeys(matched_kws))[:6],
-            })
+            }
+            if data.get("matched_passage"):
+                item_dict["matched_passage"] = data["matched_passage"]
+                item_dict["matched_page"] = data.get("matched_page")
+            scored_results.append(item_dict)
 
-        # Sort descending by relevance score then RRF score and deduplicate by clean_id & title
+        # Sort descending by relevance score then RRF score and deduplicate by canonical paper identity
         scored_results.sort(key=lambda x: (x["relevance_score"], x["rrf_score"]), reverse=True)
-        seen_ids: Set[str] = set()
-        seen_titles: Set[str] = set()
         deduped: List[Dict[str, Any]] = []
+        internal_dups = 0
         for item in scored_results:
-            cid = item["clean_id"]
-            norm_title = re.sub(r"[^a-z0-9]", "", item["paper"]["title"].lower())
-            if cid in seen_ids or norm_title in seen_titles:
+            if any(is_same_canonical_paper(item["paper"], kept["paper"]) for kept in deduped):
+                internal_dups += 1
                 continue
-            seen_ids.add(cid)
-            seen_titles.add(norm_title)
             deduped.append(item)
 
-        top_results = deduped[:top_k]
+        top_candidates = deduped[:top_k]
+        duplicates_excluded = internal_dups
+        if exclude_paper is not None:
+            filtered_top = []
+            for item in top_candidates:
+                if is_same_canonical_paper(item["paper"], exclude_paper):
+                    duplicates_excluded += 1
+                    continue
+                filtered_top.append(item)
+            top_results = filtered_top
+        else:
+            top_results = top_candidates
 
         warning_msg: Optional[str] = None
         if len(top_results) == 0:
@@ -626,7 +788,7 @@ class HybridRetrievalEngine:
                 f"No research papers met the relevance threshold ({int(min_relevance * 100)}%) "
                 f"for '{query}'. Try refining your research keywords."
             )
-        elif len(top_results) < top_k:
+        elif exclude_paper is None and len(top_results) < top_k:
             warning_msg = (
                 f"Found {len(top_results)} relevant papers matching '{query}'. "
                 f"Did not pad the remaining {top_k - len(top_results)} slots with unrelated results."
@@ -639,14 +801,16 @@ class HybridRetrievalEngine:
             "keywords": q_info["keywords"],
             "faiss_index_active": self.faiss_ready,
             "requested_top_k": top_k,
-            "total_relevant_found": len(deduped),
+            "total_relevant_found": len(top_results) if exclude_paper is not None else len(deduped),
             "returned_count": len(top_results),
+            "duplicates_excluded": duplicates_excluded,
             "insufficient_warning": warning_msg,
             "results": top_results,
         }
-        if len(self._search_cache) >= 64:
-            self._search_cache.clear()
-        self._search_cache[cache_key] = payload
+        if cache_eligible:
+            if len(self._search_cache) >= 64:
+                self._search_cache.clear()
+            self._search_cache[cache_key] = payload
         return dict(payload)
 
 
