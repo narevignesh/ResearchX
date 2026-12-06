@@ -1,29 +1,31 @@
-# Byte-compiled / optimized / DLL files
+# Byte-compiled / optimized files & test caches
 __pycache__/
 *.py[cod]
 *$py.class
+.pytest_cache/
 
 # Virtual environments
 .venv/
 venv/
 ENV/
 
-# Environment variables
+# Secrets & environment variables
 .env
 
-# Large dataset archives, databases and vector indices
-dataset/*.zip
-dataset/*.csv
-dataset/*.db
-vector_store/*.index
-vector_store/*.npy
-vector_store/*.bin
-vector_store/*.pkl
-
-# Uploads and temporary data
-uploads/user_upload_*
+# Large dataset archives, SQLite DBs, cached PDFs & runtime files
+data/*.zip
+data/*.csv
+data/*.db
+data/*.db-shm
+data/*.db-wal
+data/vector_store/*.index
+data/vector_store/*.npy
+data/vector_store/*.bin
+data/vector_store/*.pkl
+data/uploads/*.pdf
+data/uploads/*.json
+data/generated/Literature_Review_*.pdf
 
 # OS metadata
 .DS_Store
 Thumbs.db
-

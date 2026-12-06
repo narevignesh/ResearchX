@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Literature Reviews — ResearchX</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css?v=6.0">
+</head>
+<body>
+    <div class="rx-bg-wave" aria-hidden="true"></div>
+
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-rx">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <span class="rx-brand-icon"><i class="bi bi-file-earmark-text"></i></span>
+                <span>Research<span class="rx-brand-x">X</span></span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse justify-content-end" id="mainNav">
+                <ul class="navbar-nav gap-1 mt-2 mt-lg-0">
+                    <li class="nav-item"><a class="nav-link" href="/"><i class="bi bi-house-door"></i> Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/search"><i class="bi bi-search"></i> Search</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/summary"><i class="bi bi-chat-dots"></i> Summary &amp; Chat</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="/literature"><i class="bi bi-book"></i> Literature Review</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container py-3 flex-grow-1 position-relative" style="z-index: 1;">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 no-print">
+            <div>
+                <h4 class="fw-bold mb-0 text-dark">Create Literature Reviews</h4>
+                <div class="small text-muted">
+                    Topic: <span id="litTopicLabel" class="fw-semibold text-dark">None</span>
+                    &bull; <span id="litPaperCountBadge" class="badge bg-primary-subtle text-primary">0 Selected Papers</span>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="/search" class="btn btn-sm btn-outline-secondary fw-semibold">
+                    <i class="bi bi-arrow-left me-1"></i> Edit Selection
+                </a>
+                <button id="btnRefreshReview" class="btn btn-sm btn-outline-secondary fw-semibold">
+                    <i class="bi bi-arrow-clockwise me-1"></i> Regenerate
+                </button>
+                <a id="btnDownloadReviewMD" href="#" class="btn btn-sm btn-outline-primary fw-semibold">
+                    <i class="bi bi-markdown me-1"></i> Markdown
+                </a>
+                <a id="btnDownloadReviewPDF" href="#" target="_blank" class="btn btn-sm btn-rx-primary px-3 py-1">
+                    <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF
+                </a>
+                <button type="button" onclick="window.print()" class="btn btn-sm btn-outline-dark fw-semibold">
+                    <i class="bi bi-printer me-1"></i> Print
+                </button>
+            </div>
+        </div>
+
+        <div id="litSpinner" class="text-center py-4 d-none no-print">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="mt-2 small text-muted">Generating literature review across selected papers...</p>
+        </div>
+
+        <div id="litEmptyBox" class="rx-card p-4 text-center small d-none no-print">
+            <i class="bi bi-book fs-3 text-primary d-block mb-2"></i>
+            <div class="fw-semibold text-dark mb-1">No papers selected for literature review</div>
+            <div class="text-muted">Go to <a href="/search" class="fw-semibold">Search</a> or <a href="/" class="fw-semibold">Home</a> to select papers first.</div>
+        </div>
+
+        <div id="litErrorBox" class="alert alert-danger d-none no-print">
+            <div class="small fw-semibold mb-2" id="litErrorText"></div>
+            <button type="button" id="btnRetryLit" class="btn btn-sm btn-outline-danger">Retry</button>
+        </div>
+
+        <div class="row g-3" id="litMainLayout">
+            <div class="col-12 col-lg-3 no-print">
+                <div class="rx-card p-3 lit-toc d-none" id="litTocCard">
+                    <div class="small fw-bold text-uppercase text-muted mb-2">Table of Contents</div>
+                    <div id="litTocLinks"></div>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-9">
+                <div class="rx-card p-3 p-md-4 d-none" id="litReportCard">
+                    <h2 id="litReportTitle" class="fw-bold text-dark mb-1"></h2>
+                    <div id="litReportMeta" class="small text-muted mb-3"></div>
+
+                    <div class="executive-summary-card">
+                        <span class="executive-summary-badge"><i class="bi bi-star-fill"></i> Executive Summary</span>
+                        <p id="litExecSummary" class="executive-summary-text"></p>
+                    </div>
+
+                    <div id="litSectionsContainer"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="text-center text-muted">
+        <div class="container">ResearchX &bull; Systematic Literature Reviews</div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/app.js?v=6.0"></script>
+</body>
+</html>

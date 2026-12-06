@@ -1,0 +1,626 @@
+/* ==========================================================================
+   ResearchX Academic Research Platform Design System
+   Matches reference aesthetic: Deep navy top navigation bar, soft sky-blue
+   and white wave background, crisp white rounded cards, vibrant blue active
+   pills/buttons, compact responsive spacing, and clean typography.
+   ========================================================================== */
+
+:root {
+  --rx-navy: #0c1a3a;
+  --rx-navy-mid: #10204a;
+  --rx-blue: #1d6ef5;
+  --rx-blue-dark: #0b5be6;
+  --rx-blue-light: #3b82f6;
+  --rx-blue-soft: #eff6ff;
+  --rx-blue-border: #bfdbfe;
+  --rx-surface-border: #e2ecff;
+  --rx-dark: #0f172a;
+  --rx-text: #1e293b;
+  --rx-muted: #64748b;
+  --rx-card: #ffffff;
+  --rx-shadow: 0 14px 40px -8px rgba(15, 35, 95, 0.08);
+  --rx-shadow-sm: 0 4px 16px -4px rgba(15, 35, 95, 0.06);
+}
+
+html, body {
+  overflow-x: hidden;
+}
+
+body {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: linear-gradient(155deg, #e8f1ff 0%, #f6faff 48%, #e4efff 100%);
+  color: var(--rx-text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.6;
+  position: relative;
+}
+
+/* Subtle decorative side graphics behind Hero (desktop only) */
+.rx-hero-wrapper {
+  position: relative;
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.25rem 1rem;
+  overflow: hidden;
+}
+
+.rx-bg-wave {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 15% 15%, rgba(255, 255, 255, 0.75) 0%, transparent 65%),
+    radial-gradient(ellipse 70% 55% at 85% 85%, rgba(191, 219, 254, 0.45) 0%, transparent 70%);
+}
+
+.rx-deco-left,
+.rx-deco-right {
+  position: fixed;
+  top: 52%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.45;
+}
+
+.rx-deco-left {
+  left: 3.5%;
+}
+
+.rx-deco-right {
+  right: 3.5%;
+}
+
+@media (max-width: 1199.98px) {
+  .rx-deco-left,
+  .rx-deco-right {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   TOP NAVIGATION BAR (Deep Navy with Bright Blue Active Pill)
+   ========================================================================== */
+.navbar-rx {
+  background: linear-gradient(90deg, var(--rx-navy) 0%, var(--rx-navy-mid) 100%);
+  border-bottom: 1px solid rgba(59, 130, 246, 0.18);
+  padding: 0.65rem 0;
+  position: relative;
+  z-index: 10;
+}
+
+.navbar-rx .navbar-brand {
+  font-weight: 800;
+  font-size: 1.35rem;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+  gap: 0.55rem;
+}
+
+.rx-brand-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 1.05rem;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.35);
+}
+
+.rx-brand-x {
+  color: #3b82f6;
+}
+
+.navbar-rx .nav-link {
+  color: #dbeafe;
+  font-weight: 500;
+  font-size: 0.9rem;
+  padding: 0.48rem 1rem;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.navbar-rx .nav-link:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.navbar-rx .nav-link.active {
+  color: #ffffff;
+  font-weight: 600;
+  background: linear-gradient(180deg, #2b7fff 0%, #1261eb 100%);
+  box-shadow: 0 4px 12px rgba(29, 110, 245, 0.38);
+}
+
+/* ==========================================================================
+   WHITE CARDS & HERO CARD
+   ========================================================================== */
+.rx-card {
+  background: var(--rx-card);
+  border: 1px solid var(--rx-surface-border);
+  border-radius: 18px;
+  box-shadow: var(--rx-shadow-sm);
+  position: relative;
+  z-index: 1;
+}
+
+.hero-card {
+  max-width: 780px;
+  width: 100%;
+  border-radius: 24px;
+  box-shadow: var(--rx-shadow);
+  padding: 2.25rem 2.4rem 1.85rem;
+}
+
+@media (max-width: 575.98px) {
+  .hero-card {
+    padding: 1.5rem 1.15rem;
+    border-radius: 18px;
+  }
+}
+
+.rx-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--rx-blue-soft);
+  border: 1px solid var(--rx-blue-border);
+  color: #1d4ed8;
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 0.35rem 1rem;
+  border-radius: 999px;
+}
+
+.rx-hero-title {
+  font-size: 2.65rem;
+  font-weight: 800;
+  color: var(--rx-dark);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.rx-hero-subtitle {
+  max-width: 560px;
+  color: #475569;
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+/* ==========================================================================
+   JOINED PILL WORKFLOW SWITCHER (Workflow A vs Workflow B)
+   ========================================================================== */
+.rx-workflow-switcher {
+  display: inline-flex;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 999px;
+  padding: 4px;
+  gap: 4px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.rx-workflow-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 0.55rem 1.35rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  background: transparent;
+  color: #1d4ed8;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  transition: all 0.16s ease;
+  cursor: pointer;
+}
+
+.rx-workflow-btn:hover {
+  background: #f1f5f9;
+}
+
+.rx-workflow-btn.active {
+  background: linear-gradient(180deg, #1e78ff 0%, #0b5be6 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(29, 110, 245, 0.3);
+}
+
+@media (max-width: 575.98px) {
+  .rx-workflow-switcher {
+    width: 100%;
+    flex-direction: column;
+    border-radius: 16px;
+  }
+  .rx-workflow-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* ==========================================================================
+   SEARCH INPUTS, BUTTONS & UPLOAD DROPZONE
+   ========================================================================== */
+.rx-search-box {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  padding-left: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 46px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.rx-search-box:focus-within {
+  border-color: var(--rx-blue);
+  box-shadow: 0 0 0 3px rgba(29, 110, 245, 0.12);
+}
+
+.rx-search-box input {
+  border: none;
+  outline: none;
+  width: 100%;
+  font-size: 0.95rem;
+  color: var(--rx-dark);
+  background: transparent;
+}
+
+.rx-select {
+  height: 46px;
+  border-radius: 12px;
+  border: 1.5px solid #e2e8f0;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--rx-dark);
+}
+
+.rx-select:focus {
+  border-color: var(--rx-blue);
+  box-shadow: 0 0 0 3px rgba(29, 110, 245, 0.12);
+}
+
+.btn-rx-primary {
+  background: linear-gradient(180deg, #1e78ff 0%, #0b5be6 100%);
+  border: none;
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(29, 110, 245, 0.28);
+  transition: transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.btn-rx-primary:hover,
+.btn-rx-primary:focus {
+  color: #ffffff;
+  background: linear-gradient(180deg, #156cf2 0%, #084fd0 100%);
+  box-shadow: 0 6px 16px rgba(29, 110, 245, 0.35);
+}
+
+.upload-dropzone {
+  border: 2px dashed #93c5fd;
+  background: #f5f9ff;
+  border-radius: 16px;
+  padding: 2rem 1.25rem;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.upload-dropzone:hover,
+.upload-dropzone.dragover {
+  border-color: var(--rx-blue);
+  background: var(--rx-blue-soft);
+}
+
+/* ==========================================================================
+   SEARCH RESULTS & SKELETON LOADERS
+   ========================================================================== */
+.paper-item {
+  background: var(--rx-card);
+  border: 1px solid var(--rx-surface-border);
+  border-radius: 16px;
+  padding: 1rem 1.2rem;
+  margin-bottom: 0.75rem;
+  box-shadow: var(--rx-shadow-sm);
+  transition: border-color 0.15s ease;
+}
+
+.paper-item:hover {
+  border-color: var(--rx-blue-border);
+}
+
+.paper-title {
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: var(--rx-dark);
+  text-decoration: none;
+  line-height: 1.4;
+}
+
+.paper-title:hover {
+  color: var(--rx-blue);
+}
+
+.badge-relevance {
+  background: var(--rx-blue-soft);
+  color: #1d4ed8;
+  border: 1px solid var(--rx-blue-border);
+  border-radius: 999px;
+  padding: 0.22rem 0.65rem;
+  font-size: 0.77rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-concept {
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.74rem;
+}
+
+.skeleton-line {
+  height: 14px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+  animation: rx-shimmer 1.3s infinite linear;
+}
+
+@keyframes rx-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ==========================================================================
+   EXECUTIVE SUMMARY & STRUCTURED ACADEMIC SECTIONS
+   ========================================================================== */
+.executive-summary-card {
+  background: linear-gradient(135deg, #eff6ff 0%, #f8fbff 100%);
+  border: 1px solid var(--rx-blue-border);
+  border-left: 4px solid var(--rx-blue);
+  border-radius: 14px;
+  padding: 0.95rem 1.15rem;
+  margin-bottom: 1rem;
+}
+
+.executive-summary-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #1d4ed8;
+  margin-bottom: 0.35rem;
+}
+
+.executive-summary-text {
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--rx-dark);
+  margin-bottom: 0;
+}
+
+.academic-section {
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.85rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.academic-section:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.academic-section h6 {
+  font-weight: 700;
+  color: var(--rx-navy);
+  font-size: 0.95rem;
+  margin-bottom: 0.4rem;
+}
+
+.academic-section ul,
+.academic-section ol {
+  padding-left: 1.25rem;
+  margin-bottom: 0.35rem;
+}
+
+.academic-section li {
+  margin-bottom: 0.25rem;
+  font-size: 0.92rem;
+}
+
+/* ==========================================================================
+   AI CHATBOT PANEL
+   ========================================================================== */
+.chat-window {
+  background: var(--rx-card);
+  border: 1px solid var(--rx-surface-border);
+  border-radius: 18px;
+  box-shadow: var(--rx-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 140px);
+  max-height: 760px;
+  min-height: 460px;
+  position: sticky;
+  top: 0.75rem;
+}
+
+.chat-header {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--rx-surface-border);
+  background: #fbfdff;
+  border-radius: 18px 18px 0 0;
+}
+
+.chat-suggestions {
+  padding: 0.5rem 0.85rem;
+  border-bottom: 1px solid var(--rx-surface-border);
+  background: #ffffff;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.quick-q-btn {
+  border: 1px solid var(--rx-blue-border);
+  background: var(--rx-blue-soft);
+  color: var(--rx-navy);
+  font-size: 0.74rem;
+  border-radius: 999px;
+  padding: 0.24rem 0.65rem;
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+
+.quick-q-btn:hover {
+  background: #dbeafe;
+}
+
+.chat-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  background: #f8fbff;
+}
+
+.chat-msg {
+  max-width: 92%;
+  padding: 0.72rem 0.92rem;
+  border-radius: 14px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  word-wrap: break-word;
+}
+
+.chat-msg-user {
+  align-self: flex-end;
+  background: linear-gradient(180deg, #1e78ff 0%, #0b5be6 100%);
+  color: #ffffff;
+  border-bottom-right-radius: 4px;
+}
+
+.chat-msg-ai {
+  align-self: flex-start;
+  background: #ffffff;
+  border: 1px solid var(--rx-surface-border);
+  color: var(--rx-text);
+  border-bottom-left-radius: 4px;
+}
+
+.chat-mode-pill {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  margin-bottom: 0.35rem;
+}
+
+.chat-mode-general {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.chat-mode-grounded {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.chat-footer {
+  padding: 0.7rem 0.85rem;
+  border-top: 1px solid var(--rx-surface-border);
+  background: #ffffff;
+  border-radius: 0 0 18px 18px;
+}
+
+/* ==========================================================================
+   LITERATURE REVIEW TOC & STUDY CARDS
+   ========================================================================== */
+.lit-toc {
+  position: sticky;
+  top: 0.75rem;
+}
+
+.lit-toc a {
+  display: block;
+  font-size: 0.83rem;
+  color: var(--rx-muted);
+  text-decoration: none;
+  padding: 0.25rem 0.5rem;
+  border-radius: 8px;
+}
+
+.lit-toc a:hover {
+  background: var(--rx-blue-soft);
+  color: var(--rx-blue);
+}
+
+.study-card {
+  background: #f8fbff;
+  border: 1px solid var(--rx-surface-border);
+  border-radius: 12px;
+  padding: 0.9rem 1.05rem;
+  margin-bottom: 0.75rem;
+}
+
+/* ==========================================================================
+   FOOTER & RESPONSIVE / PRINT RULES
+   ========================================================================== */
+footer {
+  margin-top: auto;
+  padding: 0.9rem 0;
+  background: rgba(255, 255, 255, 0.8);
+  border-top: 1px solid var(--rx-surface-border);
+  font-size: 0.82rem;
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 991.98px) {
+  .chat-window {
+    position: static;
+    height: 70vh;
+    min-height: 430px;
+  }
+  .lit-toc {
+    position: static;
+    margin-bottom: 1rem;
+  }
+}
+
+@media print {
+  .navbar-rx,
+  .no-print,
+  footer {
+    display: none !important;
+  }
+  body {
+    background: #ffffff;
+  }
+  .rx-card {
+    box-shadow: none;
+    border: none;
+    padding: 0 !important;
+  }
+}

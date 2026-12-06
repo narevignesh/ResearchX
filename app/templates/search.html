@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search &amp; Select Papers — ResearchX</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css?v=6.0">
+</head>
+<body>
+    <div class="rx-bg-wave" aria-hidden="true"></div>
+
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-rx">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <span class="rx-brand-icon"><i class="bi bi-file-earmark-text"></i></span>
+                <span>Research<span class="rx-brand-x">X</span></span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse justify-content-end" id="mainNav">
+                <ul class="navbar-nav gap-1 mt-2 mt-lg-0">
+                    <li class="nav-item"><a class="nav-link" href="/"><i class="bi bi-house-door"></i> Home</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="/search"><i class="bi bi-search"></i> Search</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/summary"><i class="bi bi-chat-dots"></i> Summary &amp; Chat</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/literature"><i class="bi bi-book"></i> Literature Review</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container py-3 flex-grow-1 position-relative" style="z-index: 1;">
+        <!-- Search Controls -->
+        <div class="rx-card p-3 mb-3">
+            <form id="searchForm" action="/search" method="GET" class="row g-2 align-items-center">
+                <div class="col-12 col-md-7">
+                    <div class="rx-search-box">
+                        <i class="bi bi-search text-muted"></i>
+                        <input type="text" id="queryInput" name="q" placeholder="Enter a research topic..." aria-label="Research topic" required>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <select id="topKSelect" name="top_k" class="form-select rx-select" aria-label="Papers to retrieve">
+                        <option value="5" selected>5 papers (Default)</option>
+                        <option value="10">10 papers</option>
+                        <option value="20">20 papers</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2 d-grid">
+                    <button type="submit" class="btn btn-rx-primary" style="height: 46px;">Search</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Uploaded Paper Banner (shown only in Upload PDF workflow) -->
+        <div id="uploadWorkflowBanner" class="rx-card p-3 mb-3 border-primary-subtle d-none">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <span class="badge bg-primary me-2">Uploaded PDF</span>
+                    <strong id="uploadedBannerTitle" class="text-dark"></strong>
+                    <div id="uploadedBannerConcepts" class="small text-muted mt-1"></div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <label for="uploadSimilarCountSelect" class="small text-muted mb-0">Similar papers:</label>
+                    <select id="uploadSimilarCountSelect" class="form-select form-select-sm" style="width: auto;">
+                        <option value="5">5</option>
+                        <option value="10">10</option>
+                        <option value="20">20</option>
+                    </select>
+                    <button type="button" id="btnRefreshUploadSimilar" class="btn btn-sm btn-outline-primary">Update</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results & Selection Bar -->
+        <div id="resultsControlCard" class="rx-card p-3 mb-3 d-none">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <h5 class="fw-bold mb-0 text-dark">Explore Research Papers</h5>
+                    <div class="small text-muted">
+                        Topic: <span id="activeTopicLabel" class="fw-semibold text-dark"></span>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    <span id="resultsPill" class="badge bg-secondary-subtle text-dark border px-2 py-2">0 papers</span>
+                    <span id="selectedCountPill" class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-2">0 selected</span>
+                    <button type="button" id="btnSelectAllPapers" class="btn btn-sm btn-outline-secondary">Select All</button>
+                    <button type="button" id="btnDeselectAllPapers" class="btn btn-sm btn-outline-secondary">Deselect All</button>
+                    <select id="sortSelect" class="form-select form-select-sm" style="width: auto;" aria-label="Sort papers">
+                        <option value="relevance" selected>Sort: Relevance</option>
+                        <option value="date_desc">Sort: Newest</option>
+                        <option value="date_asc">Sort: Oldest</option>
+                    </select>
+                </div>
+            </div>
+            <div class="d-flex justify-content-end flex-wrap gap-2 mt-2 pt-2 border-top">
+                <a id="btnGoSummary" href="/summary" class="btn btn-sm btn-rx-primary px-3 py-1">
+                    <i class="bi bi-file-text me-1"></i> Generate Individual Summaries
+                </a>
+                <a id="btnGoLiterature" href="/literature" class="btn btn-sm btn-outline-primary fw-semibold px-3 py-1">
+                    <i class="bi bi-book me-1"></i> Create Literature Review
+                </a>
+            </div>
+        </div>
+
+        <!-- Insufficient Results Notice -->
+        <div id="relevanceWarningBox" class="alert alert-warning py-2 small d-none mb-3">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+            <span id="relevanceWarningText"></span>
+        </div>
+
+        <!-- Loading Skeletons -->
+        <div id="searchSkeleton" class="d-none">
+            <div class="paper-item"><div class="skeleton-line w-75 mb-2"></div><div class="skeleton-line w-50 mb-2"></div><div class="skeleton-line w-100"></div></div>
+            <div class="paper-item"><div class="skeleton-line w-75 mb-2"></div><div class="skeleton-line w-50 mb-2"></div><div class="skeleton-line w-100"></div></div>
+        </div>
+
+        <!-- Results Container -->
+        <div id="searchResultsList"></div>
+    </main>
+
+    <footer class="text-center text-muted">
+        <div class="container">ResearchX &bull; Explore Research Papers</div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/app.js?v=6.0"></script>
+</body>
+</html>

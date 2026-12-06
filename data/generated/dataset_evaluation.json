@@ -1,0 +1,32 @@
+{
+  "dataset_name": "Kaggle arXiv Scientific Research Papers Dataset",
+  "original_rows": 287421,
+  "valid_records": 287421,
+  "unique_papers": 287421,
+  "duplicate_records": 0,
+  "failed_records": 0,
+  "fts5_indexed_records": 287421,
+  "faiss_embedding_model": "Not built with Sentence-Transformers",
+  "faiss_indexed_records": 0,
+  "faiss_is_complete": false,
+  "missing_titles": 0,
+  "missing_abstracts": 0,
+  "number_of_categories": 147,
+  "top_categories": {
+    "cs.LG": 80452,
+    "cs.CV": 71106,
+    "cs.CL": 37251,
+    "cs.AI": 28726,
+    "stat.ML": 13892,
+    "cs.NE": 6715,
+    "cs.RO": 5254,
+    "cs.CR": 4376,
+    "eess.IV": 2771,
+    "cs.IR": 2712,
+    "cs.SE": 2575,
+    "cs.CY": 2293,
+    "cs.HC": 2184,
+    "cs.SD": 1733,
+    "stat.ME": 1616
+  }
+}

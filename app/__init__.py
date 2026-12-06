@@ -1,0 +1,1 @@
+"""ResearchX application package."""

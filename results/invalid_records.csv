@@ -1,4 +1,0 @@
-id,title,abstract,authors,categories,category_code,publication_date,updated_date,first_author,validation_errors,raw_index
-1706.03762,Attention Is All You Need (Reprint),The dominant sequence transduction models are based on complex recurrent or convolutional neural networks that include an encoder and a decoder.,"Ashish Vaswani, Noam Shazeer",cs.CL,cs.CL,2017-06-12,2017-06-12,Ashish Vaswani,Duplicate arXiv ID: 1706.03762,56
-9999.99999,,This record contains an empty title and malformed test information.,Anonymous,cs.AI,cs.AI,invalid-date,,Anonymous,Missing title; Invalid or missing publication date: invalid-date,57
-2101.00000,Incomplete Metadata Study on Neural Systems,,Test Author,,,,,Test Author,Missing abstract; Invalid or missing publication date: ; Missing research categories,58

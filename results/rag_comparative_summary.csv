@@ -1,3 +1,0 @@
-RAG Method,Strict Accuracy,Partial Accuracy,Faithfulness,Strict Citation Acc,Context Precision,Context Recall,Precision@5,Recall@5,MRR,NDCG@10,Avg Latency (ms),P95 Latency (ms),Composite Score
-Naive RAG (Baseline),0.0667,0.2347,0.9461,0.3333,0.3808,0.3944,0.2333,0.7,0.4505,0.4345,851.25,1785.1,0.4027
-Advanced Combo (Hybrid+PC+Rerank+CRAG),0.1,0.2684,0.9613,0.4667,0.4151,0.4444,0.24,0.7667,0.4911,0.467,1127.74,1685.84,0.4517
