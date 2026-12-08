@@ -955,6 +955,18 @@ async function initSummaryPage() {
                 bodyHtml = blocks.join('');
             } else if (sec.kind === 'ordered_list') {
                 bodyHtml = renderListItems(sec.content, true);
+            } else if (sec.kind === 'list' && sec.key === 'technical_terms') {
+                const items = Array.isArray(sec.content) ? sec.content : [];
+                bodyHtml = `<div class="d-flex flex-column gap-2">` + items.map(item => {
+                    const str = String(item || '');
+                    const colonIdx = str.indexOf(':');
+                    if (colonIdx > 0 && colonIdx < 48) {
+                        const term = str.slice(0, colonIdx).trim();
+                        const defn = str.slice(colonIdx + 1).trim();
+                        return `<div class="small p-2 rounded border bg-light"><span class="badge bg-primary-subtle text-primary border border-primary-subtle me-2" title="${escapeHtml(defn)}">${escapeHtml(term)}</span><span>${escapeHtml(defn)}</span></div>`;
+                    }
+                    return `<div class="small p-2 rounded border bg-light">${escapeHtml(str)}</div>`;
+                }).join('') + `</div>`;
             } else if (sec.kind === 'list') {
                 bodyHtml = renderListItems(sec.content, false);
             } else {

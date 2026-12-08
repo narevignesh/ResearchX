@@ -529,7 +529,35 @@ class LLMProviderManager:
             if "json" not in user_content.lower():
                 kwargs["messages"][-1]["content"] = user_content + "\nReturn a single valid JSON object."
 
-        resp = client.chat.completions.create(**kwargs)
+        try:
+            resp = client.chat.completions.create(**kwargs)
+        except Exception as exc:
+            err_low = str(exc).lower()
+            is_retry_or_quota = any(
+                tok in err_low for tok in ("429", "413", "502", "503", "rate_limit", "tokens per minute", "too large")
+            )
+            alt_models = [
+                m for m in ("qwen/qwen3.8-27b", "openai/gpt-oss-20b")
+                if m.lower() != self.groq_model.lower()
+            ]
+            if is_retry_or_quota and alt_models:
+                resp = None
+                last_alt_exc: Exception = exc
+                for alt_m in alt_models:
+                    try:
+                        fb_kwargs = {k: v for k, v in kwargs.items() if k != "reasoning_effort"}
+                        fb_kwargs["model"] = alt_m
+                        fb_kwargs["max_tokens"] = min(effective_max_tokens, 3600)
+                        if "gpt-oss" in alt_m.lower():
+                            fb_kwargs["reasoning_effort"] = "low"
+                        resp = client.chat.completions.create(**fb_kwargs)
+                        break
+                    except Exception as alt_exc:
+                        last_alt_exc = alt_exc
+                if resp is None:
+                    raise last_alt_exc
+            else:
+                raise
         text = ((resp.choices[0].message.content if resp and resp.choices else "") or "").strip()
         if not text:
             raise LLMProviderError(

@@ -4,11 +4,7 @@ This guide explains the **ResearchX** architecture from end to end, detailing ea
 
 ---
 
-## 1. Visual System Stack & Flow Diagram
-
-![ResearchX System Stack and End-to-End Flow](app/static/images/system_architecture_flow.png)
-
-### End-to-End Architecture Flow
+## 1. End-to-End Architecture Flow
 
 ```mermaid
 flowchart TD
@@ -47,8 +43,8 @@ flowchart TD
 
 ### Grounded Individual RAG, Summarization & Literature Review
 - **Isolated Single-Paper RAG (`app/rag.py`):** Every paper gets an isolated `DocumentVectorStore` (`FAISS IndexFlatIP` + `BM25Okapi`) validated by `paper_id` and `document_hash`. Mixing foreign chunks triggers `DocumentIsolationError`.
-- **Source-Aware Summaries (`app/analysis.py`):** Renders Executive Summary + **15 structured academic sections** (`Paper Overview` through `Important Technical Terms`) with hierarchical long-paper compression in `pdf_fulltext` mode with page citations, while `abstract_only` mode suppresses methodology sections and blocks page numbers.
-- **Selected-Paper Literature Review (`app/analysis.py`):** Deduplicates selected IDs, generates a **17-section academic literature survey** comparing studies across a **12-column Comparative Study Table**, separates surveys from primary experiments, avoids false cross-dataset rankings, and exports Markdown and Portrait/Landscape ReportLab PDF reports.
+- **Source-Aware Summaries (`app/analysis.py`):** Renders **17 structured academic components** (`Paper Information`, `Executive Summary`, 14 body sections from `Research Background` through `Important Technical Terms`, and `Supporting Citations`) with hierarchical long-paper compression in `pdf_fulltext` mode, while `abstract_only` mode suppresses methodology sections and blocks page numbers.
+- **Selected-Paper Literature Review (`app/analysis.py`):** Deduplicates selected IDs, computes deterministic study-type counts, generates a **17-section academic literature survey** comparing studies across a **12-column Comparative Study Table**, separates surveys from primary experiments, avoids false cross-dataset rankings, and exports Markdown and Portrait/Landscape ReportLab PDF reports.
 
 ---
 

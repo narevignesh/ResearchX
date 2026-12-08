@@ -63,28 +63,27 @@ PLACEHOLDER_STRINGS = {
     "not available", "not provided", "unknown", "-",
 }
 
-# Candidate body sections covering all 15 structured academic summary areas
+# Candidate body sections covering all 14 body areas (+ Paper Information, Executive Summary, Supporting Citations = 17 parts)
 INDIVIDUAL_SECTION_DEFS: List[Tuple[str, str, str]] = [
-    ("abstract_explanation", "Paper Overview", "prose"),
+    ("research_background", "Research Background", "prose"),
     ("research_problem", "Research Problem", "list"),
     ("research_objectives", "Research Objectives", "list"),
     ("proposed_methodology", "Proposed Methodology", "ordered_list"),
-    ("models_and_algorithms", "Tools and Technologies", "models_table"),
-    ("dataset_description", "Dataset", "list"),
+    ("models_and_algorithms", "Models and Architectures", "models_table"),
+    ("dataset_description", "Dataset Description", "list"),
+    ("experimental_setup", "Experimental Setup", "prose_or_list"),
     ("architecture_and_workflow", "Implementation Workflow", "prose_or_list"),
-    ("experimental_results", "Experimental Results", "list"),
-    ("strengths", "Advantages", "list"),
+    ("experimental_results", "Quantitative Results", "list"),
+    ("key_contributions", "Advantages and Contributions", "list"),
     ("limitations", "Limitations", "limitations"),
-    ("key_contributions", "Research Contributions", "list"),
-    ("future_research_directions", "Future Scope", "list"),
+    ("future_research_directions", "Future Research Directions", "list"),
     ("overall_conclusion", "Conclusion", "prose"),
-    ("key_takeaways", "Key Takeaways", "list"),
     ("technical_terms", "Important Technical Terms", "list"),
 ]
 
 # Restricted subset permitted when ONLY abstract metadata is available
 ABSTRACT_ONLY_ALLOWED_KEYS = {
-    "abstract_explanation",
+    "research_background",
     "research_problem",
     "research_objectives",
     "models_and_algorithms",
@@ -92,7 +91,6 @@ ABSTRACT_ONLY_ALLOWED_KEYS = {
     "experimental_results",
     "key_contributions",
     "overall_conclusion",
-    "key_takeaways",
     "technical_terms",
 }
 
@@ -383,13 +381,13 @@ class AnalysisService:
     @staticmethod
     def _summary_cache_key(paper_id: str, doc_hash: str, source_mode: str = "pdf_fulltext") -> str:
         """Computes a versioned SHA-256 summary cache key bound to paper ID, hash, source mode, and model."""
-        raw = f"{paper_id}|{doc_hash}|{source_mode}|{config.GEMINI_MODEL}|v14"
+        raw = f"{paper_id}|{doc_hash}|{source_mode}|{config.GEMINI_MODEL}|v15"
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
     @staticmethod
     def _lit_cache_key(topic: str, paper_ids: List[str], review_type: str) -> str:
         """Computes a versioned SHA-256 cache key for a topic over an ordered list of paper IDs."""
-        raw = f"{topic.strip().lower()}|{review_type}|{','.join(sorted(paper_ids))}|{config.GEMINI_MODEL}|v8"
+        raw = f"{topic.strip().lower()}|{review_type}|{','.join(sorted(paper_ids))}|{config.GEMINI_MODEL}|v9"
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
     def get_suggested_questions(
@@ -513,8 +511,8 @@ class AnalysisService:
                 ver = ai_engine.generate_json(
                     prompt=(
                         f"Paper Title: {meta['title']} (ID: {cid}, Source Mode: {source_mode})\n"
-                        f"=== VERIFIED SOURCE TEXT ===\n{evidence_block[:16000]}\n\n"
-                        f"=== GENERATED DRAFT SUMMARY ===\n{json.dumps(draft, ensure_ascii=False)[:8500]}\n\n"
+                        f"=== VERIFIED SOURCE TEXT ===\n{evidence_block[:7500 if ai_engine.is_groq_configured() else 16000]}\n\n"
+                        f"=== GENERATED DRAFT SUMMARY ===\n{json.dumps(draft, ensure_ascii=False)[:4500 if ai_engine.is_groq_configured() else 8500]}\n\n"
                         "Verify model names, datasets, sample sizes, evaluation metrics, numeric results, "
                         "and author vs. cited-work attribution strictly against VERIFIED SOURCE TEXT.\n"
                         "- Note: Catalog metadata dates (e.g. arXiv posting date) are valid metadata and should NOT be flagged as unsupported.\n"
@@ -544,8 +542,8 @@ class AnalysisService:
                 regen = ai_engine.generate_json(
                     prompt=(
                         f"Title: {meta['title']}\nID: {cid}\nSource Mode: {source_mode}\n"
-                        f"=== VERIFIED SOURCE TEXT ===\n{evidence_block[:16000]}\n\n"
-                        f"=== PREVIOUS DRAFT JSON ===\n{json.dumps(draft_clean, ensure_ascii=False)[:7500]}\n\n"
+                        f"=== VERIFIED SOURCE TEXT ===\n{evidence_block[:7500 if ai_engine.is_groq_configured() else 16000]}\n\n"
+                        f"=== PREVIOUS DRAFT JSON ===\n{json.dumps(draft_clean, ensure_ascii=False)[:4500 if ai_engine.is_groq_configured() else 7500]}\n\n"
                         "Issues found in the previous draft:\n"
                         + "\n".join(f"- {x}" for x in ver_issues[:6])
                         + "\n\nRepair ONLY the flagged issues and return the COMPLETE JSON object using the EXACT SAME schema keys "
@@ -553,7 +551,7 @@ class AnalysisService:
                     ),
                     system_instruction="You are ResearchX, correcting an academic paper summary while preserving all verified schema fields.",
                     temperature=0.05,
-                    max_output_tokens=4096,
+                    max_output_tokens=2600 if ai_engine.is_groq_configured() else 4096,
                 )
                 draft_sec_count = sum(1 for k, _, _ in INDIVIDUAL_SECTION_DEFS if _is_meaningful(draft_clean.get(k)))
                 regen_sec_count = sum(1 for k, _, _ in INDIVIDUAL_SECTION_DEFS if _is_meaningful(regen.get(k))) if isinstance(regen, dict) else 0
@@ -601,6 +599,27 @@ class AnalysisService:
                 if not any(bn in str(item) for bn in bad_nums_after)
             ]
 
+        # Claim-level semantic & numeric verification against source chunks (rewards actual support, never raw citation count)
+        page_text_map: Dict[int, str] = {}
+        for ch in chunks:
+            pg_num = ch.get("page_number")
+            if pg_num is not None:
+                page_text_map[int(pg_num)] = (page_text_map.get(int(pg_num), "") + " " + (ch.get("text") or "")).lower()
+        corp_low = source_corpus.lower()
+        supported_claims = 0
+        unsupported_claim_notes: List[str] = []
+        for c in clean_cits:
+            claim_txt = c.get("claim", "")
+            c_tokens = {w for w in re.findall(r"[a-z0-9]{3,}", claim_txt.lower()) if w not in {"the", "and", "for", "with", "that", "this", "from", "paper"}}
+            c_nums = self._find_ungrounded_numbers(claim_txt, source_corpus)
+            target_text = corp_low if is_abstract_only else page_text_map.get(int(c.get("page_number") or 1), corp_low)
+            overlap_ratio = (sum(1 for t in c_tokens if t in target_text) / len(c_tokens)) if c_tokens else 0.0
+            if not c_nums and (overlap_ratio >= 0.35 or (len(c_tokens) > 0 and sum(1 for t in c_tokens if t in corp_low) / len(c_tokens) >= 0.45)):
+                supported_claims += 1
+            else:
+                unsupported_claim_notes.append(claim_txt[:90])
+        claim_support_ratio = round(supported_claims / len(clean_cits), 4) if clean_cits else (1.0 if not ver_issues else 0.5)
+
         final_raw["citations"] = clean_cits
         status = "regenerated_and_verified" if regenerated and not ver_issues else (
             "verified" if not ver_issues else "verified_with_omissions"
@@ -613,6 +632,12 @@ class AnalysisService:
             "verified_document_hash": doc_hash,
             "citation_checks_passed": cit_ok,
             "regenerated": regenerated,
+            "claim_verification": {
+                "total_claims": len(clean_cits),
+                "supported_claims": supported_claims,
+                "claim_support_ratio": claim_support_ratio,
+                "unsupported_claims": unsupported_claim_notes[:5],
+            },
             "issues_detected": ver_issues,
         }
 
@@ -692,7 +717,7 @@ class AnalysisService:
                         return cached
 
         all_chunks = RAGEngine.validate_chunks_belong_to_selection(all_chunks, [cid])
-        chunk_budget = 11000 if ai_engine.is_groq_configured() else 26000
+        chunk_budget = 7500 if ai_engine.is_groq_configured() else 26000
         selected_chunks = _select_representative_chunks(all_chunks, max_chars=chunk_budget)
         evidence_block = _build_hierarchical_context(
             all_chunks=all_chunks,
@@ -774,29 +799,32 @@ Source Type: {"Original Uploaded PDF" if is_uploaded else "Full PDF Extracted"}
 === VERIFIED PDF EXCERPTS (INCLUDING LATE TABLES, CONFUSION MATRICES & CONCLUSIONS) ===
 {evidence_block}
 
-Return ONLY a valid JSON object matching this exact schema. Populate `executive_summary` and ALL 15 top-level sections (`abstract_explanation` through `technical_terms`), plus `citations` and `study_profile`, using concrete evidence from the excerpts. Keep the ENTIRE JSON compact (under 6,000 characters: max 2-3 crisp bullets of <=25 words per list section, 2-3 sentences per prose section, max 3 citations) so all 15 sections fit cleanly without truncation. Only use `null` or `[]` if a section has zero support in the excerpts:
+Return ONLY a valid JSON object matching this exact schema. Populate `executive_summary` and ALL 14 body sections (`research_background` through `technical_terms`), plus `citations` and `study_profile`, using concrete evidence from the excerpts. Keep the ENTIRE JSON compact (under 7,000 characters: 2-3 crisp bullets of <=28 words per list section, 2-3 sentences per prose section, max 4 citations) so all sections fit cleanly without truncation.
+CRITICAL ACADEMIC RULES:
+- Never equate F1 score with accuracy: if metrics appear, define F1 = 2*(Precision*Recall)/(Precision+Recall) as the harmonic mean of precision and recall, and explain accuracy, precision, recall, and F1 separately.
+- Separate controlled benchmark evaluations from external/online/field evaluations (e.g. never present 99.35% controlled vs 31.40% external as equivalent conditions); explain dataset leakage prevention (e.g. splitting same-leaf images) and restricted-subset conditions when reported.
+- Distinguish author-reported findings from system interpretation (`[Interpretation]`). Never repeat identical sentences across sections:
 {{
-  "executive_summary": "Coherent 120-180 word high-level narrative covering the core research goal, study type (experimental vs survey), primary datasets/models, key quantitative outcomes with context (controlled vs external / abstract vs table), and main conclusion.",
-  "abstract_explanation": "Plain-language overview unpacking why the domain challenge matters and explaining the paper's core approach WITHOUT repeating Executive Summary wording.",
+  "executive_summary": "Coherent 120-180 word high-level narrative covering the core research goal, study type, primary datasets/models, key quantitative outcomes with evaluation context (controlled vs external / abstract vs table), and main conclusion.",
+  "research_background": "Detailed domain context, prior work motivation, and why the research problem matters WITHOUT repeating Executive Summary wording.",
   "research_problem": ["Specific technical or domain gap addressed by this work [Page X, Section Y]"],
   "research_objectives": ["Specific research objective stated in the paper"],
-  "proposed_methodology": ["Detailed numbered workflow step explaining WHY each step is used and how data flows"],
+  "proposed_methodology": ["Detailed numbered workflow step explaining WHY each step is used, including data-leakage handling if reported"],
   "models_and_algorithms": [
-    {{"name": "Exact model/architecture/tool name", "purpose": "What it does", "why_used": "Why evaluated or architectural role"}}
+    {{"name": "Exact model/architecture/tool name", "purpose": "What it does", "why_used": "Architectural role or transfer-learning vs scratch setup"}}
   ],
-  "dataset_description": ["Exact dataset names, sample/image counts, class counts, and acquisition conditions (or [] if survey without own dataset)"],
-  "architecture_and_workflow": "Detailed explanation of system architecture, implementation workflow, splits, hyperparameters, and hardware/software setup.",
-  "experimental_results": ["ALL key quantitative outcomes from text & tables with exact numbers, split/condition context, and [Page X, Section/Table] citations. Distinguish primary results from cited literature results in surveys!"],
-  "strengths": ["Evidence-backed advantages and strengths of the study design"],
+  "dataset_description": ["Exact dataset names, total image/sample counts, species/disease class counts, and color/grayscale/segmented modes"],
+  "experimental_setup": "Train/test split ratios, image dimensions, epochs, transfer learning vs scratch, optimizers/hardware explicitly reported in text.",
+  "architecture_and_workflow": "End-to-end training and evaluation workflow (preprocessing, representation variants, leakage prevention, and evaluation protocol).",
+  "experimental_results": ["ALL key quantitative outcomes from text & tables with exact numbers, split/condition context, and [Page X, Section/Table] citations. Clearly distinguish controlled vs external/restricted results and primary vs cited survey results!"],
+  "key_contributions": ["Concrete advantages and scientific/engineering contributions claimed by the authors"],
   "limitations": {{
-    "author_reported": ["Limitations explicitly acknowledged by the authors (or [] if none stated)"],
-    "evidence_supported": ["Scope or evaluation limitation directly observable from dataset/setup, clearly labeled as Interpretation (or [] if insufficient evidence)"]
+    "author_reported": ["Limitations explicitly acknowledged by the authors (e.g. single-leaf homogeneous-background constraint)"],
+    "evidence_supported": ["Scope or generalization limitation directly observable from dataset/setup, prefixed with 'Interpretation:'"]
   }},
-  "key_contributions": ["Concrete scientific/engineering contributions claimed by the authors"],
   "future_research_directions": ["Author-stated future scope and directions"],
-  "overall_conclusion": "Complete and clear concluding synthesis summarizing verified takeaways.",
-  "key_takeaways": ["Most important concrete takeaways from this study"],
-  "technical_terms": ["Term: plain-English explanation of technical concepts used in the paper"],
+  "overall_conclusion": "Complete concluding synthesis summarizing verified takeaways and real-world deployment readiness.",
+  "technical_terms": ["Term: accurate plain-English definition (e.g., F1 = 2*(Precision*Recall)/(Precision+Recall), harmonic mean distinct from accuracy)"],
   "citations": [
     {{"claim": "Specific verified factual claim", "page_number": 1, "section_name": "Section or Table/Figure", "excerpt": "Short supporting phrase"}}
   ],
@@ -821,7 +849,7 @@ Return ONLY a valid JSON object matching this exact schema. Populate `executive_
             prompt=prompt,
             system_instruction="You are ResearchX, an academic analyst returning strictly source-faithful, table-verified structured JSON.",
             temperature=0.1,
-            max_output_tokens=2800 if ai_engine.is_groq_configured() else 4096,
+            max_output_tokens=2600 if ai_engine.is_groq_configured() else 4096,
         )
 
         verified_raw, verification_meta = self._verify_and_correct_summary(
@@ -844,6 +872,8 @@ Return ONLY a valid JSON object matching this exact schema. Populate `executive_
                 ds_desc = f"{ds_names} ({sp.get('dataset_size') or ''}; Classes: {sp.get('classes') or ''})".strip()
                 if _is_meaningful(ds_names) or _is_meaningful(sp.get("dataset_size")):
                     verified_raw["dataset_description"] = ds_desc
+            if not _is_meaningful(verified_raw.get("experimental_setup")) and _is_meaningful(sp.get("experimental_setup")):
+                verified_raw["experimental_setup"] = str(sp["experimental_setup"]).strip()
             if not _is_meaningful(verified_raw.get("architecture_and_workflow")) and _is_meaningful(sp.get("experimental_setup")):
                 verified_raw["architecture_and_workflow"] = str(sp["experimental_setup"]).strip()
             if not _is_meaningful(verified_raw.get("models_and_algorithms")) and isinstance(sp.get("models_evaluated"), list) and sp["models_evaluated"]:
@@ -1121,8 +1151,8 @@ Return ONLY a valid JSON object matching this exact schema. Populate `executive_
                 regen = ai_engine.generate_json(
                     prompt=(
                         f"Topic: {query}\n"
-                        f"=== VERIFIED SELECTED STUDY PROFILES ===\n" + "\n---\n".join(study_digests) + "\n\n"
-                        f"=== PREVIOUS DRAFT JSON ===\n{json.dumps(draft_clean, ensure_ascii=False)[:7500]}\n\n"
+                        f"=== VERIFIED SELECTED STUDY PROFILES ===\n" + "\n---\n".join(d[:1100] if ai_engine.is_groq_configured() else d for d in study_digests) + "\n\n"
+                        f"=== PREVIOUS DRAFT JSON ===\n{json.dumps(draft_clean, ensure_ascii=False)[:4500 if ai_engine.is_groq_configured() else 7500]}\n\n"
                         "Issues found in the previous draft:\n"
                         + "\n".join(f"- {x}" for x in issues[:6])
                         + "\n\nRepair ONLY the flagged issues and return the COMPLETE JSON object using the EXACT SAME schema keys "
@@ -1130,7 +1160,7 @@ Return ONLY a valid JSON object matching this exact schema. Populate `executive_
                     ),
                     system_instruction="You are ResearchX, correcting a literature review while preserving verified schema fields.",
                     temperature=0.05,
-                    max_output_tokens=4096,
+                    max_output_tokens=2600 if ai_engine.is_groq_configured() else 4096,
                 )
                 if isinstance(regen, dict) and _is_meaningful(regen.get("executive_summary")) and _is_meaningful(regen.get("introduction")):
                     # Merge omitted non-flagged keys from draft_clean so trailing schema sections
@@ -1318,36 +1348,52 @@ Return ONLY a valid JSON object matching this exact schema. Populate `executive_
                 f"Author Limitations: {limits_val}"
             )
 
+        study_type_counts: Dict[str, int] = {}
+        for row in comparison_table:
+            st = str(row.get("study_type") or "Experimental Study").strip()
+            study_type_counts[st] = study_type_counts.get(st, 0) + 1
+        counts_summary = ", ".join(f"{k}: {v}" for k, v in study_type_counts.items())
+
         methodology_fact_str = (
-            f"Recorded search protocol: {json.dumps(search_log)}"
+            f"Recorded search protocol: {json.dumps(search_log)} | Verified Study-Type Counts: {counts_summary}"
             if has_systematic_log
             else f"User-selected {len(processed)} paper(s) retrieved in ResearchX on '{query}' "
                  f"({sum(1 for x in processed if x['paper_metadata'].get('is_uploaded'))} uploaded PDF, "
                  f"{sum(1 for x in processed if not x['paper_metadata'].get('is_uploaded'))} catalog papers; {len(failed)} excluded/failed). "
+                 f"Verified Study-Type Counts: {counts_summary}. "
                  "No multi-database systematic screening protocol or external exclusion counts were recorded."
         )
 
+        digests_str = chr(10).join("---" + chr(10) + (d[:1050] if ai_engine.is_groq_configured() and len(study_digests) > 3 else d) for d in study_digests)
         prompt = f"""Write a rigorous, evidence-grounded {review_type} on '{query}' covering ONLY these {len(processed)} verified studies:
 
-{chr(10).join('---' + chr(10) + d for d in study_digests)}
+{digests_str}
 
 Selection record: {methodology_fact_str}
+
+STRICT ACADEMIC SYNTHESIS RULES (MANDATORY):
+1. Study-Type Consistency: Use the EXACT verified study-type counts ({counts_summary}). NEVER treat a Survey / Literature Review as a primary experimental study, and keep primary experimental findings separate from secondary metrics quoted by a survey.
+2. Source Percentages & Discrepancies: Report source percentages verbatim without silent alteration; if a paper reports percentages summing over 100% (e.g. 37% lab + 67% field = 104%), report both values and explicitly note the arithmetic discrepancy.
+3. Metric Split Separation: Label training, validation, test, and external-test metrics separately. NEVER compare training accuracy directly against independent test accuracy or controlled benchmarks against external/field evaluations as equivalent.
+4. Edge/Latency Claims: Distinguish stated latency or parameter thresholds (e.g. <75 ms, <1M params) from measured inference device/conditions; do NOT claim real-world edge satisfaction unless device benchmarks confirm it.
+5. No Unverified Generalizations: Do NOT claim all studies used ImageNet transfer learning or SGD/Adam unless each study confirms it. Distinguish original conference/journal publication years from later arXiv upload dates.
+6. Cross-Paper Synthesis & Evidence-Backed Gaps: Answer how methods evolved, dataset/real-world trade-offs (e.g. controlled vs external online vs greenhouse), accuracy-vs-efficiency trade-offs, and cite supporting Paper IDs for every research gap (explaining why unresolved, why it matters, and realistic direction).
 
 Return ONLY a valid JSON object matching this exact schema (set null or [] when evidence across these studies is insufficient; NEVER invent external papers, screening numbers, or false cross-dataset rankings):
 {{
   "review_scope": "Short 1-2 sentence scope statement clearly specifying that this {review_type} analyzes {len(processed)} selected papers without inventing an unperformed multi-database systematic screening protocol.",
-  "executive_summary": "Academic abstract/synthesis paragraph covering the overarching goal, composition of experimental studies vs surveys, methodological trends, principal empirical contexts, and central limitations.",
+  "executive_summary": "Academic abstract/synthesis paragraph stating the exact verified study-type counts ({counts_summary}), overarching goal, methodological evolution, split-aware empirical contexts, and central limitations.",
   "introduction": "Academic introduction framing '{query}' and the scientific/clinical/agronomic need.",
   "research_background": "Cross-paper domain background explaining how prior techniques evolved across these studies.",
-  "research_problem": "Specific technical challenges, bottlenecks, and dataset constraints motivating these papers.",
-  "thematic_analysis": "Cross-study thematic synthesis grouping shared ideas, architectures, and recurring findings across all {len(processed)} papers.",
-  "methodological_comparison": "Compare methodologies across the studies explaining why authors chose different architectures and workflows.",
-  "dataset_and_experimental_setup_comparison": "Compare exact datasets, image/sample counts, class counts, splits, preprocessing, and acquisition setups. Note surveys lack primary experimental datasets.",
-  "models_and_techniques_comparison": "Compare specific neural/ML models, feature extractors, and optimization techniques evaluated across the selected papers.",
-  "experimental_results_comparison": "Interpret similarities, trade-offs, and contradictory findings across studies WITHOUT repeating raw table lines or ranking incomparable datasets.",
+  "research_problem": "Specific technical challenges, domain-shift bottlenecks, and dataset constraints motivating these papers.",
+  "thematic_analysis": "Cross-study thematic synthesis comparing shared ideas, dataset conditions (controlled vs mixed vs greenhouse vs external), and recurring findings across all {len(processed)} papers.",
+  "methodological_comparison": "Compare methodologies across the studies explaining why authors chose different architectures, preprocessing, and evaluation protocols (without assuming shared optimizers or transfer learning).",
+  "dataset_and_experimental_setup_comparison": "Compare exact datasets, image/sample counts, class counts, splits, and acquisition setups (flagging any source percentage discrepancies verbatim). Note surveys lack primary experimental datasets.",
+  "models_and_techniques_comparison": "Compare specific neural/ML models, lightweight architectures, feature extractors, and stated vs measured parameter/latency trade-offs.",
+  "experimental_results_comparison": "Interpret similarities, training-vs-test distinctions, controlled-vs-external domain shifts (e.g. external online vs greenhouse), and contradictory findings WITHOUT ranking incomparable datasets.",
   "strengths_and_limitations_synthesis": "Joint synthesis of demonstrated strengths vs. author-reported and evidence-supported limitations.",
-  "research_gaps": ["Evidence-supported gaps directly observable across these {len(processed)} studies"],
-  "emerging_trends": ["Emerging architectural, training, or deployment patterns visible across the studies"],
+  "research_gaps": ["[Supporting Paper IDs] Gap description — why unresolved, why it matters, and realistic direction"],
+  "emerging_trends": ["Emerging architectural, lightweight edge, or domain-adaptation patterns visible across the studies"],
   "future_research_directions": ["Concrete future directions grounded in the papers"],
   "conclusion": "Definitive scholarly conclusion synthesizing only verified findings from the {len(processed)} studies."
 }}"""
@@ -1432,6 +1478,7 @@ Return ONLY a valid JSON object matching this exact schema (set null or [] when 
             "selected_paper_ids": clean_ids,
             "papers_reviewed_count": len(processed),
             "papers_failed_count": len(failed),
+            "study_type_counts": study_type_counts,
             "executive_summary": str(body.get("executive_summary") or "").strip(),
             "comparison_table": comparison_table,
             "sections": sections_dynamic,

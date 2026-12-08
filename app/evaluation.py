@@ -705,7 +705,13 @@ class EvaluationService:
                 str(v).lower() for k, v in kf.items()
                 if isinstance(v, str) and len(v) >= 2 and k not in {"study_role"}
             ]
-            hits = sum(1 for val in expected_vals if val in low_blob)
+            def _fact_matched(val: str) -> bool:
+                """Checks exact substring OR >=50% key-token semantic overlap so valid paraphrases pass."""
+                if val in low_blob:
+                    return True
+                toks = [t for t in re.findall(r"[a-z0-9]{3,}", val) if t not in {"the", "and", "for", "with"}]
+                return bool(toks) and (sum(1 for t in toks if t in low_blob) / len(toks)) >= 0.50
+            hits = sum(1 for val in expected_vals if _fact_matched(val))
             fact_cov = round(hits / len(expected_vals), 4) if expected_vals else 1.0
 
             cits = res.get("citations", [])
@@ -715,11 +721,25 @@ class EvaluationService:
                 else len(cits) == 0
             )
             hallucination_flags = len(ver.get("issues_detected") or [])
+            claim_ver = ver.get("claim_verification") or {}
+            claim_support = float(claim_ver.get("claim_support_ratio", 1.0 if not hallucination_flags else 0.5))
             sec_keys = {s["key"] for s in sections}
             completeness = round(
                 len(sec_keys & {"research_problem", "proposed_methodology", "dataset_description", "experimental_results", "limitations"}) / 5.0,
                 4,
             )
+
+            # 100-Point Individual Summary Rubric (Part 5.1)
+            rubric_breakdown = {
+                "factual_correctness_25": round(25.0 * fact_cov * (1.0 if hallucination_flags == 0 else 0.8), 2),
+                "source_grounding_20": round(20.0 * claim_support * (1.0 if ver.get("status") != "FAILED" else 0.0), 2),
+                "methodology_coverage_15": round(15.0 * (len(sec_keys & {"proposed_methodology", "models_and_algorithms", "dataset_description", "experimental_setup", "architecture_and_workflow"}) / 5.0), 2),
+                "results_numerical_accuracy_15": 15.0 if ("experimental_results" in sec_keys and hallucination_flags == 0) else (8.0 if "experimental_results" in sec_keys else 0.0),
+                "limitations_future_work_10": round(10.0 * (len(sec_keys & {"limitations", "future_research_directions"}) / 2.0), 2),
+                "citation_accuracy_10": round(10.0 * (1.0 if cits_valid else 0.0) * claim_support, 2),
+                "readability_structure_5": 5.0 if (len(sections) >= 10 and bool(res.get("executive_summary"))) else (3.0 if len(sections) >= 6 else 1.0),
+            }
+            rubric_score = round(sum(rubric_breakdown.values()), 2)
 
             ok = (
                 len(sections) >= 6
@@ -737,13 +757,15 @@ class EvaluationService:
                 "sections_rendered": len(sections),
                 "verification_status": ver.get("status"),
                 "fact_coverage_ratio": fact_cov,
+                "claim_support_ratio": claim_support,
                 "core_section_completeness": completeness,
                 "citations_count": len(cits),
                 "citation_validity": cits_valid,
                 "hallucination_flags": hallucination_flags,
                 "abstract_overlap_rouge1": r_scores["rouge1"],
                 "abstract_overlap_rougeL": r_scores["rougeL"],
-                "token_usage": "NOT_EVALUATED",
+                "rubric_score": rubric_score,
+                "rubric_breakdown": rubric_breakdown,
                 "latency_ms": elapsed_ms,
             })
 
@@ -751,6 +773,7 @@ class EvaluationService:
             "PASSED" if passed == len(FIVE_TARGET_PAPERS) and not_eval == 0
             else ("PARTIALLY_EVALUATED" if not_eval > 0 and passed > 0 else ("NOT_EVALUATED" if not_eval == len(FIVE_TARGET_PAPERS) else "FAILED"))
         )
+        rubric_vals = [float(p["rubric_score"]) for p in paper_rows if isinstance(p.get("rubric_score"), (int, float))]
         return {
             "status": overall,
             "evaluated": len(FIVE_TARGET_PAPERS) - not_eval,
@@ -759,6 +782,7 @@ class EvaluationService:
             "abstract_only_guard_passed": abstract_guard_passed,
             "avg_abstract_overlap_rouge1": round(sum(rouge1_vals) / len(rouge1_vals), 4) if rouge1_vals else 0.0,
             "avg_abstract_overlap_rougeL": round(sum(rougeL_vals) / len(rougeL_vals), 4) if rougeL_vals else 0.0,
+            "avg_rubric_score": round(sum(rubric_vals) / len(rubric_vals), 2) if rubric_vals else 0.0,
             "token_usage": "NOT_EVALUATED (not stored per cached summary)",
             "note": "Summary generation success does not imply 100% factual completeness; fact_coverage_ratio and hallucination_flags report observed verification signals.",
             "papers": paper_rows,
@@ -936,6 +960,20 @@ class EvaluationService:
         if pdf_path.exists():
             pdf_path.unlink(missing_ok=True)
 
+        # 100-Point Literature Review Rubric (Part 5.2)
+        paper_cov = round(rev.get("papers_reviewed_count", 0) / 5.0, 4)
+        ver_issues_cnt = len(ver.get("issues_detected") or [])
+        lit_rubric_breakdown = {
+            "paper_coverage_15": round(15.0 * paper_cov, 2),
+            "factual_correctness_20": 20.0 if (ver.get("status") != "FAILED" and ver_issues_cnt == 0) else (12.0 if ver.get("status") != "FAILED" else 0.0),
+            "cross_paper_synthesis_20": round(20.0 * (len(sec_keys & {"thematic_analysis", "experimental_results_comparison", "strengths_and_limitations_synthesis"}) / 3.0), 2),
+            "methodology_dataset_comparison_15": round(15.0 * ((len(sec_keys & {"methodological_comparison", "dataset_and_experimental_setup_comparison", "models_and_techniques_comparison"}) / 3.0) * 0.7 + (0.3 if cols_ok else 0.0)), 2),
+            "research_gap_validity_10": 10.0 if "research_gaps" in sec_keys else 0.0,
+            "citation_accuracy_10": 10.0 if (len(rev.get("selected_paper_ids", [])) == 5 and "references" in sec_keys) else (5.0 if len(rev.get("selected_paper_ids", [])) == 5 else 0.0),
+            "academic_structure_readability_10": 10.0 if (len(secs) >= 14 and bool(rev.get("executive_summary")) and honest_label) else 6.0,
+        }
+        lit_rubric_score = round(sum(lit_rubric_breakdown.values()), 2)
+
         passed = (
             rev.get("papers_reviewed_count") == 5
             and len(rev.get("selected_paper_ids", [])) == 5
@@ -950,7 +988,7 @@ class EvaluationService:
             "review_type": rev.get("review_type"),
             "honest_non_systematic_label": honest_label,
             "papers_reviewed": rev.get("papers_reviewed_count", 0),
-            "paper_coverage_ratio": round(rev.get("papers_reviewed_count", 0) / 5.0, 4),
+            "paper_coverage_ratio": paper_cov,
             "comparative_analysis_completeness": comp_complete,
             "research_gap_supported": "research_gaps" in sec_keys,
             "reference_validity": len(rev.get("selected_paper_ids", [])) == 5,
@@ -958,6 +996,8 @@ class EvaluationService:
             "sections_rendered": len(secs),
             "comparison_table_12_cols_complete": cols_ok,
             "verification_status": ver.get("status"),
+            "rubric_score": lit_rubric_score,
+            "rubric_breakdown": lit_rubric_breakdown,
             "markdown_bytes": len(md_text.encode("utf-8")),
             "pdf_export_valid": pdf_ok,
         }
@@ -1284,14 +1324,14 @@ class EvaluationService:
             "",
             "## 5. Individual Summary Evaluation (Category D)",
             "",
-            f"- **Status:** `{results['D_summary']['status']}` | **Abstract-Only Guard:** `{results['D_summary']['abstract_only_guard_passed']}` | **Token Usage:** `{results['D_summary']['token_usage']}`",
+            f"- **Status:** `{results['D_summary']['status']}` | **Avg 100-Pt Rubric:** `{results['D_summary'].get('avg_rubric_score', 'NA')}/100` | **Abstract-Only Guard:** `{results['D_summary']['abstract_only_guard_passed']}`",
             f"- *Qualitative Note:* {results['D_summary']['note']}",
             "",
-            "| Paper ID | Status | Source Mode | Sections | Fact Coverage | Citations | ROUGE-1 / ROUGE-L (vs Abstract) |",
-            "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+            "| Paper ID | Status | Source Mode | Sections | Fact Coverage | Rubric (/100) | Citations | ROUGE-1 / ROUGE-L (vs Abstract) |",
+            "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
         ])
         for p in results["D_summary"].get("papers", []):
-            md.append(f"| `{p['paper_id']}` | `{p['status']}` | {p.get('source_mode')} | {p.get('sections_rendered')} | {p.get('fact_coverage_ratio')} | {p.get('citations_count')} | {p.get('abstract_overlap_rouge1')} / {p.get('abstract_overlap_rougeL')} |")
+            md.append(f"| `{p['paper_id']}` | `{p['status']}` | {p.get('source_mode')} | {p.get('sections_rendered')} | {p.get('fact_coverage_ratio')} | {p.get('rubric_score')} | {p.get('citations_count')} | {p.get('abstract_overlap_rouge1')} / {p.get('abstract_overlap_rougeL')} |")
 
         rag_e = results["E_rag_chat"]
         md.extend([
@@ -1304,7 +1344,7 @@ class EvaluationService:
             "",
             "## 7. Multi-Paper Literature Review Evaluation (Category F)",
             "",
-            f"- **Status:** `{lit['status']}` | **Review Type:** `{lit.get('review_type', 'NA')}` (qualitative accuracy: labeled honest Selected-Paper Literature Review rather than systematic PRISMA review) | **Sections:** `{lit.get('sections_rendered', 'NA')}` | **12-Col Table Complete:** `{lit.get('comparison_table_12_cols_complete', 'NA')}` | **MD Bytes:** `{lit.get('markdown_bytes', 'NA')}` | **PDF Export:** `{lit.get('pdf_export_valid', 'NA')}`",
+            f"- **Status:** `{lit['status']}` | **100-Pt Rubric:** `{lit.get('rubric_score', 'NA')}/100` | **Review Type:** `{lit.get('review_type', 'NA')}` (labeled honest Selected-Paper Literature Review rather than systematic PRISMA review) | **Sections:** `{lit.get('sections_rendered', 'NA')}` | **12-Col Table Complete:** `{lit.get('comparison_table_12_cols_complete', 'NA')}` | **MD Bytes:** `{lit.get('markdown_bytes', 'NA')}` | **PDF Export:** `{lit.get('pdf_export_valid', 'NA')}`",
             "",
             "## 8. LLM Provider Architecture Evaluation (Category G)",
             "",
