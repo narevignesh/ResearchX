@@ -111,7 +111,24 @@ STOP_WORDS: Set[str] = {
     "them", "then", "there", "these", "they", "this", "those", "through", "to",
     "too", "under", "until", "up", "very", "was", "we", "were", "what", "when",
     "where", "which", "while", "who", "whom", "why", "will", "with", "would", "you",
-    "your",
+    "your", "about",
+}
+
+SCIENTIFIC_ACRONYMS: Dict[str, str] = {
+    "rag": "retrieval augmented generation",
+    "vit": "vision transformer",
+    "ppo": "proximal policy optimization",
+    "gat": "graph attention network",
+    "gcn": "graph convolutional network",
+    "ldm": "latent diffusion model",
+    "ddpm": "denoising diffusion probabilistic model",
+    "bert": "bidirectional encoder representations transformers",
+    "llm": "large language model",
+    "llms": "large language models",
+    "cnn": "convolutional neural network",
+    "rl": "reinforcement learning",
+    "nlp": "natural language processing",
+    "gan": "generative adversarial network",
 }
 
 DOMAIN_CONCEPTS: List[str] = [
@@ -230,23 +247,33 @@ class KeywordExtractor:
     @staticmethod
     def extract(query: str) -> Dict[str, Any]:
         """
-        Strips conversational prefixes and extracts domain concepts, clean keywords,
-        bigrams, domain expansions, and conflict terms for search and intent validation.
+        Strips conversational prefixes, expands common scientific acronyms, and extracts domain
+        concepts, clean keywords, bigrams, and conflict terms for search and intent validation.
         """
         q_lower = (query or "").lower().strip()
         q_clean = re.sub(
-            r"^(what\s+is|what\s+are|how\s+to|find\s+papers\s+on|papers\s+about|"
-            r"research\s+on|overview\s+of|survey\s+on|tell\s+me\s+about)\s+",
+            r"^(what\s+is|what\s+are|how\s+to|find\s+research\s+papers\s+(?:on|about)|"
+            r"find\s+papers\s+(?:on|about)|papers\s+(?:on|about)|research\s+(?:on|about)|"
+            r"overview\s+of|survey\s+(?:on|of)|tell\s+me\s+about)\s+",
             "",
             q_lower,
         ).strip()
+        # Normalize hyphenated compound terms into searchable subwords alongside raw words
+        q_norm = q_clean.replace("-", " ")
+
+        # Expand standalone scientific acronyms without discarding original tokens
+        raw_words = re.findall(r"\b[a-zA-Z0-9]{2,}\b", q_norm)
+        acronym_extras: List[str] = []
+        for w in raw_words:
+            if w in SCIENTIFIC_ACRONYMS:
+                acronym_extras.extend(SCIENTIFIC_ACRONYMS[w].split())
 
         extracted_concepts = [
             c for c in DOMAIN_CONCEPTS if re.search(r"\b" + re.escape(c) + r"\b", q_clean)
         ]
 
-        tokens = re.findall(r"\b[a-zA-Z0-9\-]{2,}\b", q_clean)
-        clean_tokens = [t for t in tokens if t not in STOP_WORDS]
+        tokens = re.findall(r"\b[a-zA-Z0-9]{2,}\b", q_norm)
+        clean_tokens = list(dict.fromkeys([t for t in tokens if t not in STOP_WORDS] + acronym_extras))
 
         bigrams = []
         for i in range(len(clean_tokens) - 1):
@@ -263,7 +290,7 @@ class KeywordExtractor:
             "cleaned_query": q_clean,
             "primary_topic": primary_topic,
             "extracted_concepts": extracted_concepts,
-            "keywords": keywords[:12],
+            "keywords": keywords[:14],
             "tokens": clean_tokens,
         }
 
@@ -352,7 +379,13 @@ class HybridRetrievalEngine:
             return []
 
     def bm25_search(self, query: str, top_k: int = 80, extra_terms: Optional[List[str]] = None) -> List[Dict[str, Any]]:
-        """Runs SQLite FTS5 Okapi BM25 retrieval across the complete 287,421-paper corpus."""
+        """
+        Runs tiered SQLite FTS5 Okapi BM25 retrieval across the 287,421-paper corpus.
+
+        Cascades from strict phrase/conjunction matching -> relaxed core token pairs ->
+        disjunctive weighted OR matching whenever earlier tiers return fewer than `top_k`
+        candidates, using strong title weighting (`12.0` title vs `1.0` abstract).
+        """
         q_info = self.extractor.extract(query)
         q_clean = q_info["cleaned_query"]
         tokens = q_info["tokens"]
@@ -363,28 +396,8 @@ class HybridRetrievalEngine:
         if extra_terms:
             expansions = list(dict.fromkeys(expansions + extra_terms))
 
-        # Tiered FTS5 query: exact phrase OR conjunction of clean tokens OR domain synonyms
-        clauses: List[str] = []
-        if q_clean:
-            safe_phrase = re.sub(r"[^a-zA-Z0-9\s\-]", " ", q_clean).strip()
-            if safe_phrase:
-                clauses.append(f'"{safe_phrase}"')
-        if len(tokens) >= 2:
-            and_terms = " AND ".join(f'"{t}"' for t in tokens[:6])
-            clauses.append(f"({and_terms})")
-        elif len(tokens) == 1:
-            clauses.append(f'"{tokens[0]}"')
-        for ex in expansions[:4]:
-            safe_ex = re.sub(r"[^a-zA-Z0-9\s\-]", " ", ex).strip()
-            if safe_ex:
-                clauses.append(f'"{safe_ex}"')
-
-        if not clauses:
-            return []
-
-        fts_query = " OR ".join(clauses)
         sql = """
-            SELECT p.*, bm25(papers_fts, 10.0, 3.0, 1.0) AS bm_score
+            SELECT p.*, bm25(papers_fts, 12.0, 3.0, 1.0) AS bm_score
             FROM papers_fts f
             JOIN papers p ON f.id = p.id
             WHERE papers_fts MATCH ?
@@ -392,27 +405,69 @@ class HybridRetrievalEngine:
             LIMIT ?
         """
 
-        rows = []
+        seen_ids: Set[str] = set()
+        merged_rows: List[Tuple[Any, float]] = []
+
+        def _run_fts(fts_expr: str, limit_n: int, boost: float = 0.0) -> None:
+            """Executes one FTS5 MATCH expression safely and merges unseen rows cleanly."""
+            if not fts_expr or len(merged_rows) >= top_k:
+                return
+            try:
+                cur_rows = cur.execute(sql, (fts_expr, limit_n)).fetchall()
+            except Exception:
+                return
+            for r in cur_rows:
+                pid = str(r["id"])
+                if pid not in seen_ids:
+                    seen_ids.add(pid)
+                    raw_bm = max(0.0, -float(r["bm_score"] or 0.0)) + boost
+                    merged_rows.append((r, raw_bm))
+                    if len(merged_rows) >= top_k:
+                        break
+
+        # Build selective, fast FTS5 query tiers prioritizing rare/distinctive tokens first:
+        generic_ml = {
+            "deep", "learning", "neural", "image", "images", "classification", "detection",
+            "large", "language", "training", "data", "representation", "representations", "high",
+        }
+        specific = [t for t in tokens if t not in generic_ml]
+        anchor_tokens = specific if specific else sorted(tokens, key=len, reverse=True)
+
+        # Tier 1: Exact phrase + conjunction of top tokens + domain expansions (highest precision)
+        tier1_clauses: List[str] = []
+        safe_phrase = re.sub(r"[^a-zA-Z0-9\s]", " ", q_clean).strip()
+        if safe_phrase and len(safe_phrase.split()) <= 5:
+            tier1_clauses.append(f'"{safe_phrase}"')
+        if len(tokens) >= 2:
+            tier1_clauses.append("(" + " AND ".join(f'"{t}"' for t in tokens[:5]) + ")")
+        elif len(tokens) == 1:
+            tier1_clauses.append(f'"{tokens[0]}"')
+        for ex in expansions[:4]:
+            safe_ex = re.sub(r"[^a-zA-Z0-9\s]", " ", ex).strip()
+            if safe_ex:
+                tier1_clauses.append(f'"{safe_ex}"')
+
+        # Tier 2: Single tight conjunction of top-2 distinctive tokens (fast recall backstop)
+        tier2_expr = f'("{anchor_tokens[0]}" AND "{anchor_tokens[1]}")' if len(anchor_tokens) >= 2 else ""
+
+        # Tier 3: Bounded fallback on rarest single token
+        rare_top1 = max(anchor_tokens, key=len) if anchor_tokens else ""
+
         with db_session() as conn:
             cur = conn.cursor()
-            try:
-                rows = cur.execute(sql, (fts_query, top_k)).fetchall()
-            except Exception:
-                # Safe OR fallback on clean alphanumeric tokens
-                fallback_fts = " OR ".join(f'"{t}"' for t in tokens[:5])
-                if fallback_fts:
-                    try:
-                        rows = cur.execute(sql, (fallback_fts, top_k)).fetchall()
-                    except Exception:
-                        rows = []
+            if tier1_clauses:
+                _run_fts(" OR ".join(tier1_clauses), top_k, boost=5.0)
+            if len(merged_rows) < min(top_k, 15) and tier2_expr:
+                _run_fts(tier2_expr, top_k, boost=1.0)
+            if len(merged_rows) < min(top_k, 6) and rare_top1:
+                _run_fts(f'"{rare_top1}"', top_k, boost=0.0)
 
         results: List[Dict[str, Any]] = []
-        for rank, row in enumerate(rows, 1):
+        for rank, (row, score_val) in enumerate(merged_rows, 1):
             paper = dataset_manager._row_to_dict(row)
-            raw_bm = float(row["bm_score"] or 0.0)
             results.append({
                 "rank": rank,
-                "bm25_raw": round(max(0.0, -raw_bm), 4),
+                "bm25_raw": round(score_val, 4),
                 "paper": paper,
             })
         return results
@@ -533,8 +588,8 @@ class HybridRetrievalEngine:
         if cache_read_eligible and cache_key in self._search_cache:
             return dict(self._search_cache[cache_key])
 
-        # Bounded candidate pool + single-batch encoding improves CPU latency without hurting top-K precision
-        pool_size = min(max(top_k * 2 + 8, 20), 42)
+        # Configurable bounded candidate pool improves recall while staying sub-second on CPU
+        pool_size = min(max(top_k * 3 + 12, 30), config.RETRIEVAL_POOL_SIZE)
         bm25_hits = self.bm25_search(query, top_k=pool_size)
         sem_hits = self.semantic_search(query, top_k=pool_size)
 
@@ -648,7 +703,7 @@ class HybridRetrievalEngine:
         if filtered_list:
             q_str = f"{q_clean} {' '.join(expansions[:3])}".strip()
             doc_texts = [
-                f"{d['paper']['title']}. {(d['paper'].get('abstract') or d.get('matched_passage') or '')[:220]}"
+                f"{d['paper']['title']}. {(d['paper'].get('abstract') or d.get('matched_passage') or '')[:170]}"
                 for d in filtered_list
             ]
             all_vecs = self.embedder.encode([q_str] + doc_texts, batch_size=64)
@@ -831,12 +886,12 @@ class HybridRetrievalEngine:
         Pure Sentence-Transformer semantic reranking over BM25 FTS5 candidates (without RRF).
         Explicitly operates over BM25 candidate pools rather than full-corpus FAISS vectors.
         """
-        pool_size = min(max(top_k * 2 + 8, 20), 42)
+        pool_size = min(max(top_k * 3 + 12, 30), config.RETRIEVAL_POOL_SIZE)
         bm25_hits = self.bm25_search(query, top_k=pool_size)
         if not bm25_hits:
             return []
         doc_texts = [
-            f"{h['paper']['title']}. {(h['paper'].get('abstract') or '')[:220]}"
+            f"{h['paper']['title']}. {(h['paper'].get('abstract') or '')[:170]}"
             for h in bm25_hits
         ]
         all_vecs = self.embedder.encode([query.strip()] + doc_texts, batch_size=64)

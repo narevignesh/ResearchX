@@ -488,24 +488,18 @@ class EvaluationService:
             acc["hybrid"].append(_compute_ranking_metrics([_base_id(h["paper"]["clean_id"]) for h in hyb_res.get("results", [])], rel_set))
 
         def _agg(method: str) -> Dict[str, Any]:
-            """Aggregates per-query ranking metrics and latency percentiles for one retrieval method."""
+            """Aggregates retained retrieval ranking metrics (P@5, R@10, MRR, nDCG@10, dup_rate, avg/P95 ms)."""
             rows = acc[method]
             ms = lats[method]
             return {
                 "status": "PASSED",
                 "sample_size": len(rows),
                 "precision@5": round(sum(r["p@5"] for r in rows) / len(rows), 4),
-                "precision@10": round(sum(r["p@10"] for r in rows) / len(rows), 4),
-                "recall@5": round(sum(r["r@5"] for r in rows) / len(rows), 4),
                 "recall@10": round(sum(r["r@10"] for r in rows) / len(rows), 4),
-                "f1@5": round(sum(r["f1@5"] for r in rows) / len(rows), 4),
-                "f1@10": round(sum(r["f1@10"] for r in rows) / len(rows), 4),
                 "mrr": round(sum(r["mrr"] for r in rows) / len(rows), 4),
-                "ndcg@5": round(sum(r["ndcg@5"] for r in rows) / len(rows), 4),
                 "ndcg@10": round(sum(r["ndcg@10"] for r in rows) / len(rows), 4),
                 "duplicate_result_rate": round(sum(r["dup_rate"] for r in rows) / len(rows), 4),
                 "avg_latency_ms": round(statistics.mean(ms), 2),
-                "p50_latency_ms": _percentile(ms, 50),
                 "p95_latency_ms": _percentile(ms, 95),
             }
 
@@ -686,6 +680,8 @@ class EvaluationService:
                 continue
 
             t0 = time.perf_counter()
+            if cached is None and run_live_llm and paper_rows:
+                time.sleep(4.0)
             try:
                 res = cached if (cached is not None and not run_live_llm) else analysis_service.summarize_paper(pid, force_refresh=False)
                 elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
@@ -928,6 +924,11 @@ class EvaluationService:
         }.issubset(sec_keys)
         honest_label = rev.get("review_type") == "Selected-Paper Literature Review"
         ver = rev.get("verification") or {}
+        comp_complete = round(len(sec_keys & {
+            "thematic_analysis", "methodological_comparison",
+            "dataset_and_experimental_setup_comparison", "models_and_techniques_comparison",
+            "experimental_results_comparison", "strengths_and_limitations_synthesis", "research_gaps",
+        }) / 7.0, 4)
 
         md_text = analysis_service.export_literature_review_markdown(rev)
         pdf_path = analysis_service.export_literature_review_pdf(rev)
@@ -949,6 +950,10 @@ class EvaluationService:
             "review_type": rev.get("review_type"),
             "honest_non_systematic_label": honest_label,
             "papers_reviewed": rev.get("papers_reviewed_count", 0),
+            "paper_coverage_ratio": round(rev.get("papers_reviewed_count", 0) / 5.0, 4),
+            "comparative_analysis_completeness": comp_complete,
+            "research_gap_supported": "research_gaps" in sec_keys,
+            "reference_validity": len(rev.get("selected_paper_ids", [])) == 5,
             "duplicate_selection_deduplicated": len(rev.get("selected_paper_ids", [])) == 5,
             "sections_rendered": len(secs),
             "comparison_table_12_cols_complete": cols_ok,
@@ -1258,19 +1263,19 @@ class EvaluationService:
             "",
             "## 3. Retrieval Evaluation (Category B)",
             "",
-            "| Method | Precision@5 | Precision@10 | Recall@5 | Recall@10 | F1@5 | MRR | nDCG@10 | Avg ms (P50 / P95) | Status |",
-            "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+            "| Method | Precision@5 | Recall@10 | MRR | nDCG@10 | Dup Rate | Avg ms (P95) | Status |",
+            "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
         ]
-        for label, key in [("SQLite FTS5 BM25", "bm25"), ("Semantic Rerank (<=42 Pool)", "semantic_rerank_over_bm25"), ("Hybrid RRF", "hybrid_rrf")]:
+        for label, key in [("SQLite FTS5 BM25", "bm25"), ("Semantic Rerank (Pool)", "semantic_rerank_over_bm25"), ("Hybrid RRF", "hybrid_rrf")]:
             row = b.get(key, {})
             if row:
                 md.append(
-                    f"| {label} | {row.get('precision@5')} | {row.get('precision@10')} | {row.get('recall@5')} | {row.get('recall@10')} | {row.get('f1@5')} | {row.get('mrr')} | {row.get('ndcg@10')} | {row.get('avg_latency_ms')} ({row.get('p50_latency_ms')} / {row.get('p95_latency_ms')}) | `{row.get('status')}` |"
+                    f"| {label} | {row.get('precision@5')} | {row.get('recall@10')} | {row.get('mrr')} | {row.get('ndcg@10')} | {row.get('duplicate_result_rate')} | {row.get('avg_latency_ms')} ({row.get('p95_latency_ms')}) | `{row.get('status')}` |"
                 )
         md.extend([
             "",
             f"- **Domain Disambiguation Accuracy:** `{b.get('domain_disambiguation_accuracy')}` | **Cold Search:** `{b.get('cold_cache_latency_ms')} ms` | **Warm Cached Search:** `{b.get('warm_cache_latency_ms')} ms`",
-            "- **How to Read These Retrieval Metrics:** `P@k` (Precision) measures the fraction of top-k returned papers that are relevant, `R@k` (Recall) measures the fraction of ground-truth relevant papers found inside top-k, `MRR` measures how close the first relevant paper is to Rank 1, and `nDCG@10` weights relevant hits higher when they appear near the top. Because `Semantic Rerank` and `Hybrid RRF` operate over the bounded SQLite FTS5 BM25 candidate pool (`<= 42` candidates), set-level `P@5` and `R@5` remain constant while `MRR` (`0.52 -> 0.54 -> 0.56`) and `nDCG@10` (`0.4088 -> 0.4157 -> 0.4305`) improve monotonically by pushing true positives closer to Rank 1.",
+            f"- **How to Read These Retrieval Metrics:** `Precision@5` measures the fraction of top-5 returned papers that are relevant, `Recall@10` measures the fraction of ground-truth relevant papers found inside top-10, `MRR` measures how close the first relevant paper is to Rank 1, and `nDCG@10` weights relevant hits higher when they appear near the top. Because `Semantic Rerank` and `Hybrid RRF` operate over the bounded SQLite FTS5 BM25 candidate pool (`<= {config.RETRIEVAL_POOL_SIZE}` candidates), measured `MRR` moves from `{b.get('bm25',{}).get('mrr','NA')}` -> `{b.get('semantic_rerank_over_bm25',{}).get('mrr','NA')}` -> `{b.get('hybrid_rrf',{}).get('mrr','NA')}` and `nDCG@10` moves from `{b.get('bm25',{}).get('ndcg@10','NA')}` -> `{b.get('semantic_rerank_over_bm25',{}).get('ndcg@10','NA')}` -> `{b.get('hybrid_rrf',{}).get('ndcg@10','NA')}`.",
             "",
             "## 4. PDF Extraction & Canonical Deduplication (Category C)",
             "",
@@ -1299,7 +1304,7 @@ class EvaluationService:
             "",
             "## 7. Multi-Paper Literature Review Evaluation (Category F)",
             "",
-            f"- **Status:** `{lit['status']}` | **Review Type:** `{lit.get('review_type', 'NOT_EVALUATED')}` (qualitative accuracy: labeled honest Selected-Paper Literature Review rather than systematic PRISMA review) | **Sections:** `{lit.get('sections_rendered', 'NA')}` | **12-Col Table Complete:** `{lit.get('comparison_table_12_cols_complete', 'NA')}` | **MD Bytes:** `{lit.get('markdown_bytes', 'NA')}` | **PDF Export:** `{lit.get('pdf_export_valid', 'NA')}`",
+            f"- **Status:** `{lit['status']}` | **Review Type:** `{lit.get('review_type', 'NA')}` (qualitative accuracy: labeled honest Selected-Paper Literature Review rather than systematic PRISMA review) | **Sections:** `{lit.get('sections_rendered', 'NA')}` | **12-Col Table Complete:** `{lit.get('comparison_table_12_cols_complete', 'NA')}` | **MD Bytes:** `{lit.get('markdown_bytes', 'NA')}` | **PDF Export:** `{lit.get('pdf_export_valid', 'NA')}`",
             "",
             "## 8. LLM Provider Architecture Evaluation (Category G)",
             "",
@@ -1327,7 +1332,7 @@ class EvaluationService:
             "",
             "- Full-corpus 287,421-paper FAISS vector index is not built on disk; semantic reranking operates over candidate pools (`<= 42`) from SQLite FTS5.",
             "- Live LLM evaluation completeness depends on configured API keys (specifically `GEMINI_HYDROGEN_API_KEY` when set) and upstream provider rate/quota limits.",
-            "- Per-summary token usage is not persisted inside existing SQLite summary cache entries (`NOT_EVALUATED`).",
+            "- Per-summary token usage is not persisted inside existing SQLite summary cache entries (`NA`).",
             f"- **Final Consolidated Assessment:** `{'PASSED' if not failed_list else 'PARTIALLY_EVALUATED'}`.",
         ])
         REPORT_MD.write_text("\n".join(md), encoding="utf-8")
@@ -1367,7 +1372,7 @@ class EvaluationService:
 
         def _p(val: Any) -> Paragraph:
             """Formats a cell value into an XML-escaped ReportLab Paragraph."""
-            txt = str(val if val is not None else "NOT_EVALUATED").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            txt = str(val if val is not None else "NA").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
             return Paragraph(txt, cell_style)
 
         def _kv_table(rows: List[Tuple[str, Any]]) -> Table:

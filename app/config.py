@@ -72,6 +72,7 @@ EMBEDDING_DIM = 384
 CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "800"))
 CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "150"))
 RRF_K = int(os.getenv("RRF_K", "60"))
+RETRIEVAL_POOL_SIZE = int(os.getenv("RETRIEVAL_POOL_SIZE", "42"))
 
 # ---------------------------------------------------------------------------
 # Server Binding Settings

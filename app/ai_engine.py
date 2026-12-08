@@ -992,7 +992,7 @@ class LLMProviderManager:
                         f"Parse error: {parse_err}\n\n"
                         "Return ONLY a single valid JSON object matching the exact schema requested. "
                         "Do not include markdown code fences or explanatory prose.\n\n"
-                        f"Malformed output to fix:\n{raw[:3500]}"
+                        f"Malformed output to fix:\n{raw[:16000]}"
                     )
                     repaired, r_cnt2, _, _ = self._invoke_provider_with_retries(
                         provider=provider,

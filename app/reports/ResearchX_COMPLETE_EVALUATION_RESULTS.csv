@@ -1,16 +1,16 @@
 category,metric_or_method,scope_sample,status,value
 A_dataset,unique_papers,Read-only SQLite full corpus,PASSED,287421
-B_retrieval,bm25,n=25 queries,PASSED,MRR=0.52; nDCG@10=0.4088; Avg_ms=250.36
-B_retrieval,semantic_rerank_over_bm25,n=25 queries,PASSED,MRR=0.54; nDCG@10=0.4157; Avg_ms=359.01
-B_retrieval,hybrid_rrf,n=25 queries,PASSED,MRR=0.56; nDCG@10=0.4305; Avg_ms=652.88
-B_retrieval,cache_latency,cold vs warm,PASSED,cold=1140.38ms; warm=0.47ms
+B_retrieval,bm25,n=25 queries,PASSED,MRR=0.5033; nDCG@10=0.4117; Avg_ms=121.41
+B_retrieval,semantic_rerank_over_bm25,n=25 queries,PASSED,MRR=0.5133; nDCG@10=0.4233; Avg_ms=726.25
+B_retrieval,hybrid_rrf,n=25 queries,PASSED,MRR=0.6; nDCG@10=0.4705; Avg_ms=1542.7
+B_retrieval,cache_latency,cold vs warm,PASSED,cold=1385.32ms; warm=0.34ms
 C_pdf_dedup,extraction_and_canonical,1 synthetic 2-page PDF + canonical catalog 1604.03169v2,PASSED,"{'pdf_extraction_success': True, 'page_count_extracted': True, 'author_affiliation_separated': True, 'doi_detected': True, 'arxiv_id_detected': True, 'sha256_hash_valid': True, 'chunk_provenance_valid': True, 'canonical_exclusion_prevents_dup_in_search': True}"
-D_summary,1604.03169v2,5 target studies,PASSED,sec=17; fact=1.0; r1=0.2166
-D_summary,2508.10817v1,5 target studies,PASSED,sec=17; fact=1.0; r1=0.1281
-D_summary,2508.08317v1,5 target studies,PASSED,sec=17; fact=1.0; r1=0.1819
-D_summary,2601.17290v1,5 target studies,PASSED,sec=17; fact=0.8; r1=0.2548
-D_summary,2509.12274v1,5 target studies,PASSED,sec=7; fact=0.75; r1=0.2
+D_summary,1604.03169v2,5 target studies,PASSED,sec=15; fact=1.0; r1=0.3381
+D_summary,2508.10817v1,5 target studies,NOT_EVALUATED,sec=None; fact=None; r1=None
+D_summary,2508.08317v1,5 target studies,FAILED,sec=15; fact=0.0; r1=0.2945
+D_summary,2601.17290v1,5 target studies,FAILED,sec=15; fact=0.4; r1=0.3061
+D_summary,2509.12274v1,5 target studies,PASSED,sec=14; fact=0.75; r1=0.2889
 E_rag_chat,offline_grounding,n=7,PASSED,7/7
 E_rag_chat,live_rag_qa,n=7,PASSED,7/7
-F_literature_review,5_paper_review_and_exports,n=5,PASSED,sec=18; md=35011B; pdf=True
+F_literature_review,5_paper_review_and_exports,n=5,PASSED,sec=16; md=29706B; pdf=True
 G_providers,offline_fault_matrix,n=12,PASSED,12/12

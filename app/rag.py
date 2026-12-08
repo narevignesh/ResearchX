@@ -605,9 +605,9 @@ class RAGEngine:
             f"Document ID: {cid}\n\n"
             f"=== VERIFIED EVIDENCE EXCERPTS ===\n{evidence_text}\n\n"
             f"User Question: {question}\n\n"
-            "Answer strictly using ONLY the VERIFIED EVIDENCE EXCERPTS above. Return valid JSON:\n"
+            "Answer thoroughly and directly using ONLY the VERIFIED EVIDENCE EXCERPTS above. Explain the reasoning, preserve exact technical details and metrics, unpack difficult concepts in simple language, include supported examples, identify any uncertainty or gap, and explicitly state when requested information is absent. Return valid JSON:\n"
             "{\n"
-            '  "answer": "Direct answer grounded strictly in the excerpts. If absent, explicitly state that the selected paper does not provide that information.",\n'
+            '  "answer": "Direct, well-explained answer grounded strictly in the excerpts. If absent, explicitly state that the selected paper does not provide that information.",\n'
             '  "key_points": ["Key grounded point 1", "Key grounded point 2"],\n'
             '  "evidence": [\n'
             '    {"quote": "Short factual excerpt or paraphrase from the chunks", "page_number": 1, "section_name": "Section"}\n'

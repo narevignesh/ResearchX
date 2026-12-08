@@ -63,26 +63,23 @@ PLACEHOLDER_STRINGS = {
     "not available", "not provided", "unknown", "-",
 }
 
-# Candidate body sections following Paper Information & Executive Summary (20 total items)
+# Candidate body sections covering all 15 structured academic summary areas
 INDIVIDUAL_SECTION_DEFS: List[Tuple[str, str, str]] = [
-    ("abstract_explanation", "Abstract Explanation", "prose"),
-    ("research_background", "Research Background", "prose_or_list"),
+    ("abstract_explanation", "Paper Overview", "prose"),
     ("research_problem", "Research Problem", "list"),
     ("research_objectives", "Research Objectives", "list"),
-    ("research_questions", "Research Questions", "list"),
     ("proposed_methodology", "Proposed Methodology", "ordered_list"),
-    ("architecture_and_workflow", "System Architecture / Workflow", "prose_or_list"),
-    ("models_and_algorithms", "Models and Algorithms", "models_table"),
-    ("dataset_description", "Dataset Description", "list"),
-    ("experimental_setup", "Experimental Setup", "list"),
-    ("evaluation_metrics", "Evaluation Metrics", "list"),
+    ("models_and_algorithms", "Tools and Technologies", "models_table"),
+    ("dataset_description", "Dataset", "list"),
+    ("architecture_and_workflow", "Implementation Workflow", "prose_or_list"),
     ("experimental_results", "Experimental Results", "list"),
-    ("result_interpretation", "Result Interpretation", "prose_or_list"),
-    ("key_contributions", "Key Contributions", "list"),
-    ("strengths", "Strengths of the Approach", "list"),
+    ("strengths", "Advantages", "list"),
     ("limitations", "Limitations", "limitations"),
-    ("future_research_directions", "Future Research Directions", "list"),
-    ("overall_conclusion", "Overall Conclusion", "prose"),
+    ("key_contributions", "Research Contributions", "list"),
+    ("future_research_directions", "Future Scope", "list"),
+    ("overall_conclusion", "Conclusion", "prose"),
+    ("key_takeaways", "Key Takeaways", "list"),
+    ("technical_terms", "Important Technical Terms", "list"),
 ]
 
 # Restricted subset permitted when ONLY abstract metadata is available
@@ -95,6 +92,8 @@ ABSTRACT_ONLY_ALLOWED_KEYS = {
     "experimental_results",
     "key_contributions",
     "overall_conclusion",
+    "key_takeaways",
+    "technical_terms",
 }
 
 
@@ -318,19 +317,79 @@ def _select_representative_chunks(chunks: List[Dict[str, Any]], max_chars: int =
     return [chunks[i] for i in chosen_idx]
 
 
+def _build_hierarchical_context(
+    all_chunks: List[Dict[str, Any]],
+    selected_chunks: List[Dict[str, Any]],
+    title: str,
+    max_total_chars: int = 34000,
+) -> str:
+    """
+    Constructs evidence text for summarization. For very long papers whose full chunk corpus
+    exceeds single-window capacity (`len(all_chunks) > 28` and raw chars > 1.5x budget),
+    compresses unvisited middle/late sections into provenance-preserving section notes
+    via the LLM so tables, hyperparameters, and conclusions are never silently dropped.
+    """
+    direct_block = "\n\n".join(
+        (
+            f"[Page {ch['page_number']} | Section: {ch['section_name']}]\n{ch['text']}"
+            if ch.get("page_number") is not None
+            else f"[{ch['section_name']}]\n{ch['text']}"
+        )
+        for ch in selected_chunks
+    )
+    total_raw_chars = sum(len(ch.get("text", "")) for ch in all_chunks)
+    if len(all_chunks) <= 28 or total_raw_chars <= int(max_total_chars * 1.5):
+        return direct_block
+
+    selected_ids = {ch.get("chunk_id") for ch in selected_chunks}
+    unselected = [ch for ch in all_chunks if ch.get("chunk_id") not in selected_ids]
+    if not unselected or not ai_engine.is_configured():
+        return direct_block
+
+    band_size = max(1, len(unselected) // 2)
+    band_notes: List[str] = []
+    for band_idx in range(0, len(unselected), band_size):
+        band = unselected[band_idx : band_idx + band_size][:10]
+        band_txt = "\n".join(
+            f"[Page {c.get('page_number')} | {c.get('section_name')}] {c.get('text', '')}"
+            for c in band
+        )[:9000]
+        try:
+            note_obj = ai_engine.generate_json(
+                prompt=(
+                    f"Paper: {title}\nExtract concise factual bullet notes (preserving exact dataset sizes, "
+                    "models, hyperparameters, metric percentages, limitations, and [Page X] tags) from these excerpts:\n\n"
+                    f"{band_txt}\n\n"
+                    'Return JSON: {"notes": ["[Page X] exact factual note"]}'
+                ),
+                system_instruction="You extract exact scientific facts without inventing numbers or citations.",
+                temperature=0.05,
+                max_output_tokens=700,
+            )
+            notes = _clean_list(note_obj.get("notes"))
+            if notes:
+                band_notes.extend(notes[:8])
+        except Exception:
+            break
+
+    if not band_notes:
+        return direct_block
+    return direct_block + "\n\n=== ADDITIONAL HIERARCHICAL SECTION NOTES ===\n" + "\n".join(band_notes)
+
+
 class AnalysisService:
     """Coordinates source-aware individual summaries, verification, caching, and literature reviews."""
 
     @staticmethod
     def _summary_cache_key(paper_id: str, doc_hash: str, source_mode: str = "pdf_fulltext") -> str:
         """Computes a versioned SHA-256 summary cache key bound to paper ID, hash, source mode, and model."""
-        raw = f"{paper_id}|{doc_hash}|{source_mode}|{config.GEMINI_MODEL}|v7"
+        raw = f"{paper_id}|{doc_hash}|{source_mode}|{config.GEMINI_MODEL}|v14"
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
     @staticmethod
     def _lit_cache_key(topic: str, paper_ids: List[str], review_type: str) -> str:
         """Computes a versioned SHA-256 cache key for a topic over an ordered list of paper IDs."""
-        raw = f"{topic.strip().lower()}|{review_type}|{','.join(sorted(paper_ids))}|{config.GEMINI_MODEL}|v7"
+        raw = f"{topic.strip().lower()}|{review_type}|{','.join(sorted(paper_ids))}|{config.GEMINI_MODEL}|v8"
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
     def get_suggested_questions(
@@ -457,7 +516,8 @@ class AnalysisService:
                         f"=== VERIFIED SOURCE TEXT ===\n{evidence_block[:16000]}\n\n"
                         f"=== GENERATED DRAFT SUMMARY ===\n{json.dumps(draft, ensure_ascii=False)[:8500]}\n\n"
                         "Verify model names, datasets, sample sizes, evaluation metrics, numeric results, "
-                        "publication dates, and author vs. cited-work attribution strictly against VERIFIED SOURCE TEXT.\n"
+                        "and author vs. cited-work attribution strictly against VERIFIED SOURCE TEXT.\n"
+                        "- Note: Catalog metadata dates (e.g. arXiv posting date) are valid metadata and should NOT be flagged as unsupported.\n"
                         "- If a survey cites another work's accuracy, it must NOT be attributed as this paper's own experiment.\n"
                         "- If source_mode == 'abstract_only', flag any inferred methodology, experimental setup, or limitations not explicitly in the abstract.\n"
                         'Return JSON: {"verified": true/false, "unsupported_claims": ["claim if unsupported"], '
@@ -493,14 +553,21 @@ class AnalysisService:
                     ),
                     system_instruction="You are ResearchX, correcting an academic paper summary while preserving all verified schema fields.",
                     temperature=0.05,
-                    max_output_tokens=2800 if ai_engine.is_groq_configured() else 4096,
+                    max_output_tokens=4096,
                 )
-                has_valid_body = isinstance(regen, dict) and _is_meaningful(regen.get("executive_summary")) and any(
-                    _is_meaningful(regen.get(k)) for k, _, _ in INDIVIDUAL_SECTION_DEFS
-                )
+                draft_sec_count = sum(1 for k, _, _ in INDIVIDUAL_SECTION_DEFS if _is_meaningful(draft_clean.get(k)))
+                regen_sec_count = sum(1 for k, _, _ in INDIVIDUAL_SECTION_DEFS if _is_meaningful(regen.get(k))) if isinstance(regen, dict) else 0
+                has_valid_body = isinstance(regen, dict) and _is_meaningful(regen.get("executive_summary")) and regen_sec_count > 0
                 if has_valid_body:
-                    re_issues, re_cits, re_cit_ok = _audit_local(regen)
-                    final_raw = dict(regen)
+                    if regen_sec_count >= draft_sec_count or regen_sec_count >= 8:
+                        merged = dict(regen)
+                    else:
+                        merged = dict(draft_clean)
+                        for k, v in regen.items():
+                            if _is_meaningful(v):
+                                merged[k] = v
+                    re_issues, re_cits, re_cit_ok = _audit_local(merged)
+                    final_raw = merged
                     clean_cits = re_cits
                     cit_ok = re_cit_ok
                     ver_issues = re_issues
@@ -625,15 +692,13 @@ class AnalysisService:
                         return cached
 
         all_chunks = RAGEngine.validate_chunks_belong_to_selection(all_chunks, [cid])
-        chunk_budget = 15000 if ai_engine.is_groq_configured() else 34000
+        chunk_budget = 11000 if ai_engine.is_groq_configured() else 26000
         selected_chunks = _select_representative_chunks(all_chunks, max_chars=chunk_budget)
-        evidence_block = "\n\n".join(
-            (
-                f"[Page {ch['page_number']} | Section: {ch['section_name']}]\n{ch['text']}"
-                if ch.get("page_number") is not None
-                else f"[{ch['section_name']}]\n{ch['text']}"
-            )
-            for ch in selected_chunks
+        evidence_block = _build_hierarchical_context(
+            all_chunks=all_chunks,
+            selected_chunks=selected_chunks,
+            title=meta["title"],
+            max_total_chars=chunk_budget,
         )
 
         is_uploaded = bool(meta.get("is_uploaded") or cid.startswith("upload_"))
@@ -709,50 +774,47 @@ Source Type: {"Original Uploaded PDF" if is_uploaded else "Full PDF Extracted"}
 === VERIFIED PDF EXCERPTS (INCLUDING LATE TABLES, CONFUSION MATRICES & CONCLUSIONS) ===
 {evidence_block}
 
-Return ONLY a valid JSON object matching this exact schema (use null or [] for ANY section lacking support in the excerpts — NEVER invent content or repeat identical text across sections):
+Return ONLY a valid JSON object matching this exact schema. Populate `executive_summary` and ALL 15 top-level sections (`abstract_explanation` through `technical_terms`), plus `citations` and `study_profile`, using concrete evidence from the excerpts. Keep the ENTIRE JSON compact (under 6,000 characters: max 2-3 crisp bullets of <=25 words per list section, 2-3 sentences per prose section, max 3 citations) so all 15 sections fit cleanly without truncation. Only use `null` or `[]` if a section has zero support in the excerpts:
 {{
-  "study_profile": {{
-    "study_type": "{'Survey / Literature Review' if is_detected_survey else 'Experimental Study | Survey / Literature Review | System Development & Experimental Study'}",
-    "authors_verified": "Exact author names/order as printed on Page 1",
-    "publication_dates": "Distinguish original conference/journal publication & year (if printed on Page 1/footnotes) vs. arXiv date ({arxiv_date})",
-    "research_task": "Exact prediction or classification task",
-    "dataset_name": "Exact dataset name(s) and source(s) used by THIS paper (for Surveys, state 'Literature Survey across cited external studies')",
-    "dataset_size": "Verified image/sample counts with split/survival context if reported (e.g. initial vs survived cuttings, total images) (or null)",
-    "classes": "Number and names/types of classes if reported (or null)",
-    "models_evaluated": ["Models ACTUALLY trained/evaluated in THIS paper's own experiments (do NOT mix in architectures only mentioned in Related Work paragraphs); for Surveys, summarize major surveyed model families"],
-    "experimental_setup": "Train/val/test splits, epochs, image size, parameter counts, inference latency/hardware, or system setup explicitly reported (or null)",
-    "metrics": "Exact reported metrics (Accuracy, F1, Precision, Recall, Trainable Params, Latency ms, etc.)",
-    "main_results_with_context": "Report exact numbers WITH context across ALL pages/tables. CRITICAL CHECKS: (1) If Abstract number differs from a Results Table (e.g., Abstract 99.53% vs Table 7 99.48%) OR training/validation differs from test confusion matrix (e.g., 92%/0.9294 training vs 86.34%/78.44% test) OR controlled benchmark differs from online/field images (e.g., 99.35% vs 31.40%), report BOTH numbers and explain WHY! (2) Include parameter counts and latency (ms) if in tables. (3) For Surveys, explicitly label all cited accuracies as secondary-source results from cited papers.",
-    "discrepancies_or_notes": "Explicitly state any Abstract-vs-Table numeric differences, training/validation-vs-test gaps, controlled-vs-external-online gaps, or conference-vs-arXiv date differences found in the text (or null if none)",
-    "limitations": "Source-supported limitations explicitly stated or observable in setup"
-  }},
-  "executive_summary": "Coherent 120-190 word high-level narrative covering the core research goal, study type (experimental vs survey), primary datasets/models, key quantitative outcomes with context (controlled vs external / abstract vs table), and main conclusion.",
-  "abstract_explanation": "Distinct plain-language breakdown unpacking why the domain challenge matters and explaining key technical concepts/terms clearly WITHOUT repeating Executive Summary wording.",
-  "research_background": "Detailed domain context and prior literature discussed by the authors (or null if absent).",
+  "executive_summary": "Coherent 120-180 word high-level narrative covering the core research goal, study type (experimental vs survey), primary datasets/models, key quantitative outcomes with context (controlled vs external / abstract vs table), and main conclusion.",
+  "abstract_explanation": "Plain-language overview unpacking why the domain challenge matters and explaining the paper's core approach WITHOUT repeating Executive Summary wording.",
   "research_problem": ["Specific technical or domain gap addressed by this work [Page X, Section Y]"],
   "research_objectives": ["Specific research objective stated in the paper"],
-  "research_questions": ["Explicit research question or hypothesis posed (or [] if not posed)"],
   "proposed_methodology": ["Detailed numbered workflow step explaining WHY each step is used and how data flows"],
-  "architecture_and_workflow": "Detailed explanation of architecture/hardware/software components and integration workflow (or null if absent).",
   "models_and_algorithms": [
-    {{"name": "Exact model/architecture name", "purpose": "What it does", "why_used": "Why evaluated or architectural role"}}
+    {{"name": "Exact model/architecture/tool name", "purpose": "What it does", "why_used": "Why evaluated or architectural role"}}
   ],
-  "dataset_description": ["Exact dataset names, sample/image counts, crop/class counts, and controlled vs field acquisition conditions (or [] if survey without own dataset)"],
-  "experimental_setup": ["Splits, preprocessing, epochs, optimizer, hardware (e.g. GPU/MPS/Colab), or experimental design explicitly reported (or [] if survey)"],
-  "evaluation_metrics": ["Exact evaluation metrics used in the paper (or [] if absent)"],
-  "experimental_results": ["ALL key quantitative outcomes from text & tables with exact numbers, experimental condition/split context, and [Page X, Section/Table] citations. Distinguish primary author results from cited literature results in surveys!"],
-  "result_interpretation": "Analytical interpretation of why models performed as observed, including domain-shift drops, class similarity errors, and latency/parameter trade-offs (or null if absent).",
-  "key_contributions": ["Concrete scientific/engineering contributions claimed by the authors"],
-  "strengths": ["Evidence-backed strengths of the study design"],
+  "dataset_description": ["Exact dataset names, sample/image counts, class counts, and acquisition conditions (or [] if survey without own dataset)"],
+  "architecture_and_workflow": "Detailed explanation of system architecture, implementation workflow, splits, hyperparameters, and hardware/software setup.",
+  "experimental_results": ["ALL key quantitative outcomes from text & tables with exact numbers, split/condition context, and [Page X, Section/Table] citations. Distinguish primary results from cited literature results in surveys!"],
+  "strengths": ["Evidence-backed advantages and strengths of the study design"],
   "limitations": {{
     "author_reported": ["Limitations explicitly acknowledged by the authors (or [] if none stated)"],
     "evidence_supported": ["Scope or evaluation limitation directly observable from dataset/setup, clearly labeled as Interpretation (or [] if insufficient evidence)"]
   }},
-  "future_research_directions": ["Future directions proposed in the paper (or [] if absent)"],
-  "overall_conclusion": "Concise concluding synthesis summarizing verified takeaways (or null if absent).",
+  "key_contributions": ["Concrete scientific/engineering contributions claimed by the authors"],
+  "future_research_directions": ["Author-stated future scope and directions"],
+  "overall_conclusion": "Complete and clear concluding synthesis summarizing verified takeaways.",
+  "key_takeaways": ["Most important concrete takeaways from this study"],
+  "technical_terms": ["Term: plain-English explanation of technical concepts used in the paper"],
   "citations": [
     {{"claim": "Specific verified factual claim", "page_number": 1, "section_name": "Section or Table/Figure", "excerpt": "Short supporting phrase"}}
-  ]
+  ],
+  "study_profile": {{
+    "study_type": "{'Survey / Literature Review' if is_detected_survey else 'Experimental Study | Survey / Literature Review | System Development & Experimental Study'}",
+    "authors_verified": "Exact author names/order as printed on Page 1",
+    "publication_dates": "Conference/journal publication & year vs. arXiv date ({arxiv_date})",
+    "research_task": "Exact prediction or classification task",
+    "dataset_name": "Exact dataset name(s) used by THIS paper",
+    "dataset_size": "Verified image/sample counts if reported (or null)",
+    "classes": "Number and names/types of classes if reported (or null)",
+    "models_evaluated": ["Models ACTUALLY trained/evaluated in THIS paper's own experiments"],
+    "experimental_setup": "Train/val/test splits, epochs, image size, parameter counts, or hardware (or null)",
+    "metrics": "Exact reported metrics",
+    "main_results_with_context": "Exact numbers WITH context across ALL pages/tables (report any Abstract-vs-Table or train-vs-test differences)",
+    "discrepancies_or_notes": "Any Abstract-vs-Table or controlled-vs-online gaps found in text (or null if none)",
+    "limitations": "Source-supported limitations explicitly stated or observable in setup"
+  }}
 }}"""
 
         draft = ai_engine.generate_json(
@@ -772,33 +834,31 @@ Return ONLY a valid JSON object matching this exact schema (use null or [] for A
             source_mode=source_mode,
         )
 
-        # Deterministic hydration ONLY when full-PDF model returned study_profile without repeating top-level keys
+        # Deterministic per-section hydration when full-PDF model returned study_profile fields without populating top-level keys
         if not is_abstract_only and isinstance(verified_raw.get("study_profile"), dict):
             sp = verified_raw["study_profile"]
-            if not any(_is_meaningful(verified_raw.get(k)) for k, _, _ in INDIVIDUAL_SECTION_DEFS):
-                if _is_meaningful(sp.get("research_task")):
-                    verified_raw["research_problem"] = str(sp["research_task"]).strip()
+            if not _is_meaningful(verified_raw.get("research_problem")) and _is_meaningful(sp.get("research_task")):
+                verified_raw["research_problem"] = str(sp["research_task"]).strip()
+            if not _is_meaningful(verified_raw.get("dataset_description")):
                 ds_names = ", ".join(sp["dataset_name"]) if isinstance(sp.get("dataset_name"), list) else str(sp.get("dataset_name") or "")
                 ds_desc = f"{ds_names} ({sp.get('dataset_size') or ''}; Classes: {sp.get('classes') or ''})".strip()
                 if _is_meaningful(ds_names) or _is_meaningful(sp.get("dataset_size")):
                     verified_raw["dataset_description"] = ds_desc
-                if _is_meaningful(sp.get("experimental_setup")):
-                    verified_raw["experimental_setup"] = str(sp["experimental_setup"]).strip()
-                if isinstance(sp.get("models_evaluated"), list) and sp["models_evaluated"]:
-                    verified_raw["models_and_algorithms"] = [
-                        {"name": str(m).strip(), "purpose": "Evaluated architecture in study", "why_used": "Benchmarked in reported experiments"}
-                        for m in sp["models_evaluated"]
-                        if _is_meaningful(m)
-                    ]
-                if isinstance(sp.get("metrics"), list) and sp["metrics"]:
-                    verified_raw["evaluation_metrics"] = [str(m).strip() for m in sp["metrics"] if _is_meaningful(m)]
-                if _is_meaningful(sp.get("main_results_with_context")):
-                    verified_raw["experimental_results"] = [str(sp["main_results_with_context"]).strip()]
-                if _is_meaningful(sp.get("limitations")):
-                    verified_raw["limitations"] = {
-                        "author_reported": [str(sp["limitations"]).strip()],
-                        "evidence_supported": [],
-                    }
+            if not _is_meaningful(verified_raw.get("architecture_and_workflow")) and _is_meaningful(sp.get("experimental_setup")):
+                verified_raw["architecture_and_workflow"] = str(sp["experimental_setup"]).strip()
+            if not _is_meaningful(verified_raw.get("models_and_algorithms")) and isinstance(sp.get("models_evaluated"), list) and sp["models_evaluated"]:
+                verified_raw["models_and_algorithms"] = [
+                    {"name": str(m).strip(), "purpose": "Evaluated architecture in study", "why_used": "Benchmarked in reported experiments"}
+                    for m in sp["models_evaluated"]
+                    if _is_meaningful(m)
+                ]
+            if not _is_meaningful(verified_raw.get("experimental_results")) and _is_meaningful(sp.get("main_results_with_context")):
+                verified_raw["experimental_results"] = [str(sp["main_results_with_context"]).strip()]
+            if not _is_meaningful(verified_raw.get("limitations")) and _is_meaningful(sp.get("limitations")):
+                verified_raw["limitations"] = {
+                    "author_reported": [str(sp["limitations"]).strip()],
+                    "evidence_supported": [],
+                }
 
         # Build dynamically numbered body sections (omitting unsupported sections cleanly)
         visible_sections: List[Dict[str, Any]] = []
@@ -1275,22 +1335,20 @@ Selection record: {methodology_fact_str}
 
 Return ONLY a valid JSON object matching this exact schema (set null or [] when evidence across these studies is insufficient; NEVER invent external papers, screening numbers, or false cross-dataset rankings):
 {{
-  "review_scope": "Short 1-2 sentence scope statement clearly specifying that this {review_type} analyzes {len(processed)} selected papers without inventing an unperformed multi-database systematic screening protocol." ,
-  "executive_summary": "Coherent synthesis paragraph covering the overarching goal, composition of experimental studies vs surveys, methodological trends, principal empirical contexts, and central limitations. Do NOT copy per-paper paragraphs.",
-  "introduction": "Academic introduction framing '{query}' and the clinical/agronomic need.",
-  "review_objectives": ["Objective 1", "Objective 2", "Objective 3"],
-  "search_and_selection_methodology": "Report ONLY the exact recorded selection facts above: user selected these {len(processed)} papers in ResearchX. Explicitly note that this is a selected-paper review (NOT a PRISMA multi-database systematic search) unless recorded screening logs exist.",
-  "overview_of_selected_studies": "Break down the {len(processed)} studies by study type (experimental studies vs. surveys/reviews vs. system development), source mode (Full PDF vs. Abstract Only), and exact dates (noting arXiv vs original conference/journal dates when applicable).",
-  "methodological_comparison": "Compare approaches across the studies (transfer learning CNNs, lightweight edge architectures, dynamic ensembles, IoT-integrated greenhouses, and literature surveys) explaining design rationale.",
-  "dataset_and_experimental_setup_comparison": "Compare exact datasets, image counts, class counts, splits, hardware, and acquisition setups (controlled vs online/field vs experimental greenhouse). Note surveys lack primary experimental datasets.",
-  "experimental_results_comparison": "Interpret similarities and differences across studies WITHOUT repeating the Executive Summary or raw table lines. CRITICAL RULES: (1) NEVER rank studies by accuracy across different datasets/classes. (2) Keep Survey/Review papers separate from independent experiments and NEVER attribute cited accuracies to the survey authors. (3) Explain controlled vs external online drops and Abstract vs Table numerical discrepancies cleanly.",
-  "common_findings": ["Evidence-supported cross-paper agreement citing supporting studies explicitly"],
-  "differences_and_conflicting_findings": ["Genuine methodological divergence, controlled-vs-field performance drops, or Abstract/Table discrepancies across cited studies"],
-  "research_gaps": ["Evidence-supported gaps directly observable across these {len(processed)} studies (e.g. domain shift, visually similar disease classes, edge latency vs GPU simulation, specialized small datasets)"],
-  "author_reported_limitations": ["ONLY limitations explicitly reported by the authors, attributed per study"],
-  "evidence_supported_limitations": ["Cross-study limitations observable from comparing dataset diversity, class counts, experimental setups, and survey vs primary scope"],
-  "ai_inferred_research_opportunities": ["AI-Inferred Interpretation: strategic research opportunity derived by ResearchX (clearly NOT an author claim)"],
-  "future_research_directions": ["Concrete future directions grounded in the papers (or [] if redundant)"],
+  "review_scope": "Short 1-2 sentence scope statement clearly specifying that this {review_type} analyzes {len(processed)} selected papers without inventing an unperformed multi-database systematic screening protocol.",
+  "executive_summary": "Academic abstract/synthesis paragraph covering the overarching goal, composition of experimental studies vs surveys, methodological trends, principal empirical contexts, and central limitations.",
+  "introduction": "Academic introduction framing '{query}' and the scientific/clinical/agronomic need.",
+  "research_background": "Cross-paper domain background explaining how prior techniques evolved across these studies.",
+  "research_problem": "Specific technical challenges, bottlenecks, and dataset constraints motivating these papers.",
+  "thematic_analysis": "Cross-study thematic synthesis grouping shared ideas, architectures, and recurring findings across all {len(processed)} papers.",
+  "methodological_comparison": "Compare methodologies across the studies explaining why authors chose different architectures and workflows.",
+  "dataset_and_experimental_setup_comparison": "Compare exact datasets, image/sample counts, class counts, splits, preprocessing, and acquisition setups. Note surveys lack primary experimental datasets.",
+  "models_and_techniques_comparison": "Compare specific neural/ML models, feature extractors, and optimization techniques evaluated across the selected papers.",
+  "experimental_results_comparison": "Interpret similarities, trade-offs, and contradictory findings across studies WITHOUT repeating raw table lines or ranking incomparable datasets.",
+  "strengths_and_limitations_synthesis": "Joint synthesis of demonstrated strengths vs. author-reported and evidence-supported limitations.",
+  "research_gaps": ["Evidence-supported gaps directly observable across these {len(processed)} studies"],
+  "emerging_trends": ["Emerging architectural, training, or deployment patterns visible across the studies"],
+  "future_research_directions": ["Concrete future directions grounded in the papers"],
   "conclusion": "Definitive scholarly conclusion synthesizing only verified findings from the {len(processed)} studies."
 }}"""
 
@@ -1309,23 +1367,21 @@ Return ONLY a valid JSON object matching this exact schema (set null or [] when 
             draft=draft_body,
         )
 
-        # Ordered candidate body sections matching Requirement 6 (Title/Scope + Exec Summary rendered cleanly at top, then 1..N dynamically)
+        # Ordered candidate body sections covering all 17 academic literature survey sections
         candidate_defs = [
             ("introduction", "Introduction", "prose", body.get("introduction")),
-            ("review_objectives", "Review Objectives", "list", body.get("review_objectives")),
-            ("search_and_selection_methodology", "Search and Selection Methodology", "prose", body.get("search_and_selection_methodology")),
-            ("overview_of_selected_studies", "Overview of Selected Studies", "prose", body.get("overview_of_selected_studies")),
-            ("individual_study_analysis", "Individual Study Analysis", "studies", individual_studies),
+            ("research_background", "Research Background", "prose", body.get("research_background")),
+            ("research_problem", "Research Problem", "prose", body.get("research_problem")),
+            ("individual_study_analysis", "Review of Existing Research", "studies", individual_studies),
+            ("thematic_analysis", "Thematic Analysis", "prose", body.get("thematic_analysis")),
+            ("methodological_comparison", "Comparison of Research Methodologies", "prose", body.get("methodological_comparison")),
+            ("dataset_and_experimental_setup_comparison", "Comparison of Datasets", "prose", body.get("dataset_and_experimental_setup_comparison")),
+            ("models_and_techniques_comparison", "Comparison of Models and Techniques", "prose", body.get("models_and_techniques_comparison")),
             ("comparative_study_table", "Comparative Study Table", "comparison_table", comparison_table),
-            ("methodological_comparison", "Methodological Comparison", "prose", body.get("methodological_comparison")),
-            ("dataset_and_experimental_setup_comparison", "Dataset and Experimental Setup Comparison", "prose", body.get("dataset_and_experimental_setup_comparison")),
-            ("experimental_results_comparison", "Experimental Results Comparison", "prose", body.get("experimental_results_comparison")),
-            ("common_findings", "Common Findings", "list", body.get("common_findings")),
-            ("differences_and_conflicting_findings", "Differences and Conflicting Findings", "list", body.get("differences_and_conflicting_findings")),
+            ("experimental_results_comparison", "Comparative Results", "prose", body.get("experimental_results_comparison")),
+            ("strengths_and_limitations_synthesis", "Strengths and Limitations", "prose", body.get("strengths_and_limitations_synthesis")),
             ("research_gaps", "Research Gaps", "list", body.get("research_gaps")),
-            ("author_reported_limitations", "Author-Reported Limitations", "list", body.get("author_reported_limitations")),
-            ("evidence_supported_limitations", "Evidence-Supported Limitations", "list", body.get("evidence_supported_limitations")),
-            ("ai_inferred_research_opportunities", "AI-Inferred Research Opportunities", "list", body.get("ai_inferred_research_opportunities")),
+            ("emerging_trends", "Emerging Trends", "list", body.get("emerging_trends")),
             ("future_research_directions", "Future Research Directions", "list", body.get("future_research_directions")),
             ("conclusion", "Conclusion", "prose", body.get("conclusion")),
             ("references", "References", "references", references),

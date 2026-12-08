@@ -37,7 +37,7 @@ flowchart TD
 
 ### Workflow A: Search by Topic
 1. Users open **Home** (`/`), enter a topic (e.g., `plant disease detection`), and select **5, 10, or 20** papers.
-2. `app/retrieval.py` runs phrase + disjunctive **SQLite FTS5 BM25** queries across **287,421 normalized arXiv records** (`pool_size <= 42`), applies domain disambiguation guards (filtering off-domain meanings like `power plant` or `plantar`), and encodes the query plus candidate snippets in a single CPU batch using `all-MiniLM-L6-v2` (384-D).
+2. `app/retrieval.py` runs a tiered **SQLite FTS5 BM25** cascade (`12.0` title weighting, `SCIENTIFIC_ACRONYMS` expansion, hyphen/prefix normalization, `pool_size <= 42`) across **287,421 normalized arXiv records**, applies domain disambiguation guards (`1.0` accuracy, filtering off-domain meanings like `power plant` or `plantar`), and encodes the query plus candidate snippets in a single CPU batch using `all-MiniLM-L6-v2` (384-D).
 3. Both ranked lists merge via **Reciprocal Rank Fusion (`RRF_K = 60`)**, caching normalized queries for sub-millisecond repeat lookups.
 
 ### Workflow B: Upload PDF & Canonical Deduplication
@@ -47,8 +47,8 @@ flowchart TD
 
 ### Grounded Individual RAG, Summarization & Literature Review
 - **Isolated Single-Paper RAG (`app/rag.py`):** Every paper gets an isolated `DocumentVectorStore` (`FAISS IndexFlatIP` + `BM25Okapi`) validated by `paper_id` and `document_hash`. Mixing foreign chunks triggers `DocumentIsolationError`.
-- **Source-Aware Summaries (`app/analysis.py`):** Renders Executive Summary + up to 18 dynamically numbered body sections in `pdf_fulltext` mode with page citations, while `abstract_only` mode suppresses methodology sections and blocks page numbers.
-- **Selected-Paper Literature Review (`app/analysis.py`):** Deduplicates selected IDs, compares studies across a **12-column Comparative Study Table**, separates surveys from primary experiments, avoids false cross-dataset rankings, and exports Markdown and Portrait/Landscape ReportLab PDF reports.
+- **Source-Aware Summaries (`app/analysis.py`):** Renders Executive Summary + **15 structured academic sections** (`Paper Overview` through `Important Technical Terms`) with hierarchical long-paper compression in `pdf_fulltext` mode with page citations, while `abstract_only` mode suppresses methodology sections and blocks page numbers.
+- **Selected-Paper Literature Review (`app/analysis.py`):** Deduplicates selected IDs, generates a **17-section academic literature survey** comparing studies across a **12-column Comparative Study Table**, separates surveys from primary experiments, avoids false cross-dataset rankings, and exports Markdown and Portrait/Landscape ReportLab PDF reports.
 
 ---
 
