@@ -47,6 +47,10 @@ def err(code: str, message: str, status_code: int = 400) -> JSONResponse:
 # ---------------------------------------------------------------------------
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """
+    FastAPI lifespan hook initializing SQLite tables, running non-destructive provider
+    startup checks, warming the SentenceTransformer encoder, and logging dataset readiness.
+    """
     init_database()
     gemini_status = config.validate_gemini_config()
     model_validation = ai_engine.validate_startup(check_remote=True)
@@ -61,7 +65,7 @@ async def lifespan(app: FastAPI):
     print("ResearchX Starting Up")
     print(f"  Database Papers : {stats['unique_papers']:,} (FTS5: {stats['fts5_indexed_records']:,})")
     print(f"  FAISS Vectors   : {stats['faiss_indexed_records']:,} ({stats['faiss_embedding_model']}) | Encoder Ready: {embedding_loaded}")
-    print(f"  Gemini Provider : {gemini_status['provider']} | Model: {gemini_status['model']} | Status: {model_validation['status']}")
+    print(f"  LLM Providers   : {model_validation['message']} | Overall: {model_validation['status']}")
     print(f"  Browser URL     : http://localhost:{config.PORT} (or http://127.0.0.1:{config.PORT})")
     print("=" * 64)
     yield
@@ -100,6 +104,8 @@ app.mount("/static", StaticFiles(directory=str(config.STATIC_DIR)), name="static
 # Request Schemas
 # ---------------------------------------------------------------------------
 class SearchRequest(BaseModel):
+    """Request payload for hybrid paper search with optional category/exclusion filters."""
+
     query: str
     top_k: int = 5
     category_filter: Optional[str] = None
@@ -107,16 +113,22 @@ class SearchRequest(BaseModel):
 
 
 class IndividualSummaryRequest(BaseModel):
+    """Request payload for structured single-paper analysis."""
+
     paper_id: str
     force_refresh: bool = False
 
 
 class ChatMessageSchema(BaseModel):
+    """Single conversational turn entry (`user` or `assistant`)."""
+
     role: str = "user"
     content: str
 
 
 class ChatRequest(BaseModel):
+    """Request payload for Selected-Paper isolated RAG chat or General AI Assistant mode."""
+
     question: str
     mode: str = "individual"  # 'individual' (Selected Paper Chat) or 'general' (General AI Assistant)
     paper_ids: List[str] = []
@@ -124,6 +136,8 @@ class ChatRequest(BaseModel):
 
 
 class LiteratureReviewRequest(BaseModel):
+    """Request payload for multi-paper comparative literature review synthesis."""
+
     query: str
     paper_ids: Optional[List[str]] = None
     top_k: int = 5
@@ -134,27 +148,32 @@ class LiteratureReviewRequest(BaseModel):
 # HTML Page Routes
 # ---------------------------------------------------------------------------
 def _serve_template(filename: str) -> HTMLResponse:
+    """Reads and returns a Jinja-free static HTML template from `config.TEMPLATES_DIR`."""
     path = config.TEMPLATES_DIR / filename
     return HTMLResponse(content=path.read_text(encoding="utf-8"))
 
 
 @app.get("/", response_class=HTMLResponse)
 async def page_home():
+    """Renders the ResearchX landing page and PDF upload entry point."""
     return _serve_template("index.html")
 
 
 @app.get("/search", response_class=HTMLResponse)
 async def page_search():
+    """Renders the interactive paper search and multi-paper selection view."""
     return _serve_template("search.html")
 
 
 @app.get("/summary", response_class=HTMLResponse)
 async def page_summary():
+    """Renders the individual paper analysis and isolated RAG chat workspace."""
     return _serve_template("summary.html")
 
 
 @app.get("/literature", response_class=HTMLResponse)
 async def page_literature():
+    """Renders the comparative literature review and PDF/Markdown export workspace."""
     return _serve_template("literature.html")
 
 
@@ -163,15 +182,28 @@ async def page_literature():
 # ---------------------------------------------------------------------------
 @app.get("/api/health")
 async def health_check():
-    """Returns safe startup validation details (no secrets)."""
+    """Returns safe startup validation & provider observability details (no secrets)."""
     gemini_cfg = config.validate_gemini_config()
+    llm_cfg = config.validate_llm_config()
     validation = getattr(app.state, "gemini_validation", None)
     if validation is not None:
         gemini_cfg["startup_validation"] = validation
+        llm_cfg["startup_validation"] = validation
     return ok({
         "status": "ok",
         "gemini": gemini_cfg,
+        "llm_providers": llm_cfg,
+        "provider_observability": ai_engine.get_observability_stats(),
         "dataset": dataset_manager.get_dataset_stats(),
+    })
+
+
+@app.get("/api/providers/status")
+async def provider_status():
+    """Returns safe LLM provider status, fallback counters, and latency telemetry."""
+    return ok({
+        "config": config.validate_llm_config(),
+        "observability": ai_engine.get_observability_stats(),
     })
 
 
@@ -277,11 +309,13 @@ async def upload_pdf(
 
 @app.get("/api/upload/papers")
 async def list_uploaded_papers():
+    """Returns canonical records for all uploaded PDFs currently present on disk."""
     return ok({"papers": uploaded_paper_registry.list_papers()})
 
 
 @app.get("/api/upload/paper/{paper_id}")
 async def get_uploaded_paper(paper_id: str):
+    """Fetches metadata for a single uploaded or aliased paper by ID."""
     paper = uploaded_paper_registry.get_paper(paper_id)
     if not paper:
         return err("NOT_FOUND", f"Uploaded paper '{paper_id}' not found.", 404)
@@ -317,6 +351,7 @@ async def view_pdf(paper_id: str):
 # ---------------------------------------------------------------------------
 @app.post("/api/summary/individual")
 async def summarize_individual(req: IndividualSummaryRequest):
+    """Generates or retrieves a grounded structured analysis for one canonical paper."""
     try:
         data = analysis_service.summarize_paper(req.paper_id, force_refresh=req.force_refresh)
         return ok(data)
@@ -335,6 +370,7 @@ async def summarize_individual(req: IndividualSummaryRequest):
 # ---------------------------------------------------------------------------
 @app.post("/api/chat")
 async def chat_endpoint(req: ChatRequest):
+    """Routes chat queries to isolated Selected-Paper RAG or General AI Assistant mode."""
     t0 = time.time()
     try:
         history = [{"role": m.role, "content": m.content} for m in req.history]
@@ -359,6 +395,7 @@ async def chat_endpoint(req: ChatRequest):
 
 @app.get("/api/chat/suggested-questions")
 async def suggested_questions(paper_id: Optional[str] = Query(None), topic: Optional[str] = Query(None)):
+    """Returns context-aware starter questions scoped to a selected paper or topic."""
     questions = analysis_service.get_suggested_questions(paper_id=paper_id, topic=topic)
     return ok({"questions": questions})
 
@@ -368,6 +405,7 @@ async def suggested_questions(paper_id: Optional[str] = Query(None), topic: Opti
 # ---------------------------------------------------------------------------
 @app.post("/api/literature-review")
 async def generate_literature_review(req: LiteratureReviewRequest):
+    """Synthesizes a comparative literature review across selected or retrieved papers."""
     if not req.query.strip():
         return err("EMPTY_TOPIC", "Please provide a research topic.", 400)
     try:
@@ -392,6 +430,7 @@ async def download_literature_review_pdf(
     paper_ids: Optional[str] = Query(None),
     top_k: int = Query(5),
 ):
+    """Exports the generated comparative literature review as a formatted ReportLab PDF."""
     try:
         ids = [p.strip() for p in paper_ids.split(",") if p.strip()] if paper_ids else None
         review = analysis_service.generate_literature_review(query=query, paper_ids=ids, top_k=max(1, min(20, top_k)))
@@ -413,6 +452,7 @@ async def download_literature_review_markdown(
     paper_ids: Optional[str] = Query(None),
     top_k: int = Query(5),
 ):
+    """Exports the generated comparative literature review as downloadable Markdown text."""
     try:
         ids = [p.strip() for p in paper_ids.split(",") if p.strip()] if paper_ids else None
         review = analysis_service.generate_literature_review(query=query, paper_ids=ids, top_k=max(1, min(20, top_k)))

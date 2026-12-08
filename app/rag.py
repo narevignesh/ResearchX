@@ -41,10 +41,12 @@ class DocumentVectorStore:
     """Manages isolated per-paper chunk stores (Sentence-Transformer FAISS + BM25Okapi)."""
 
     def __init__(self):
+        """Initializes the in-memory per-paper isolated index registry."""
         self._stores: Dict[str, Dict[str, Any]] = {}
 
     @staticmethod
     def _normalize_id(paper_id: str) -> str:
+        """Resolves raw IDs or arXiv variants to their canonical identifier without mutating upload IDs."""
         pid = (paper_id or "").strip()
         if not pid:
             return pid
@@ -53,6 +55,7 @@ class DocumentVectorStore:
 
     @staticmethod
     def _tokenize(text: str) -> List[str]:
+        """Tokenizes text into lowercase alphanumeric/hyphen terms for BM25 chunk scoring."""
         return re.findall(r"[a-zA-Z0-9\-]+", (text or "").lower())
 
     def _build_store_from_chunks(
@@ -290,6 +293,7 @@ class RAGEngine:
     """Orchestrates document-isolated RAG retrieval and 3-mode Gemini question answering."""
 
     def __init__(self):
+        """Initializes the document-isolated vector store backing grounded RAG chat."""
         self.store = DocumentVectorStore()
 
     @staticmethod
@@ -323,6 +327,7 @@ class RAGEngine:
 
     @staticmethod
     def _format_history(history: List[Dict[str, str]]) -> str:
+        """Formats the trailing six conversation turns for prompt continuity."""
         if not history:
             return ""
         lines = []
@@ -336,7 +341,7 @@ class RAGEngine:
     def answer_general_question(
         self, question: str, history: Optional[List[Dict[str, str]]] = None
     ) -> Dict[str, Any]:
-        """Mode 1: General AI Assistant using Gemini directly without fabricating citations."""
+        """Mode 1: General AI Assistant using the configured LLM provider manager without fabricating citations."""
         hist_block = self._format_history(history or [])
         prompt = (
             f"{hist_block}"
@@ -356,6 +361,7 @@ class RAGEngine:
             system_instruction="You are ResearchX, an academic AI tutor. Explain concepts clearly and accurately.",
             temperature=0.25,
             max_output_tokens=1500,
+            thinking_level="medium",
         )
         return {
             "mode": "general",
@@ -366,10 +372,12 @@ class RAGEngine:
             "example": data.get("example", ""),
             "evidence": [],
             "sources": [],
+            "provider_telemetry": ai_engine.get_last_telemetry(),
         }
 
     @staticmethod
     def _strip_version(pid: str) -> str:
+        """Removes trailing arXiv version suffixes (e.g., `v2`) for canonical comparison."""
         return re.sub(r"v\d+$", "", (pid or "").strip())
 
     @staticmethod
@@ -455,6 +463,7 @@ class RAGEngine:
         )
 
         def _local_audit(payload: Dict[str, Any]) -> Tuple[List[str], List[Dict[str, Any]], bool]:
+            """Verifies numeric grounding, rejects foreign paper IDs, and checks page citations."""
             ans_text = str(payload.get("answer") or "")
             kp_text = " ".join(str(x) for x in (payload.get("key_points") or []))
             combined = f"{ans_text} {kp_text}"
@@ -490,6 +499,7 @@ class RAGEngine:
                     system_instruction="You are a strict scientific factuality verifier. Flag any claim not directly backed by VERIFIED CHUNKS.",
                     temperature=0.05,
                     max_output_tokens=500,
+                    thinking_level="low",
                 )
                 extra_bad = [str(x).strip() for x in (ver.get("unsupported_claims") or []) if str(x).strip()]
                 if ver.get("supported") is False and extra_bad:
@@ -520,6 +530,7 @@ class RAGEngine:
                     system_instruction="You are ResearchX, regenerating a strictly verified single-paper answer.",
                     temperature=0.05,
                     max_output_tokens=1600,
+                    thinking_level="medium",
                 )
                 re_rejected, re_clean_ev, re_cit_ok = _local_audit(regen)
                 final_payload = dict(regen)
@@ -612,6 +623,7 @@ class RAGEngine:
             system_instruction="You are ResearchX, a strict single-paper RAG assistant. Never use external papers or invent facts.",
             temperature=0.1,
             max_output_tokens=1800,
+            thinking_level="medium",
         )
         verified_data, verification_meta = self._verify_and_correct_chat_answer(
             question=question,
@@ -646,6 +658,7 @@ class RAGEngine:
             "evidence": verified_data.get("evidence", []),
             "sources": sources,
             "verification": verification_meta,
+            "provider_telemetry": ai_engine.get_last_telemetry(),
         }
 
     def chat(

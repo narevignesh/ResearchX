@@ -58,6 +58,13 @@ function getSelectedPaperObjects() {
 // ---------------------------------------------------------------------------
 // Utility Helpers
 // ---------------------------------------------------------------------------
+function updateServiceBadge(elId, telemetry) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    // Provider, model, and fallback telemetry stay internal to backend diagnostics only.
+    el.innerText = '';
+    el.classList.add('d-none');
+}
 function escapeHtml(text) {
     if (text === null || text === undefined) return '';
     return String(text)
@@ -884,6 +891,7 @@ async function initSummaryPage() {
             renderIndividualSummary(data);
         } catch (err) {
             if (indivErrorText) indivErrorText.innerText = err.message;
+            updateServiceBadge('indivServiceBadge', { status: 'FAILED', fallback_used: false });
             indivError?.classList.remove('d-none');
         } finally {
             indivSpinner?.classList.add('d-none');
@@ -914,6 +922,7 @@ async function initSummaryPage() {
             coverageLabel
         ].filter(Boolean);
         document.getElementById('indivPaperMeta').innerText = metaParts.join(' • ');
+        updateServiceBadge('indivServiceBadge', data.provider_telemetry);
 
         document.getElementById('indivExecSummaryText').innerText = data.executive_summary || '';
 
@@ -1251,6 +1260,7 @@ async function initLiteraturePage() {
             renderReview(data);
         } catch (err) {
             if (errorText) errorText.innerText = err.message;
+            updateServiceBadge('litServiceBadge', { status: 'FAILED', fallback_used: false });
             errorBox?.classList.remove('d-none');
         } finally {
             spinner?.classList.add('d-none');
@@ -1264,6 +1274,7 @@ async function initLiteraturePage() {
 
         const typeBadge = document.getElementById('litReviewTypeBadge');
         if (typeBadge) typeBadge.innerText = rev.review_type || 'Selected-Paper Literature Review';
+        updateServiceBadge('litServiceBadge', rev.provider_telemetry);
         document.getElementById('litReportTitle').innerText = rev.title;
         document.getElementById('litReportMeta').innerText =
             `Generated: ${rev.generated_date} • Studies Reviewed: ${rev.papers_reviewed_count}`;

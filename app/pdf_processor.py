@@ -58,6 +58,13 @@ class PDFProcessor:
     """Extracts structured text, metadata, and page-grounded chunks from PDF files."""
 
     def __init__(self, chunk_size: int = config.CHUNK_SIZE, chunk_overlap: int = config.CHUNK_OVERLAP):
+        """
+        Initializes PDF chunking dimensions and thread-safe arXiv download throttling.
+
+        Args:
+            chunk_size: Target character count per page-bounded chunk.
+            chunk_overlap: Character overlap preserved between consecutive chunks on a page.
+        """
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
         self._last_arxiv_request = 0.0
@@ -647,6 +654,7 @@ class UploadedPaperRegistry:
     """
 
     def __init__(self, registry_path: Optional[Path] = None):
+        """Loads persisted upload metadata and ensures canonical database tables exist."""
         self.registry_path = registry_path or config.UPLOAD_REGISTRY_PATH
         self._papers: Dict[str, Dict[str, Any]] = {}
         self._aliases: Dict[str, str] = {}
@@ -654,6 +662,7 @@ class UploadedPaperRegistry:
         self._load()
 
     def _load(self) -> None:
+        """Restores valid registry records from JSON and prunes missing local PDF paths."""
         pruned = False
         if self.registry_path.exists():
             try:
@@ -684,6 +693,7 @@ class UploadedPaperRegistry:
             self._save()
 
     def _save(self) -> None:
+        """Persists canonical uploaded paper metadata to `upload_registry.json`."""
         with open(self.registry_path, "w", encoding="utf-8") as f:
             json.dump(self._papers, f, indent=2, ensure_ascii=False)
 
@@ -1017,16 +1027,19 @@ class UploadedPaperRegistry:
         return record
 
     def get_paper(self, paper_id: str) -> Optional[Dict[str, Any]]:
+        """Resolves aliases and returns the matching canonical uploaded paper record, if any."""
         cid = self.resolve_canonical_id(paper_id)
         return self._papers.get(cid)
 
     def list_papers(self) -> List[Dict[str, Any]]:
+        """Returns all registered uploaded paper records whose backing PDF still exists."""
         return [
             p for p in self._papers.values()
             if not p.get("file_path") or Path(p["file_path"]).exists()
         ]
 
     def remove_paper(self, paper_id: str) -> None:
+        """Removes a paper record, its aliases, and linked SQLite canonical/source rows."""
         raw = (paper_id or "").strip()
         cid = self.resolve_canonical_id(raw)
         rec = self._papers.pop(cid, None)

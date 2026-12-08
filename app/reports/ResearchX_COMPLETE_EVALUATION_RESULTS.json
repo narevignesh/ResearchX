@@ -1,0 +1,483 @@
+{
+  "generated_at": "2026-12-08 09:43:08",
+  "project_commit": "e66f8ef",
+  "runtime_seconds": 199.36,
+  "test_environment": {
+    "python_version": "3.11.9",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "provider_order": [
+      "groq",
+      "gemini_hydrogen",
+      "gemini"
+    ],
+    "groq_model": "openai/gpt-oss-120b",
+    "gemini_hydrogen_model": "gemini-4-hydrogen",
+    "gemini_hydrogen_thinking_level": "high",
+    "gemini_model": "gemini-3.5-flash-lite"
+  },
+  "A_dataset": {
+    "status": "PASSED",
+    "scope": "Read-only SQLite corpus + FTS5 + canonical schema tables",
+    "sqlite_integrity_check": "ok",
+    "total_original_rows": 287421,
+    "unique_papers": 287421,
+    "duplicate_records": 0,
+    "missing_titles": 0,
+    "missing_abstracts": 0,
+    "fts5_indexed_records": 287421,
+    "fts5_consistent": true,
+    "canonical_papers_rows": 0,
+    "paper_sources_rows": 0,
+    "orphan_paper_sources": 0,
+    "uploaded_canonical_rows": 0,
+    "uploaded_registry_count": 0,
+    "uploaded_metadata_valid": true,
+    "number_of_categories": 147,
+    "top_categories": {
+      "cs.LG": 80452,
+      "cs.CV": 71106,
+      "cs.CL": 37251,
+      "cs.AI": 28726,
+      "stat.ML": 13892,
+      "cs.NE": 6715,
+      "cs.RO": 5254,
+      "cs.CR": 4376,
+      "eess.IV": 2771,
+      "cs.IR": 2712,
+      "cs.SE": 2575,
+      "cs.CY": 2293,
+      "cs.HC": 2184,
+      "cs.SD": 1733,
+      "stat.ME": 1616
+    },
+    "faiss_indexed_records": 0
+  },
+  "B_retrieval": {
+    "status": "PASSED",
+    "queries_evaluated": 25,
+    "domain_disambiguation_accuracy": 1.0,
+    "cold_cache_latency_ms": 1140.38,
+    "warm_cache_latency_ms": 0.47,
+    "bm25": {
+      "status": "PASSED",
+      "sample_size": 25,
+      "precision@5": 0.2627,
+      "precision@10": 0.24,
+      "recall@5": 0.3933,
+      "recall@10": 0.3933,
+      "f1@5": 0.2622,
+      "f1@10": 0.2321,
+      "mrr": 0.52,
+      "ndcg@5": 0.4088,
+      "ndcg@10": 0.4088,
+      "duplicate_result_rate": 0.0,
+      "avg_latency_ms": 250.36,
+      "p50_latency_ms": 174.85,
+      "p95_latency_ms": 431.92
+    },
+    "semantic_rerank_over_bm25": {
+      "status": "PASSED",
+      "sample_size": 25,
+      "precision@5": 0.2627,
+      "precision@10": 0.24,
+      "recall@5": 0.3933,
+      "recall@10": 0.3933,
+      "f1@5": 0.2622,
+      "f1@10": 0.2321,
+      "mrr": 0.54,
+      "ndcg@5": 0.4157,
+      "ndcg@10": 0.4157,
+      "duplicate_result_rate": 0.0,
+      "avg_latency_ms": 359.01,
+      "p50_latency_ms": 191.93,
+      "p95_latency_ms": 875.38
+    },
+    "hybrid_rrf": {
+      "status": "PASSED",
+      "sample_size": 25,
+      "precision@5": 0.2627,
+      "precision@10": 0.24,
+      "recall@5": 0.3933,
+      "recall@10": 0.3933,
+      "f1@5": 0.2622,
+      "f1@10": 0.2321,
+      "mrr": 0.56,
+      "ndcg@5": 0.4305,
+      "ndcg@10": 0.4305,
+      "duplicate_result_rate": 0.0,
+      "avg_latency_ms": 652.88,
+      "p50_latency_ms": 287.49,
+      "p95_latency_ms": 1841.53
+    },
+    "domain_checks": [
+      {
+        "query": "plant disease detection",
+        "returned": 10,
+        "domain_relevant_ratio": 1.0,
+        "off_domain_hits": 0,
+        "status": "PASSED"
+      },
+      {
+        "query": "blood cancer detection using deep learning",
+        "returned": 10,
+        "domain_relevant_ratio": 1.0,
+        "off_domain_hits": 0,
+        "status": "PASSED"
+      },
+      {
+        "query": "retrieval augmented generation",
+        "returned": 10,
+        "domain_relevant_ratio": 1.0,
+        "off_domain_hits": 0,
+        "status": "PASSED"
+      }
+    ]
+  },
+  "C_pdf_dedup": {
+    "status": "PASSED",
+    "sample_size": "1 synthetic 2-page PDF + canonical catalog 1604.03169v2",
+    "checks": {
+      "pdf_extraction_success": true,
+      "page_count_extracted": true,
+      "author_affiliation_separated": true,
+      "doi_detected": true,
+      "arxiv_id_detected": true,
+      "sha256_hash_valid": true,
+      "chunk_provenance_valid": true,
+      "canonical_exclusion_prevents_dup_in_search": true
+    }
+  },
+  "D_summary": {
+    "status": "PASSED",
+    "evaluated": 5,
+    "passed": 5,
+    "not_evaluated": 0,
+    "abstract_only_guard_passed": true,
+    "avg_abstract_overlap_rouge1": 0.1963,
+    "avg_abstract_overlap_rougeL": 0.1133,
+    "token_usage": "NOT_EVALUATED (not stored per cached summary)",
+    "note": "Summary generation success does not imply 100% factual completeness; fact_coverage_ratio and hallucination_flags report observed verification signals.",
+    "papers": [
+      {
+        "paper_id": "1604.03169v2",
+        "status": "PASSED",
+        "source_mode": "pdf_fulltext",
+        "sections_rendered": 17,
+        "verification_status": "verified",
+        "fact_coverage_ratio": 1.0,
+        "core_section_completeness": 1.0,
+        "citations_count": 3,
+        "citation_validity": true,
+        "hallucination_flags": 0,
+        "abstract_overlap_rouge1": 0.2166,
+        "abstract_overlap_rougeL": 0.1297,
+        "token_usage": "NOT_EVALUATED",
+        "latency_ms": 75.1
+      },
+      {
+        "paper_id": "2508.10817v1",
+        "status": "PASSED",
+        "source_mode": "pdf_fulltext",
+        "sections_rendered": 17,
+        "verification_status": "verified",
+        "fact_coverage_ratio": 1.0,
+        "core_section_completeness": 1.0,
+        "citations_count": 3,
+        "citation_validity": true,
+        "hallucination_flags": 0,
+        "abstract_overlap_rouge1": 0.1281,
+        "abstract_overlap_rougeL": 0.0759,
+        "token_usage": "NOT_EVALUATED",
+        "latency_ms": 66.13
+      },
+      {
+        "paper_id": "2508.08317v1",
+        "status": "PASSED",
+        "source_mode": "pdf_fulltext",
+        "sections_rendered": 17,
+        "verification_status": "verified",
+        "fact_coverage_ratio": 1.0,
+        "core_section_completeness": 1.0,
+        "citations_count": 3,
+        "citation_validity": true,
+        "hallucination_flags": 0,
+        "abstract_overlap_rouge1": 0.1819,
+        "abstract_overlap_rougeL": 0.1161,
+        "token_usage": "NOT_EVALUATED",
+        "latency_ms": 94.33
+      },
+      {
+        "paper_id": "2601.17290v1",
+        "status": "PASSED",
+        "source_mode": "pdf_fulltext",
+        "sections_rendered": 17,
+        "verification_status": "verified",
+        "fact_coverage_ratio": 0.8,
+        "core_section_completeness": 1.0,
+        "citations_count": 2,
+        "citation_validity": true,
+        "hallucination_flags": 0,
+        "abstract_overlap_rouge1": 0.2548,
+        "abstract_overlap_rougeL": 0.1508,
+        "token_usage": "NOT_EVALUATED",
+        "latency_ms": 71.91
+      },
+      {
+        "paper_id": "2509.12274v1",
+        "status": "PASSED",
+        "source_mode": "pdf_fulltext",
+        "sections_rendered": 7,
+        "verification_status": "verified",
+        "fact_coverage_ratio": 0.75,
+        "core_section_completeness": 0.8,
+        "citations_count": 1,
+        "citation_validity": true,
+        "hallucination_flags": 0,
+        "abstract_overlap_rouge1": 0.2,
+        "abstract_overlap_rougeL": 0.0941,
+        "token_usage": "NOT_EVALUATED",
+        "latency_ms": 71.11
+      }
+    ]
+  },
+  "E_rag_chat": {
+    "status": "PASSED",
+    "paper_id": "1604.03169v2",
+    "isolation_and_foreign_rejection_passed": true,
+    "offline_local_grounding": {
+      "status": "PASSED",
+      "passed": 7,
+      "total": 7,
+      "items": [
+        {
+          "id": "QA_01",
+          "chunks": 5,
+          "valid_pages": true,
+          "status": "PASSED"
+        },
+        {
+          "id": "QA_02",
+          "chunks": 5,
+          "valid_pages": true,
+          "status": "PASSED"
+        },
+        {
+          "id": "QA_03",
+          "chunks": 5,
+          "valid_pages": true,
+          "status": "PASSED"
+        },
+        {
+          "id": "QA_04",
+          "chunks": 5,
+          "valid_pages": true,
+          "status": "PASSED"
+        },
+        {
+          "id": "QA_05",
+          "chunks": 5,
+          "valid_pages": true,
+          "status": "PASSED"
+        },
+        {
+          "id": "QA_06",
+          "chunks": 5,
+          "valid_pages": true,
+          "status": "PASSED"
+        },
+        {
+          "id": "QA_07",
+          "chunks": 5,
+          "valid_pages": true,
+          "status": "PASSED"
+        }
+      ]
+    },
+    "live_rag_qa": {
+      "status": "PASSED",
+      "answered": 7,
+      "passed": 7,
+      "total": 7,
+      "unanswerable_correctly_refused": true,
+      "avg_latency_ms": 4479.44,
+      "items": [
+        {
+          "id": "QA_01",
+          "status": "PASSED",
+          "evidence_count": 2,
+          "latency_ms": 2207.76
+        },
+        {
+          "id": "QA_02",
+          "status": "PASSED",
+          "evidence_count": 1,
+          "latency_ms": 2225.84
+        },
+        {
+          "id": "QA_03",
+          "status": "PASSED",
+          "evidence_count": 4,
+          "latency_ms": 9955.82
+        },
+        {
+          "id": "QA_04",
+          "status": "PASSED",
+          "evidence_count": 4,
+          "latency_ms": 3732.27
+        },
+        {
+          "id": "QA_05",
+          "status": "PASSED",
+          "evidence_count": 1,
+          "latency_ms": 3518.89
+        },
+        {
+          "id": "QA_06",
+          "status": "PASSED",
+          "evidence_count": 2,
+          "latency_ms": 2172.76
+        },
+        {
+          "id": "QA_07",
+          "status": "PASSED",
+          "refused": true,
+          "latency_ms": 7542.76
+        }
+      ]
+    }
+  },
+  "F_literature_review": {
+    "status": "PASSED",
+    "review_type": "Selected-Paper Literature Review",
+    "honest_non_systematic_label": true,
+    "papers_reviewed": 5,
+    "duplicate_selection_deduplicated": true,
+    "sections_rendered": 18,
+    "comparison_table_12_cols_complete": true,
+    "verification_status": "verified",
+    "markdown_bytes": 35011,
+    "pdf_export_valid": true
+  },
+  "G_providers": {
+    "status": "PASSED",
+    "offline_fault_matrix": {
+      "passed": 12,
+      "total": 12,
+      "cases": [
+        {
+          "case": "groq_primary_success",
+          "passed": true
+        },
+        {
+          "case": "groq_fails_hydrogen_interactions_succeeds_no_sampling_params",
+          "passed": true
+        },
+        {
+          "case": "groq_and_hydrogen_fail_gemini_flash_succeeds",
+          "passed": true
+        },
+        {
+          "case": "hydrogen_rejects_minimal_thinking_level",
+          "passed": true
+        },
+        {
+          "case": "invalid_key_zero_retry_and_redacted",
+          "passed": true
+        },
+        {
+          "case": "unavailable_model_zero_retry_fallback",
+          "passed": true
+        },
+        {
+          "case": "daily_quota_zero_retry_fallback",
+          "passed": true
+        },
+        {
+          "case": "payload_overflow_zero_retry_fallback",
+          "passed": true
+        },
+        {
+          "case": "transient_5xx_retry_then_fallback",
+          "passed": true
+        },
+        {
+          "case": "network_timeout_fallback",
+          "passed": true
+        },
+        {
+          "case": "empty_response_fallback",
+          "passed": true
+        },
+        {
+          "case": "malformed_json_repair_then_fallback",
+          "passed": true
+        }
+      ]
+    },
+    "live_provider_readiness": {
+      "primary_provider": "groq",
+      "secondary_provider": "gemini_hydrogen",
+      "fallback_provider": "gemini",
+      "provider_order": [
+        "groq",
+        "gemini_hydrogen",
+        "gemini"
+      ],
+      "providers": {
+        "groq": {
+          "configured": true,
+          "model": "openai/gpt-oss-120b",
+          "status": "READY"
+        },
+        "gemini_hydrogen": {
+          "configured": false,
+          "model": "gemini-4-hydrogen",
+          "api": "Interactions API",
+          "thinking_level": "high",
+          "status": "NOT_CONFIGURED"
+        },
+        "gemini": {
+          "configured": true,
+          "model": "models/gemini-3.5-flash-lite",
+          "status": "READY"
+        }
+      },
+      "configured": true,
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "model_available": true,
+      "status": "READY",
+      "message": "groq=READY; gemini_hydrogen=NOT_CONFIGURED; gemini=READY."
+    }
+  },
+  "H_end_to_end": {
+    "status": "PASSED",
+    "steps": [
+      {
+        "step": "1-4. Topic Search, Discovery, Hybrid Ranking & Deduplication",
+        "mode": "AUTOMATED_LOCAL",
+        "status": "PASSED"
+      },
+      {
+        "step": "5-6. PDF Upload, PyMuPDF Extraction & Canonical Resolution",
+        "mode": "AUTOMATED_LOCAL",
+        "status": "PASSED"
+      },
+      {
+        "step": "7. Individual Paper Summary Generation",
+        "mode": "LIVE_OR_CACHED",
+        "status": "PASSED"
+      },
+      {
+        "step": "8-10. Selected-Paper Chat, RAG Retrieval & Citation Verification",
+        "mode": "AUTOMATED_LOCAL+LIVE",
+        "status": "PASSED"
+      },
+      {
+        "step": "11-14. Multi-Paper Selection, Literature Review, Comparison & Exports",
+        "mode": "LIVE_OR_CACHED+AUTOMATED",
+        "status": "PASSED"
+      }
+    ]
+  }
+}

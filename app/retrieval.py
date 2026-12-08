@@ -60,6 +60,7 @@ def is_same_canonical_paper(p1: Optional[Dict[str, Any]], p2: Optional[Dict[str,
         return True
 
     def _arx_bases(p: Dict[str, Any]) -> Set[str]:
+        """Collects normalized base arXiv IDs across primary fields and linked paper sources."""
         out: Set[str] = set()
         for k in ("arxiv_id", "arxiv_base_id", "clean_id", "id"):
             val = clean_arxiv_id(str(p.get(k) or ""))
@@ -187,6 +188,7 @@ class EmbeddingService:
     _instance: Optional["EmbeddingService"] = None
 
     def __new__(cls):
+        """Enforces a process-wide singleton so the embedding model loads at most once."""
         if cls._instance is None:
             cls._instance = super().__new__(cls)
             cls._instance._model = None
@@ -227,6 +229,10 @@ class KeywordExtractor:
 
     @staticmethod
     def extract(query: str) -> Dict[str, Any]:
+        """
+        Strips conversational prefixes and extracts domain concepts, clean keywords,
+        bigrams, domain expansions, and conflict terms for search and intent validation.
+        """
         q_lower = (query or "").lower().strip()
         q_clean = re.sub(
             r"^(what\s+is|what\s+are|how\s+to|find\s+papers\s+on|papers\s+about|"
@@ -272,6 +278,7 @@ class HybridRetrievalEngine:
     """
 
     def __init__(self):
+        """Initializes query extraction, embedding model handle, caches, and optional FAISS index."""
         self.extractor = KeywordExtractor()
         self.embedder = embedding_service
         self.faiss_index: Optional[faiss.Index] = None
@@ -517,13 +524,17 @@ class HybridRetrievalEngine:
         expansions, conflicts = self._get_expansions_and_conflicts(q_clean)
 
         uploaded_list = uploaded_paper_registry.list_papers() if include_uploaded else []
-        cache_eligible = not bypass_cache and exclude_paper is None and not uploaded_list
-        cache_key = (q_clean, top_k, category_filter or "", round(min_relevance, 2), self.faiss_ready)
-        if cache_eligible and cache_key in self._search_cache:
+        upload_sig = tuple(
+            sorted((str(r.get("canonical_id") or r.get("id") or ""), str(r.get("document_hash") or "")) for r in uploaded_list)
+        )
+        cache_read_eligible = not bypass_cache and exclude_paper is None
+        cache_write_eligible = exclude_paper is None
+        cache_key = (q_clean, top_k, category_filter or "", round(min_relevance, 2), self.faiss_ready, upload_sig)
+        if cache_read_eligible and cache_key in self._search_cache:
             return dict(self._search_cache[cache_key])
 
-        # Bounded candidate pool improves CPU latency ~3x without sacrificing precision
-        pool_size = min(max(top_k * 3, 24), 65)
+        # Bounded candidate pool + single-batch encoding improves CPU latency without hurting top-K precision
+        pool_size = min(max(top_k * 2 + 8, 20), 42)
         bm25_hits = self.bm25_search(query, top_k=pool_size)
         sem_hits = self.semantic_search(query, top_k=pool_size)
 
@@ -633,14 +644,16 @@ class HybridRetrievalEngine:
                 continue
             filtered_list.append(data)
 
-        # Compute true Sentence-Transformer cosine similarity across all filtered candidates
+        # Compute true Sentence-Transformer cosine similarity across query + filtered candidates in ONE batch
         if filtered_list:
-            q_vec = self.embedder.encode([f"{q_clean} {' '.join(expansions[:3])}".strip()])[0]
+            q_str = f"{q_clean} {' '.join(expansions[:3])}".strip()
             doc_texts = [
-                f"{d['paper']['title']}. {(d['paper'].get('abstract') or d.get('matched_passage') or '')[:240]}"
+                f"{d['paper']['title']}. {(d['paper'].get('abstract') or d.get('matched_passage') or '')[:220]}"
                 for d in filtered_list
             ]
-            doc_vecs = self.embedder.encode(doc_texts, batch_size=64)
+            all_vecs = self.embedder.encode([q_str] + doc_texts, batch_size=64)
+            q_vec = all_vecs[0]
+            doc_vecs = all_vecs[1:]
             cos_scores = np.dot(doc_vecs, q_vec)
 
             # Assign semantic ranks based on real cosine similarity
@@ -807,11 +820,46 @@ class HybridRetrievalEngine:
             "insufficient_warning": warning_msg,
             "results": top_results,
         }
-        if cache_eligible:
+        if cache_write_eligible:
             if len(self._search_cache) >= 64:
                 self._search_cache.clear()
             self._search_cache[cache_key] = payload
         return dict(payload)
+
+    def semantic_rerank_search(self, query: str, top_k: int = 10) -> List[Dict[str, Any]]:
+        """
+        Pure Sentence-Transformer semantic reranking over BM25 FTS5 candidates (without RRF).
+        Explicitly operates over BM25 candidate pools rather than full-corpus FAISS vectors.
+        """
+        pool_size = min(max(top_k * 2 + 8, 20), 42)
+        bm25_hits = self.bm25_search(query, top_k=pool_size)
+        if not bm25_hits:
+            return []
+        doc_texts = [
+            f"{h['paper']['title']}. {(h['paper'].get('abstract') or '')[:220]}"
+            for h in bm25_hits
+        ]
+        all_vecs = self.embedder.encode([query.strip()] + doc_texts, batch_size=64)
+        q_vec = all_vecs[0]
+        doc_vecs = all_vecs[1:]
+        cos_scores = np.dot(doc_vecs, q_vec)
+        order = np.argsort(-cos_scores)
+        reranked: List[Dict[str, Any]] = []
+        seen: Set[str] = set()
+        for idx in order:
+            h = bm25_hits[int(idx)]
+            cid = h["paper"]["clean_id"]
+            if cid in seen:
+                continue
+            seen.add(cid)
+            reranked.append({
+                "rank": len(reranked) + 1,
+                "semantic_score": round(max(0.0, float(cos_scores[int(idx)])), 4),
+                "paper": h["paper"],
+            })
+            if len(reranked) >= top_k:
+                break
+        return reranked
 
 
 retrieval_engine = HybridRetrievalEngine()

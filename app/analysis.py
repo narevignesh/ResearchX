@@ -102,14 +102,17 @@ class NumberedCanvas(canvas.Canvas):
     """Two-pass ReportLab canvas rendering running headers and 'Page X of Y' footers."""
 
     def __init__(self, *args, **kwargs):
+        """Initializes ReportLab canvas state tracking for two-pass total-page numbering."""
         super().__init__(*args, **kwargs)
         self._saved_page_states = []
 
     def showPage(self):
+        """Snapshots finished page state without emitting until save()."""
         self._saved_page_states.append(dict(self.__dict__))
         self._startPage()
 
     def save(self):
+        """Replays saved page states to paint total page numbers and headers before flush."""
         total = len(self._saved_page_states)
         for state in self._saved_page_states:
             self.__dict__.update(state)
@@ -118,6 +121,7 @@ class NumberedCanvas(canvas.Canvas):
         super().save()
 
     def _draw_chrome(self, total_pages: int):
+        """Draws running header rule (pages > 1) and 'Page X of Y' footer chrome."""
         self.saveState()
         self.setFont("Helvetica", 8)
         self.setFillColor(colors.HexColor("#64748b"))
@@ -252,6 +256,7 @@ def _select_representative_chunks(chunks: List[Dict[str, Any]], max_chars: int =
     used = 0
 
     def _try_add(idx: int) -> bool:
+        """Adds chunk `idx` if unvisited and within the remaining character budget."""
         nonlocal used
         if idx in chosen_set:
             return False
@@ -318,11 +323,13 @@ class AnalysisService:
 
     @staticmethod
     def _summary_cache_key(paper_id: str, doc_hash: str, source_mode: str = "pdf_fulltext") -> str:
+        """Computes a versioned SHA-256 summary cache key bound to paper ID, hash, source mode, and model."""
         raw = f"{paper_id}|{doc_hash}|{source_mode}|{config.GEMINI_MODEL}|v7"
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
     @staticmethod
     def _lit_cache_key(topic: str, paper_ids: List[str], review_type: str) -> str:
+        """Computes a versioned SHA-256 cache key for a topic over an ordered list of paper IDs."""
         raw = f"{topic.strip().lower()}|{review_type}|{','.join(sorted(paper_ids))}|{config.GEMINI_MODEL}|v7"
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
@@ -355,10 +362,21 @@ class AnalysisService:
         norm_text = re.sub(r"(\d)\s+%", r"\1%", text or "")
         candidates = re.findall(r"\b\d+(?:\.\d+)?%|\b0\.\d{2,4}\b", norm_text)
         ev_low = re.sub(r"(\d)\s+%", r"\1%", (source_corpus or "").lower())
-        return list(dict.fromkeys(
-            num for num in candidates
-            if num.rstrip("%") not in ev_low and num.lower() not in ev_low
-        ))
+        ungrounded: List[str] = []
+        for num in candidates:
+            variants = {num.lower(), num.rstrip("%").lower()}
+            if num.startswith("0.") and "%" not in num:
+                pct = f"{float(num) * 100:.4f}".rstrip("0").rstrip(".")
+                variants.update({pct, f"{pct}%", f"{float(num) * 100:.2f}", f"{float(num) * 100:.2f}%"})
+            elif num.endswith("%"):
+                try:
+                    dec = f"{float(num.rstrip('%')) / 100.0:.4f}".rstrip("0").rstrip(".")
+                    variants.add(dec)
+                except ValueError:
+                    pass
+            if not any(v in ev_low for v in variants):
+                ungrounded.append(num)
+        return list(dict.fromkeys(ungrounded))
 
     def _verify_and_correct_summary(
         self,
@@ -383,6 +401,7 @@ class AnalysisService:
         base_own = re.sub(r"v\d+$", "", cid)
 
         def _audit_local(payload: Dict[str, Any]) -> Tuple[List[str], List[Dict[str, Any]], bool]:
+            """Verifies numeric grounding, foreign arXiv IDs, and page citations locally."""
             issues: List[str] = []
             text_blob = json.dumps(payload, ensure_ascii=False)
             bad_nums = self._find_ungrounded_numbers(text_blob, source_corpus)
@@ -474,7 +493,7 @@ class AnalysisService:
                     ),
                     system_instruction="You are ResearchX, correcting an academic paper summary while preserving all verified schema fields.",
                     temperature=0.05,
-                    max_output_tokens=4096,
+                    max_output_tokens=2800 if ai_engine.is_groq_configured() else 4096,
                 )
                 has_valid_body = isinstance(regen, dict) and _is_meaningful(regen.get("executive_summary")) and any(
                     _is_meaningful(regen.get(k)) for k, _, _ in INDIVIDUAL_SECTION_DEFS
@@ -582,24 +601,32 @@ class AnalysisService:
                 ).fetchone()
                 if row:
                     cached = json.loads(row["summary_json"])
-                    cached["cached"] = True
-                    cached["canonical_id"] = cid
-                    cached["upload_id"] = meta.get("upload_id")
-                    cm = cached.setdefault("paper_metadata", {})
-                    cm["canonical_id"] = cid
-                    cm["upload_id"] = meta.get("upload_id")
-                    cm["is_uploaded"] = bool(meta.get("is_uploaded") or cid.startswith("upload_"))
-                    if meta.get("affiliations"):
-                        cm["affiliations"] = meta["affiliations"]
-                    if meta.get("source_type"):
-                        cm["source_type"] = meta["source_type"]
-                    if meta.get("sources"):
-                        cm["sources"] = meta["sources"]
-                    cached["processing_time_ms"] = round((time.time() - t0) * 1000, 1)
-                    return cached
+                    if source_mode != "pdf_fulltext" or len(cached.get("sections", [])) > 0:
+                        cached["cached"] = True
+                        cached["canonical_id"] = cid
+                        cached["upload_id"] = meta.get("upload_id")
+                        cm = cached.setdefault("paper_metadata", {})
+                        cm["canonical_id"] = cid
+                        cm["upload_id"] = meta.get("upload_id")
+                        cm["is_uploaded"] = bool(meta.get("is_uploaded") or cid.startswith("upload_"))
+                        if meta.get("affiliations"):
+                            cm["affiliations"] = meta["affiliations"]
+                        if meta.get("source_type"):
+                            cm["source_type"] = meta["source_type"]
+                        if meta.get("sources"):
+                            cm["sources"] = meta["sources"]
+                        cached["provider_telemetry"] = {
+                            "status": "CACHED",
+                            "provider_used": "cache",
+                            "fallback_used": False,
+                            "success": True,
+                        }
+                        cached["processing_time_ms"] = round((time.time() - t0) * 1000, 1)
+                        return cached
 
         all_chunks = RAGEngine.validate_chunks_belong_to_selection(all_chunks, [cid])
-        selected_chunks = _select_representative_chunks(all_chunks, max_chars=34000)
+        chunk_budget = 15000 if ai_engine.is_groq_configured() else 34000
+        selected_chunks = _select_representative_chunks(all_chunks, max_chars=chunk_budget)
         evidence_block = "\n\n".join(
             (
                 f"[Page {ch['page_number']} | Section: {ch['section_name']}]\n{ch['text']}"
@@ -732,7 +759,7 @@ Return ONLY a valid JSON object matching this exact schema (use null or [] for A
             prompt=prompt,
             system_instruction="You are ResearchX, an academic analyst returning strictly source-faithful, table-verified structured JSON.",
             temperature=0.1,
-            max_output_tokens=4096,
+            max_output_tokens=2800 if ai_engine.is_groq_configured() else 4096,
         )
 
         verified_raw, verification_meta = self._verify_and_correct_summary(
@@ -744,6 +771,34 @@ Return ONLY a valid JSON object matching this exact schema (use null or [] for A
             draft=draft,
             source_mode=source_mode,
         )
+
+        # Deterministic hydration ONLY when full-PDF model returned study_profile without repeating top-level keys
+        if not is_abstract_only and isinstance(verified_raw.get("study_profile"), dict):
+            sp = verified_raw["study_profile"]
+            if not any(_is_meaningful(verified_raw.get(k)) for k, _, _ in INDIVIDUAL_SECTION_DEFS):
+                if _is_meaningful(sp.get("research_task")):
+                    verified_raw["research_problem"] = str(sp["research_task"]).strip()
+                ds_names = ", ".join(sp["dataset_name"]) if isinstance(sp.get("dataset_name"), list) else str(sp.get("dataset_name") or "")
+                ds_desc = f"{ds_names} ({sp.get('dataset_size') or ''}; Classes: {sp.get('classes') or ''})".strip()
+                if _is_meaningful(ds_names) or _is_meaningful(sp.get("dataset_size")):
+                    verified_raw["dataset_description"] = ds_desc
+                if _is_meaningful(sp.get("experimental_setup")):
+                    verified_raw["experimental_setup"] = str(sp["experimental_setup"]).strip()
+                if isinstance(sp.get("models_evaluated"), list) and sp["models_evaluated"]:
+                    verified_raw["models_and_algorithms"] = [
+                        {"name": str(m).strip(), "purpose": "Evaluated architecture in study", "why_used": "Benchmarked in reported experiments"}
+                        for m in sp["models_evaluated"]
+                        if _is_meaningful(m)
+                    ]
+                if isinstance(sp.get("metrics"), list) and sp["metrics"]:
+                    verified_raw["evaluation_metrics"] = [str(m).strip() for m in sp["metrics"] if _is_meaningful(m)]
+                if _is_meaningful(sp.get("main_results_with_context")):
+                    verified_raw["experimental_results"] = [str(sp["main_results_with_context"]).strip()]
+                if _is_meaningful(sp.get("limitations")):
+                    verified_raw["limitations"] = {
+                        "author_reported": [str(sp["limitations"]).strip()],
+                        "evidence_supported": [],
+                    }
 
         # Build dynamically numbered body sections (omitting unsupported sections cleanly)
         visible_sections: List[Dict[str, Any]] = []
@@ -857,6 +912,8 @@ Return ONLY a valid JSON object matching this exact schema (use null or [] for A
         if is_detected_survey:
             profile["study_type"] = "Survey / Literature Review"
 
+        tel = ai_engine.get_last_telemetry()
+        used_model = (tel.get("model_name") or ai_engine.model_name or config.GEMINI_MODEL)
         result = {
             "paper_id": cid,
             "canonical_id": cid,
@@ -865,7 +922,8 @@ Return ONLY a valid JSON object matching this exact schema (use null or [] for A
             "source_mode": source_mode,
             "source_label": source_label,
             "page_citations_allowed": not is_abstract_only,
-            "model_used": config.GEMINI_MODEL,
+            "model_used": used_model,
+            "provider_telemetry": tel,
             "cached": False,
             "processing_time_ms": round((time.time() - t0) * 1000, 1),
             "paper_metadata": {
@@ -1015,7 +1073,13 @@ Return ONLY a valid JSON object matching this exact schema (use null or [] for A
                     max_output_tokens=4096,
                 )
                 if isinstance(regen, dict) and _is_meaningful(regen.get("executive_summary")) and _is_meaningful(regen.get("introduction")):
-                    final_body = dict(regen)
+                    # Merge omitted non-flagged keys from draft_clean so trailing schema sections
+                    # are never silently lost if regeneration omits them near token boundaries.
+                    merged_body = dict(regen)
+                    for orig_k, orig_v in draft_clean.items():
+                        if orig_k not in merged_body:
+                            merged_body[orig_k] = orig_v
+                    final_body = merged_body
                     re_blob = json.dumps(final_body, ensure_ascii=False)
                     issues = self._find_ungrounded_numbers(re_blob, digest_corpus)
             except Exception:
@@ -1078,6 +1142,12 @@ Return ONLY a valid JSON object matching this exact schema (use null or [] for A
                 if row:
                     cached = json.loads(row["review_json"])
                     cached["cached"] = True
+                    cached["provider_telemetry"] = {
+                        "status": "CACHED",
+                        "provider_used": "cache",
+                        "fallback_used": False,
+                        "success": True,
+                    }
                     cached["processing_time_ms"] = round((time.time() - t0) * 1000, 1)
                     return cached
 
@@ -1291,13 +1361,16 @@ Return ONLY a valid JSON object matching this exact schema (set null or [] when 
             else:
                 unavailable_sections.append(key)
 
+        lit_tel = ai_engine.get_last_telemetry()
+        lit_model = (lit_tel.get("model_name") or ai_engine.model_name or config.GEMINI_MODEL)
         result = {
             "topic": query,
             "review_type": review_type,
             "title": f"{review_type}: {query.strip()}",
             "review_scope": str(body.get("review_scope") or f"{review_type} analyzing {len(processed)} selected papers.").strip(),
             "generated_date": time.strftime("%Y-%m-%d"),
-            "model_used": config.GEMINI_MODEL,
+            "model_used": lit_model,
+            "provider_telemetry": lit_tel,
             "cached": False,
             "processing_time_ms": round((time.time() - t0) * 1000, 1),
             "selected_paper_ids": clean_ids,
@@ -1407,6 +1480,7 @@ Return ONLY a valid JSON object matching this exact schema (set null or [] when 
         hdr_cell_style = ParagraphStyle("RXHdrCell", parent=styles["Normal"], fontSize=6.6, leading=8.6, textColor=colors.white, wordWrap="CJK")
 
         def _esc(text: Any) -> str:
+            """Strips simple Markdown markers and escapes XML entities for ReportLab Paragraphs."""
             s = str(text or "").replace("**", "").replace("### ", "").replace("## ", "")
             return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 

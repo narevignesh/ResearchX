@@ -157,6 +157,13 @@ class DatasetManager:
     """Manages Kaggle arXiv dataset validation, SQLite/FTS5 storage, and FAISS vector indexing."""
 
     def __init__(self, db_path: Optional[Path] = None, csv_path: Optional[Path] = None):
+        """
+        Initializes dataset storage paths and ensures the SQLite schema exists.
+
+        Args:
+            db_path: Optional SQLite path override.
+            csv_path: Optional raw arXiv CSV path override.
+        """
         self.db_path = db_path or config.DATABASE_PATH
         self.csv_path = csv_path or config.DATASET_PATH
         self.faiss_index_path = config.FAISS_INDEX_PATH
@@ -635,6 +642,7 @@ dataset_manager = DatasetManager()
 
 
 def _cli():
+    """Command-line entry point for CSV ingestion, optional FAISS indexing, and DB stats."""
     parser = argparse.ArgumentParser(description="ResearchX Dataset & FAISS Index Builder")
     parser.add_argument("--ingest", action="store_true", help="Ingest complete Kaggle CSV into SQLite & FTS5")
     parser.add_argument("--build-faiss", action="store_true", help="Build Sentence-Transformer FAISS vector index")
