@@ -37,6 +37,26 @@ class DocumentIsolationError(RuntimeError):
     """Raised if retrieved chunks ever violate single-paper isolation invariants."""
 
 
+_RAG_STOPWORDS = frozenset({
+    "a", "an", "the", "and", "or", "for", "of", "on", "in", "to", "from", "with", "by",
+    "at", "as", "is", "are", "was", "were", "be", "been", "being", "that", "this", "these",
+    "those", "which", "what", "who", "whom", "where", "when", "why", "how", "did", "does",
+    "do", "have", "has", "had", "can", "could", "would", "should", "will", "may", "might",
+    "about", "between", "into", "through", "during", "after", "before", "under", "over",
+    "such", "their", "its", "they", "it", "we", "our", "you", "your", "paper", "study",
+    "authors", "author", "work", "research", "used", "using", "use", "mentioned", "mention",
+    "reported", "report", "achieved", "achieve", "follow", "followed", "following",
+})
+
+_SECTION_INTENT_HINTS = (
+    ({"limitation", "limitations", "drawback", "drawbacks", "shortcoming", "weakness"}, ("limitation", "discussion", "conclusion")),
+    ({"future", "direction", "directions", "scope"}, ("future", "conclusion", "discussion")),
+    ({"dataset", "datasets", "corpus", "images", "samples", "split"}, ("dataset", "data", "material", "experiment")),
+    ({"accuracy", "result", "results", "f1", "precision", "recall", "auc", "map", "latency", "score", "scores"}, ("result", "experiment", "evaluation", "ablation", "table")),
+    ({"setup", "hyperparameter", "hyperparameters", "epoch", "epochs", "optimizer", "architecture", "method", "methodology"}, ("method", "methodology", "experiment", "setup", "architecture", "implementation")),
+)
+
+
 class DocumentVectorStore:
     """Manages isolated per-paper chunk stores (Sentence-Transformer FAISS + BM25Okapi)."""
 
@@ -55,8 +75,22 @@ class DocumentVectorStore:
 
     @staticmethod
     def _tokenize(text: str) -> List[str]:
-        """Tokenizes text into lowercase alphanumeric/hyphen terms for BM25 chunk scoring."""
-        return re.findall(r"[a-zA-Z0-9\-]+", (text or "").lower())
+        """Tokenizes text into lowercase terms, removing stopwords and expanding hyphenated compounds."""
+        raw = re.findall(r"[a-zA-Z0-9]+(?:[-.][a-zA-Z0-9]+)*", (text or "").lower())
+        tokens: List[str] = []
+        for tok in raw:
+            if tok in _RAG_STOPWORDS or len(tok) < 2:
+                continue
+            tokens.append(tok)
+            if "-" in tok:
+                parts = [p for p in tok.split("-") if len(p) >= 2 and p not in _RAG_STOPWORDS]
+                tokens.extend(parts)
+                joined = tok.replace("-", "")
+                if len(joined) >= 4:
+                    tokens.append(joined)
+        if not tokens and raw:
+            return raw
+        return tokens
 
     def _build_store_from_chunks(
         self, paper_id: str, doc_hash: str, chunks: List[Dict[str, Any]], source_mode: str
@@ -83,7 +117,7 @@ class DocumentVectorStore:
                 )
 
         texts = [ch["text"] for ch in chunks]
-        embeddings = embedding_service.encode(texts, batch_size=32)
+        embeddings = embedding_service.encode(texts, batch_size=32, max_seq_length=config.RAG_EMBEDDING_MAX_SEQ_LENGTH)
 
         index = faiss.IndexFlatIP(config.EMBEDDING_DIM)
         index.add(embeddings)
@@ -247,29 +281,43 @@ class DocumentVectorStore:
                     f"Aborted retrieval: foreign chunk detected inside store '{cid}'."
                 )
 
-        # 1. Dense semantic search via Sentence-Transformer FAISS
-        q_vec = embedding_service.encode([query])
-        sims, indices = store["faiss_index"].search(q_vec, min(top_k * 3, n_chunks))
+        # 1. Dense semantic search via Sentence-Transformer FAISS (full paper coverage for <= 250 chunks)
+        cand_k = n_chunks if n_chunks <= 250 else min(max(top_k * 8, 48), n_chunks)
+        q_vec = embedding_service.encode([query], max_seq_length=config.RAG_EMBEDDING_MAX_SEQ_LENGTH)
+        sims, indices = store["faiss_index"].search(q_vec, cand_k)
         sem_ranks = {int(idx): rank + 1 for rank, idx in enumerate(indices[0]) if idx >= 0}
         sem_scores = {int(idx): float(sim) for idx, sim in zip(indices[0], sims[0]) if idx >= 0}
 
-        # 2. BM25 lexical search
+        # 2. BM25 lexical search with stopword removal and hyphen expansion
         bm25_ranks: Dict[int, int] = {}
         if store["bm25"] is not None:
             q_toks = self._tokenize(query)
             scores = store["bm25"].get_scores(q_toks)
             ranked = np.argsort(-scores)
-            for rank, idx in enumerate(ranked[: min(top_k * 3, n_chunks)], 1):
+            for rank, idx in enumerate(ranked[:cand_k], 1):
                 if scores[idx] > 0:
                     bm25_ranks[int(idx)] = rank
 
-        # 3. Reciprocal Rank Fusion
+        # Identify section-intent keywords for light provenance alignment bonus
+        q_words = set(re.findall(r"[a-z0-9]+", (query or "").lower()))
+        target_sec_stems = tuple(
+            stem
+            for q_set, stems in _SECTION_INTENT_HINTS
+            if (q_words & q_set)
+            for stem in stems
+        )
+
+        # 3. Reciprocal Rank Fusion over full document candidate coverage
         rrf_k = config.RRF_K
         fused = []
         for idx in range(n_chunks):
             s_r = sem_ranks.get(idx, n_chunks + 50)
             b_r = bm25_ranks.get(idx, n_chunks + 50)
             rrf = (1.0 / (rrf_k + s_r)) + (1.0 / (rrf_k + b_r))
+            if target_sec_stems:
+                sec_low = (chunks[idx].get("section_name") or "").lower()
+                if any(st in sec_low for st in target_sec_stems):
+                    rrf += 0.0025
             fused.append((rrf, sem_scores.get(idx, 0.0), idx))
 
         fused.sort(key=lambda x: (x[0], x[1]), reverse=True)
@@ -362,6 +410,7 @@ class RAGEngine:
             temperature=0.25,
             max_output_tokens=1500,
             thinking_level="medium",
+            prefer_fast=True,
         )
         return {
             "mode": "general",
@@ -500,6 +549,7 @@ class RAGEngine:
                     temperature=0.05,
                     max_output_tokens=500,
                     thinking_level="low",
+                    prefer_fast=True,
                 )
                 extra_bad = [str(x).strip() for x in (ver.get("unsupported_claims") or []) if str(x).strip()]
                 if ver.get("supported") is False and extra_bad:
@@ -624,6 +674,7 @@ class RAGEngine:
             temperature=0.1,
             max_output_tokens=1800,
             thinking_level="medium",
+            prefer_fast=True,
         )
         verified_data, verification_meta = self._verify_and_correct_chat_answer(
             question=question,

@@ -196,16 +196,15 @@ def format_author_year(authors: str, pub_date: str) -> str:
 
 
 def _score_chunk(text: str) -> int:
-    """Scores a chunk by research evidence density (tables, metrics, limitations, publication notes)."""
+    """Scores a chunk by domain-neutral academic evidence density (tables, metrics, limitations, methods)."""
     tl = text.lower()
     terms = (
-        ("table ", 5), ("confusion matrix", 5), ("accuracy", 3), ("%", 2),
-        ("dataset", 3), ("limitation", 4), ("conclusion", 4), ("discrepanc", 3),
-        ("efficientnet", 2), ("mobilenet", 2), ("vgg", 2), ("googlenet", 2),
-        ("alexnet", 2), ("inception", 2), ("parameter", 3), ("latency", 3),
-        ("epoch", 2), ("split", 2), ("presented at", 5), ("doi", 4),
-        ("published", 3), ("survey", 3), ("review", 2), ("plantvillage", 2),
-        ("online", 2), ("geranium", 2), ("f1", 2),
+        ("table ", 5), ("confusion matrix", 5), ("ablation", 4), ("accuracy", 3), ("%", 2),
+        ("dataset", 3), ("benchmark", 3), ("limitation", 4), ("conclusion", 4), ("discrepanc", 3),
+        ("methodology", 3), ("architecture", 3), ("parameter", 3), ("latency", 3),
+        ("epoch", 2), ("split", 2), ("precision", 2), ("recall", 2), ("f1", 2),
+        ("presented at", 5), ("doi", 4), ("published", 3), ("survey", 3), ("review", 2),
+        ("baseline", 3), ("evaluation", 3), ("experiment", 3),
     )
     score = sum(w for term, w in terms if term in tl)
     # Bonus for multi-number result rows / tables
@@ -265,13 +264,13 @@ def _select_representative_chunks(chunks: List[Dict[str, Any]], max_chars: int =
         used += t_len
         return True
 
-    # Stage 1: Page 1 opening chunks (up to 4 chunks covering title, PDF author list, DOI, abstract)
+    # Stage 1: Page 1 opening chunks (up to 2 chunks covering title, PDF author list, DOI, abstract)
     p1_count = 0
     for i, ch in enumerate(chunks):
         if ch.get("page_number") in (1, None):
             if _try_add(i):
                 p1_count += 1
-            if p1_count >= 4:
+            if p1_count >= 2:
                 break
         elif i < 2:
             _try_add(i)
@@ -346,12 +345,16 @@ def _build_hierarchical_context(
 
     band_size = max(1, len(unselected) // 2)
     band_notes: List[str] = []
-    for band_idx in range(0, len(unselected), band_size):
-        band = unselected[band_idx : band_idx + band_size][:10]
+    max_bands = 1 if ai_engine.is_groq_configured() else 2
+    band_groups = [unselected[band_idx : band_idx + band_size] for band_idx in range(0, len(unselected), band_size)]
+    if max_bands == 1 and len(band_groups) > 1:
+        band_groups = [unselected]
+    for band_slice in band_groups:
+        band = sorted(band_slice, key=lambda c: _score_chunk(c.get("text", "")), reverse=True)[:10]
         band_txt = "\n".join(
             f"[Page {c.get('page_number')} | {c.get('section_name')}] {c.get('text', '')}"
             for c in band
-        )[:9000]
+        )[:5500 if ai_engine.is_groq_configured() else 9000]
         try:
             note_obj = ai_engine.generate_json(
                 prompt=(
@@ -363,6 +366,7 @@ def _build_hierarchical_context(
                 system_instruction="You extract exact scientific facts without inventing numbers or citations.",
                 temperature=0.05,
                 max_output_tokens=700,
+                prefer_fast=True,
             )
             notes = _clean_list(note_obj.get("notes"))
             if notes:
@@ -511,8 +515,8 @@ class AnalysisService:
                 ver = ai_engine.generate_json(
                     prompt=(
                         f"Paper Title: {meta['title']} (ID: {cid}, Source Mode: {source_mode})\n"
-                        f"=== VERIFIED SOURCE TEXT ===\n{evidence_block[:7500 if ai_engine.is_groq_configured() else 16000]}\n\n"
-                        f"=== GENERATED DRAFT SUMMARY ===\n{json.dumps(draft, ensure_ascii=False)[:4500 if ai_engine.is_groq_configured() else 8500]}\n\n"
+                        f"=== VERIFIED SOURCE TEXT ===\n{evidence_block[:5200 if ai_engine.is_groq_configured() else 16000]}\n\n"
+                        f"=== GENERATED DRAFT SUMMARY ===\n{json.dumps(draft, ensure_ascii=False)[:4200 if ai_engine.is_groq_configured() else 14000]}\n\n"
                         "Verify model names, datasets, sample sizes, evaluation metrics, numeric results, "
                         "and author vs. cited-work attribution strictly against VERIFIED SOURCE TEXT.\n"
                         "- Note: Catalog metadata dates (e.g. arXiv posting date) are valid metadata and should NOT be flagged as unsupported.\n"
@@ -524,6 +528,7 @@ class AnalysisService:
                     system_instruction="You are a strict academic fact-checker verifying source faithfulness.",
                     temperature=0.05,
                     max_output_tokens=600,
+                    prefer_fast=True,
                 )
                 flagged = _clean_list(ver.get("unsupported_claims"))
                 omit_keys = [str(k).strip() for k in (ver.get("sections_to_omit") or []) if str(k).strip()]
@@ -542,27 +547,30 @@ class AnalysisService:
                 regen = ai_engine.generate_json(
                     prompt=(
                         f"Title: {meta['title']}\nID: {cid}\nSource Mode: {source_mode}\n"
-                        f"=== VERIFIED SOURCE TEXT ===\n{evidence_block[:7500 if ai_engine.is_groq_configured() else 16000]}\n\n"
-                        f"=== PREVIOUS DRAFT JSON ===\n{json.dumps(draft_clean, ensure_ascii=False)[:4500 if ai_engine.is_groq_configured() else 7500]}\n\n"
+                        f"=== VERIFIED SOURCE TEXT ===\n{evidence_block[:8500 if ai_engine.is_groq_configured() else 16000]}\n\n"
+                        f"=== PREVIOUS DRAFT JSON ===\n{json.dumps(draft_clean, ensure_ascii=False)[:6800 if ai_engine.is_groq_configured() else 14000]}\n\n"
                         "Issues found in the previous draft:\n"
                         + "\n".join(f"- {x}" for x in ver_issues[:6])
                         + "\n\nRepair ONLY the flagged issues and return the COMPLETE JSON object using the EXACT SAME schema keys "
-                        "(preserve `executive_summary`, `study_profile`, and all verified sections; set ONLY unsupported sections to null or [])."
+                        "(preserve `executive_summary`, `study_profile`, `experimental_results`, and all verified sections; set ONLY unsupported sections to null or [])."
                     ),
                     system_instruction="You are ResearchX, correcting an academic paper summary while preserving all verified schema fields.",
                     temperature=0.05,
-                    max_output_tokens=2600 if ai_engine.is_groq_configured() else 4096,
+                    max_output_tokens=2800 if ai_engine.is_groq_configured() else 4096,
                 )
                 draft_sec_count = sum(1 for k, _, _ in INDIVIDUAL_SECTION_DEFS if _is_meaningful(draft_clean.get(k)))
                 regen_sec_count = sum(1 for k, _, _ in INDIVIDUAL_SECTION_DEFS if _is_meaningful(regen.get(k))) if isinstance(regen, dict) else 0
                 has_valid_body = isinstance(regen, dict) and _is_meaningful(regen.get("executive_summary")) and regen_sec_count > 0
                 if has_valid_body:
-                    if regen_sec_count >= draft_sec_count or regen_sec_count >= 8:
+                    if regen_sec_count >= draft_sec_count and isinstance(regen.get("study_profile"), dict) and regen.get("study_profile"):
                         merged = dict(regen)
                     else:
+                        # Never let a shorter/partial regeneration overwrite existing verified sections or study_profile
                         merged = dict(draft_clean)
                         for k, v in regen.items():
                             if _is_meaningful(v):
+                                if k == "study_profile" and isinstance(v, dict) and not v:
+                                    continue
                                 merged[k] = v
                     re_issues, re_cits, re_cit_ok = _audit_local(merged)
                     final_raw = merged
@@ -693,7 +701,7 @@ class AnalysisService:
                 ).fetchone()
                 if row:
                     cached = json.loads(row["summary_json"])
-                    if source_mode != "pdf_fulltext" or len(cached.get("sections", [])) > 0:
+                    if source_mode != "pdf_fulltext" or len(cached.get("sections", [])) >= 6:
                         cached["cached"] = True
                         cached["canonical_id"] = cid
                         cached["upload_id"] = meta.get("upload_id")
@@ -717,7 +725,7 @@ class AnalysisService:
                         return cached
 
         all_chunks = RAGEngine.validate_chunks_belong_to_selection(all_chunks, [cid])
-        chunk_budget = 7500 if ai_engine.is_groq_configured() else 26000
+        chunk_budget = 6800 if ai_engine.is_groq_configured() else 26000
         selected_chunks = _select_representative_chunks(all_chunks, max_chars=chunk_budget)
         evidence_block = _build_hierarchical_context(
             all_chunks=all_chunks,
@@ -802,7 +810,7 @@ Source Type: {"Original Uploaded PDF" if is_uploaded else "Full PDF Extracted"}
 Return ONLY a valid JSON object matching this exact schema. Populate `executive_summary` and ALL 14 body sections (`research_background` through `technical_terms`), plus `citations` and `study_profile`, using concrete evidence from the excerpts. Keep the ENTIRE JSON compact (under 7,000 characters: 2-3 crisp bullets of <=28 words per list section, 2-3 sentences per prose section, max 4 citations) so all sections fit cleanly without truncation.
 CRITICAL ACADEMIC RULES:
 - Never equate F1 score with accuracy: if metrics appear, define F1 = 2*(Precision*Recall)/(Precision+Recall) as the harmonic mean of precision and recall, and explain accuracy, precision, recall, and F1 separately.
-- Separate controlled benchmark evaluations from external/online/field evaluations (e.g. never present 99.35% controlled vs 31.40% external as equivalent conditions); explain dataset leakage prevention (e.g. splitting same-leaf images) and restricted-subset conditions when reported.
+- Separate internal/controlled benchmark evaluations from external/real-world evaluations whenever both appear, and note any data-leakage precautions or subset restrictions explicitly reported by the authors.
 - Distinguish author-reported findings from system interpretation (`[Interpretation]`). Never repeat identical sentences across sections:
 {{
   "executive_summary": "Coherent 120-180 word high-level narrative covering the core research goal, study type, primary datasets/models, key quantitative outcomes with evaluation context (controlled vs external / abstract vs table), and main conclusion.",
@@ -819,7 +827,7 @@ CRITICAL ACADEMIC RULES:
   "experimental_results": ["ALL key quantitative outcomes from text & tables with exact numbers, split/condition context, and [Page X, Section/Table] citations. Clearly distinguish controlled vs external/restricted results and primary vs cited survey results!"],
   "key_contributions": ["Concrete advantages and scientific/engineering contributions claimed by the authors"],
   "limitations": {{
-    "author_reported": ["Limitations explicitly acknowledged by the authors (e.g. single-leaf homogeneous-background constraint)"],
+    "author_reported": ["Limitations explicitly acknowledged by the authors in the source text"],
     "evidence_supported": ["Scope or generalization limitation directly observable from dataset/setup, prefixed with 'Interpretation:'"]
   }},
   "future_research_directions": ["Author-stated future scope and directions"],
@@ -849,7 +857,7 @@ CRITICAL ACADEMIC RULES:
             prompt=prompt,
             system_instruction="You are ResearchX, an academic analyst returning strictly source-faithful, table-verified structured JSON.",
             temperature=0.1,
-            max_output_tokens=2600 if ai_engine.is_groq_configured() else 4096,
+            max_output_tokens=2200 if ai_engine.is_groq_configured() else 4096,
         )
 
         verified_raw, verification_meta = self._verify_and_correct_summary(
@@ -1047,20 +1055,21 @@ CRITICAL ACADEMIC RULES:
             "verification": verification_meta,
         }
 
-        with db_session() as conn:
-            conn.execute(
-                """
-                INSERT OR REPLACE INTO summary_cache
-                (cache_key, paper_id, document_hash, model_name, summary_json, created_at)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """,
-                (cache_key, cid, doc_hash, config.GEMINI_MODEL, json.dumps(result), time.time()),
-            )
+        if len(visible_sections) >= 6 or is_abstract_only:
+            with db_session() as conn:
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO summary_cache
+                    (cache_key, paper_id, document_hash, model_name, summary_json, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (cache_key, cid, doc_hash, config.GEMINI_MODEL, json.dumps(result), time.time()),
+                )
 
         return result
 
     def _summarize_papers_concurrently(
-        self, paper_ids: List[str], max_workers: int = 3
+        self, paper_ids: List[str], max_workers: int = 5
     ) -> Tuple[List[Dict[str, Any]], List[Dict[str, str]]]:
         """
         Independently summarizes papers with bounded concurrency while preserving exact input order
@@ -1134,6 +1143,7 @@ CRITICAL ACADEMIC RULES:
                     system_instruction="You are a strict systematic review peer reviewer verifying factual attribution and non-ranking rules.",
                     temperature=0.05,
                     max_output_tokens=600,
+                    prefer_fast=True,
                 )
                 flagged = _clean_list(ver.get("unsupported_claims"))
                 omit_secs = [str(x).strip() for x in (ver.get("unsupported_sections") or []) if str(x).strip()]
@@ -1373,11 +1383,11 @@ Selection record: {methodology_fact_str}
 
 STRICT ACADEMIC SYNTHESIS RULES (MANDATORY):
 1. Study-Type Consistency: Use the EXACT verified study-type counts ({counts_summary}). NEVER treat a Survey / Literature Review as a primary experimental study, and keep primary experimental findings separate from secondary metrics quoted by a survey.
-2. Source Percentages & Discrepancies: Report source percentages verbatim without silent alteration; if a paper reports percentages summing over 100% (e.g. 37% lab + 67% field = 104%), report both values and explicitly note the arithmetic discrepancy.
-3. Metric Split Separation: Label training, validation, test, and external-test metrics separately. NEVER compare training accuracy directly against independent test accuracy or controlled benchmarks against external/field evaluations as equivalent.
-4. Edge/Latency Claims: Distinguish stated latency or parameter thresholds (e.g. <75 ms, <1M params) from measured inference device/conditions; do NOT claim real-world edge satisfaction unless device benchmarks confirm it.
-5. No Unverified Generalizations: Do NOT claim all studies used ImageNet transfer learning or SGD/Adam unless each study confirms it. Distinguish original conference/journal publication years from later arXiv upload dates.
-6. Cross-Paper Synthesis & Evidence-Backed Gaps: Answer how methods evolved, dataset/real-world trade-offs (e.g. controlled vs external online vs greenhouse), accuracy-vs-efficiency trade-offs, and cite supporting Paper IDs for every research gap (explaining why unresolved, why it matters, and realistic direction).
+2. Source Percentages & Discrepancies: Report source numbers and percentages verbatim without silent alteration; if any study reports arithmetic discrepancies or abstract-vs-table gaps, preserve both values and note the discrepancy explicitly.
+3. Metric Split Separation: Label training, validation, test, and external-test metrics separately. NEVER compare training accuracy directly against independent test accuracy or controlled benchmarks against external evaluations as equivalent.
+4. Resource/Latency Claims: Distinguish author-stated targets or design thresholds from actual measured runtime benchmarks and hardware conditions.
+5. No Unverified Generalizations: Never assume shared transfer-learning backbones, pretraining sources, or optimizers across studies unless each individual paper explicitly confirms them. Distinguish original conference/journal publication years from later arXiv upload dates.
+6. Cross-Paper Synthesis & Evidence-Backed Gaps: Synthesize methodological evolution, dataset acquisition differences, accuracy-vs-efficiency trade-offs, and cite supporting Paper IDs for every research gap (explaining why unresolved, why it matters, and a realistic direction).
 
 Return ONLY a valid JSON object matching this exact schema (set null or [] when evidence across these studies is insufficient; NEVER invent external papers, screening numbers, or false cross-dataset rankings):
 {{
@@ -1386,11 +1396,11 @@ Return ONLY a valid JSON object matching this exact schema (set null or [] when 
   "introduction": "Academic introduction framing '{query}' and the scientific/clinical/agronomic need.",
   "research_background": "Cross-paper domain background explaining how prior techniques evolved across these studies.",
   "research_problem": "Specific technical challenges, domain-shift bottlenecks, and dataset constraints motivating these papers.",
-  "thematic_analysis": "Cross-study thematic synthesis comparing shared ideas, dataset conditions (controlled vs mixed vs greenhouse vs external), and recurring findings across all {len(processed)} papers.",
-  "methodological_comparison": "Compare methodologies across the studies explaining why authors chose different architectures, preprocessing, and evaluation protocols (without assuming shared optimizers or transfer learning).",
-  "dataset_and_experimental_setup_comparison": "Compare exact datasets, image/sample counts, class counts, splits, and acquisition setups (flagging any source percentage discrepancies verbatim). Note surveys lack primary experimental datasets.",
-  "models_and_techniques_comparison": "Compare specific neural/ML models, lightweight architectures, feature extractors, and stated vs measured parameter/latency trade-offs.",
-  "experimental_results_comparison": "Interpret similarities, training-vs-test distinctions, controlled-vs-external domain shifts (e.g. external online vs greenhouse), and contradictory findings WITHOUT ranking incomparable datasets.",
+  "thematic_analysis": "Cross-study thematic synthesis comparing shared ideas, dataset conditions, and recurring findings across all {len(processed)} papers.",
+  "methodological_comparison": "Compare methodologies across the studies explaining why authors chose different architectures, preprocessing, and evaluation protocols.",
+  "dataset_and_experimental_setup_comparison": "Compare exact datasets, sample counts, class counts, splits, and acquisition setups (flagging any source discrepancies verbatim). Note surveys lack primary experimental datasets.",
+  "models_and_techniques_comparison": "Compare specific neural/ML models, feature extractors, and stated vs measured parameter/latency trade-offs.",
+  "experimental_results_comparison": "Interpret similarities, training-vs-test distinctions, controlled-vs-external domain shifts, and contradictory findings WITHOUT ranking incomparable datasets.",
   "strengths_and_limitations_synthesis": "Joint synthesis of demonstrated strengths vs. author-reported and evidence-supported limitations.",
   "research_gaps": ["[Supporting Paper IDs] Gap description — why unresolved, why it matters, and realistic direction"],
   "emerging_trends": ["Emerging architectural, lightweight edge, or domain-adaptation patterns visible across the studies"],
@@ -1402,7 +1412,7 @@ Return ONLY a valid JSON object matching this exact schema (set null or [] when 
             prompt=prompt,
             system_instruction="You are ResearchX, an academic review author strictly enforcing attribution, non-ranking across differing datasets, and source verification.",
             temperature=0.1,
-            max_output_tokens=4096,
+            max_output_tokens=2600 if ai_engine.is_groq_configured() else 4096,
         )
 
         body, lit_verification = self._verify_and_correct_literature_review(

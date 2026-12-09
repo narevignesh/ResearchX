@@ -122,6 +122,8 @@ class LLMProviderManager:
         """
         self.groq_api_key = (groq_api_key if groq_api_key is not None else config.GROQ_API_KEY).strip()
         self.groq_model = (groq_model or config.GROQ_MODEL).strip()
+        self.groq_fast_model = (getattr(config, "GROQ_FAST_MODEL", "openai/gpt-oss-20b") or "openai/gpt-oss-20b").strip()
+        self.groq_free_pool = tuple(getattr(config, "GROQ_FREE_MODEL_POOL", ("openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b")))
         self.hydrogen_api_key = (
             gemini_hydrogen_api_key if gemini_hydrogen_api_key is not None else config.GEMINI_HYDROGEN_API_KEY
         ).strip()
@@ -156,6 +158,7 @@ class LLMProviderManager:
         self._gemini_client: Optional[genai.Client] = None
         self._lock = threading.Lock()
         self._tls = threading.local()
+        self._groq_cooldowns: Dict[str, float] = {}
         self._stats: Dict[str, Any] = {
             "total_requests": 0,
             "successful_requests": 0,
@@ -419,18 +422,7 @@ class LLMProviderManager:
                 provider=provider,
             )
 
-        # Payload / context / TPM size overflow (zero retries -> fail over immediately to larger-window fallback)
-        if code_num == 413 or any(
-            k in low for k in ("request too large", "payload too large", "reduce your message", "context_length_exceeded", "tokens per minute")
-        ):
-            return LLMProviderError(
-                code="PROMPT_TOO_LARGE",
-                message=f"{provider.upper()} request exceeded provider token-size limit.",
-                status_code=413,
-                provider=provider,
-            )
-
-        # Rate limit vs exhausted daily quota
+        # Rate limit vs exhausted daily quota (must run before payload checks since Groq 429 text mentions 'tokens per minute')
         if code_num == 429 or "rate_limit" in low or "rate limit" in low or "resource_exhausted" in low or "quota" in low or "tokens per day" in low or "requests per day" in low:
             if any(k in low for k in ("per day", "requestsperday", "daily", "tokens per day")):
                 return LLMProviderError(
@@ -443,6 +435,17 @@ class LLMProviderManager:
                 code="RATE_LIMIT_EXCEEDED",
                 message=f"{provider.upper()} rate limit exceeded. Retrying or falling back.",
                 status_code=429,
+                provider=provider,
+            )
+
+        # Payload / context size overflow (zero retries -> fail over immediately to larger-window fallback)
+        if code_num == 413 or any(
+            k in low for k in ("request too large", "payload too large", "reduce your message", "context_length_exceeded")
+        ):
+            return LLMProviderError(
+                code="PROMPT_TOO_LARGE",
+                message=f"{provider.upper()} request exceeded provider token-size limit.",
+                status_code=413,
                 provider=provider,
             )
 
@@ -481,6 +484,37 @@ class LLMProviderManager:
         """Determines whether an error is transient and worth bounded retry."""
         return err.code in TRANSIENT_ERROR_CODES
 
+    def _ordered_groq_models(self, prefer_fast: bool = False) -> List[str]:
+        """Returns free Groq models ordered by task speed/preference, moving currently rate-limited models last."""
+        base_order = (
+            [self.groq_fast_model, self.groq_model, *self.groq_free_pool]
+            if prefer_fast
+            else [self.groq_model, self.groq_fast_model, *self.groq_free_pool]
+        )
+        deduped = list(dict.fromkeys(m for m in base_order if m))
+        now = time.monotonic()
+        with self._lock:
+            ready = [m for m in deduped if self._groq_cooldowns.get(m, 0.0) <= now]
+            cooled = sorted(
+                (m for m in deduped if self._groq_cooldowns.get(m, 0.0) > now),
+                key=lambda m: self._groq_cooldowns.get(m, 0.0),
+            )
+        return ready + cooled
+
+    @staticmethod
+    def _parse_retry_after_seconds(err_text: str) -> Optional[float]:
+        """Parses Groq's 'Please try again in X.Xs / Xms' hint when present."""
+        m = re.search(r"try again in\s+([0-9]+(?:\.[0-9]+)?)\s*(ms|s)\b", err_text or "", re.IGNORECASE)
+        if not m:
+            return None
+        val = float(m.group(1))
+        return (val / 1000.0) if m.group(2).lower() == "ms" else val
+
+    def _mark_groq_cooldown(self, model_id: str, seconds: float = 12.0) -> None:
+        """Temporarily deprioritizes a rate-limited Groq model across worker threads."""
+        with self._lock:
+            self._groq_cooldowns[model_id] = max(self._groq_cooldowns.get(model_id, 0.0), time.monotonic() + max(0.5, seconds))
+
     def _call_groq_once(
         self,
         prompt: str,
@@ -490,7 +524,8 @@ class LLMProviderManager:
         response_mime_type: Optional[str],
     ) -> str:
         """
-        Executes a single non-streaming Groq chat completion call.
+        Executes a single non-streaming Groq chat completion call, automatically routing
+        across available free Groq models when a bucket hits rate or payload limits.
 
         Args:
             prompt: User or task prompt content.
@@ -510,59 +545,73 @@ class LLMProviderManager:
         if system_instruction:
             messages.append({"role": "system", "content": system_instruction})
         user_content = prompt
-        effective_max_tokens = int(max_output_tokens)
-        # Reasoning models (e.g., gpt-oss-120b) share max_tokens with hidden chain-of-thought;
-        # setting reasoning_effort='low' and enforcing minimum token floors prevents empty JSON outputs.
-        if "gpt-oss" in self.groq_model.lower():
-            effective_max_tokens = max(effective_max_tokens, 2048 if response_mime_type == "application/json" else 512)
-        kwargs: Dict[str, Any] = {
-            "model": self.groq_model,
-            "messages": messages + [{"role": "user", "content": user_content}],
-            "temperature": temperature,
-            "max_tokens": effective_max_tokens,
-        }
-        if "gpt-oss" in self.groq_model.lower():
-            kwargs["reasoning_effort"] = "low"
-        if response_mime_type == "application/json":
-            kwargs["response_format"] = {"type": "json_object"}
-            # Groq's json_object mode rejects prompts that do not explicitly mention 'json'
-            if "json" not in user_content.lower():
-                kwargs["messages"][-1]["content"] = user_content + "\nReturn a single valid JSON object."
+        if response_mime_type == "application/json" and "json" not in user_content.lower():
+            user_content = user_content + "\nReturn a single valid JSON object."
 
-        try:
-            resp = client.chat.completions.create(**kwargs)
-        except Exception as exc:
-            err_low = str(exc).lower()
-            is_retry_or_quota = any(
-                tok in err_low for tok in ("429", "413", "502", "503", "rate_limit", "tokens per minute", "too large")
-            )
-            alt_models = [
-                m for m in ("qwen/qwen3.8-27b", "openai/gpt-oss-20b")
-                if m.lower() != self.groq_model.lower()
-            ]
-            if is_retry_or_quota and alt_models:
-                resp = None
-                last_alt_exc: Exception = exc
-                for alt_m in alt_models:
+        prefer_fast = bool(getattr(self._tls, "prefer_fast_groq", False))
+        candidates = self._ordered_groq_models(prefer_fast=prefer_fast) or [self.groq_model]
+
+        resp = None
+        chosen_model = candidates[0]
+        last_exc: Optional[Exception] = None
+        rate_exc: Optional[Exception] = None
+        for idx_m, cand_model in enumerate(candidates):
+            effective_max_tokens = int(max_output_tokens)
+            # Reasoning models (e.g., gpt-oss-20b, gpt-oss-120b, qwen3.8-27b) consume internal thinking
+            # tokens inside max_tokens; keep generous floors so JSON closes cleanly without json_validate_failed.
+            if "gpt-oss" in cand_model.lower() or "qwen3" in cand_model.lower():
+                effective_max_tokens = max(effective_max_tokens, 1800 if response_mime_type == "application/json" else 768)
+            elif idx_m > 0:
+                effective_max_tokens = min(effective_max_tokens, 3600)
+
+            kwargs: Dict[str, Any] = {
+                "model": cand_model,
+                "messages": messages + [{"role": "user", "content": user_content}],
+                "temperature": temperature,
+                "max_tokens": effective_max_tokens,
+            }
+            if "gpt-oss" in cand_model.lower():
+                kwargs["reasoning_effort"] = "low"
+            if response_mime_type == "application/json":
+                kwargs["response_format"] = {"type": "json_object"}
+
+            try:
+                resp = client.chat.completions.create(**kwargs)
+                chosen_model = cand_model
+                break
+            except Exception as exc:
+                last_exc = exc
+                err_low = str(exc).lower()
+                # If Groq strict json_validate_failed triggers due to reasoning overhead, retry immediately without json_object schema
+                if "json_validate_failed" in err_low and "response_format" in kwargs:
                     try:
-                        fb_kwargs = {k: v for k, v in kwargs.items() if k != "reasoning_effort"}
-                        fb_kwargs["model"] = alt_m
-                        fb_kwargs["max_tokens"] = min(effective_max_tokens, 3600)
-                        if "gpt-oss" in alt_m.lower():
-                            fb_kwargs["reasoning_effort"] = "low"
-                        resp = client.chat.completions.create(**fb_kwargs)
+                        relaxed_kw = {k: v for k, v in kwargs.items() if k != "response_format"}
+                        relaxed_kw["max_tokens"] = min(max(effective_max_tokens, 2400), 4096)
+                        resp = client.chat.completions.create(**relaxed_kw)
+                        chosen_model = cand_model
                         break
-                    except Exception as alt_exc:
-                        last_alt_exc = alt_exc
-                if resp is None:
-                    raise last_alt_exc
-            else:
-                raise
+                    except Exception as relax_exc:
+                        last_exc = relax_exc
+                        err_low = str(relax_exc).lower()
+                is_rotatable = any(
+                    tok in err_low for tok in ("429", "413", "502", "503", "404", "rate_limit", "tokens per minute", "too large", "model_not_found", "json_validate_failed")
+                )
+                if "429" in err_low or "rate_limit" in err_low or "tokens per minute" in err_low:
+                    rate_exc = rate_exc or exc
+                    parsed_wait = self._parse_retry_after_seconds(str(exc))
+                    cd = min(max((parsed_wait or 6.0) + 0.35, 1.0), 25.0)
+                    self._mark_groq_cooldown(cand_model, seconds=cd)
+                if not is_rotatable or idx_m == len(candidates) - 1:
+                    raise (rate_exc or last_exc)
+
+        if resp is None and (rate_exc or last_exc) is not None:
+            raise (rate_exc or last_exc)  # type: ignore[misc]
+        self._tls.last_groq_model = chosen_model
         text = ((resp.choices[0].message.content if resp and resp.choices else "") or "").strip()
         if not text:
             raise LLMProviderError(
                 code="EMPTY_RESPONSE",
-                message="Groq returned an empty response.",
+                message=f"Groq ({chosen_model}) returned an empty response.",
                 status_code=502,
                 provider="groq",
             )
@@ -745,48 +794,64 @@ class LLMProviderManager:
         thinking_level: Optional[str] = None,
         response_schema: Optional[Any] = None,
         previous_interaction_id: Optional[str] = None,
+        prefer_fast: bool = False,
     ) -> Tuple[str, int, str, Dict[str, Any]]:
         """Executes single provider (`groq`, `gemini_hydrogen`, or `gemini`) with bounded retries on transient failures."""
         retries_used = 0
         model_name = self._model_for(provider)
         last_err: Optional[LLMProviderError] = None
+        prev_fast = getattr(self._tls, "prefer_fast_groq", False)
+        self._tls.prefer_fast_groq = prefer_fast
+        self._tls.last_groq_model = model_name if provider == "groq" else None
 
-        for attempt in range(max(1, self.max_retries)):
-            extra_meta: Dict[str, Any] = {}
-            try:
-                if provider == "groq":
-                    txt = self._call_groq_once(prompt, system_instruction, temperature, max_output_tokens, response_mime_type)
-                elif provider == "gemini_hydrogen":
-                    txt, extra_meta = self._call_hydrogen_once(
-                        prompt=prompt,
-                        system_instruction=system_instruction,
-                        max_output_tokens=max_output_tokens,
-                        response_mime_type=response_mime_type,
-                        response_schema=response_schema,
-                        thinking_level=thinking_level,
-                        previous_interaction_id=previous_interaction_id,
-                    )
-                else:
-                    txt = self._call_gemini_once(prompt, system_instruction, temperature, max_output_tokens, response_mime_type)
-                if not (txt or "").strip():
-                    raise LLMProviderError(
-                        code="EMPTY_RESPONSE",
-                        message=f"{provider.upper()} returned an empty response.",
-                        status_code=502,
-                        provider=provider,
-                    )
-                return txt, retries_used, model_name, extra_meta
-            except Exception as exc:
-                mapped = self._map_provider_error(provider, exc)
-                last_err = mapped
-                if not self._is_retryable(mapped) or attempt >= max(1, self.max_retries) - 1:
-                    raise mapped
-                retries_used += 1
-                time.sleep(min(4.0, 1.5 * (attempt + 1)))
+        try:
+            for attempt in range(max(1, self.max_retries)):
+                extra_meta: Dict[str, Any] = {}
+                try:
+                    if provider == "groq":
+                        txt = self._call_groq_once(prompt, system_instruction, temperature, max_output_tokens, response_mime_type)
+                        model_name = getattr(self._tls, "last_groq_model", None) or model_name
+                    elif provider == "gemini_hydrogen":
+                        txt, extra_meta = self._call_hydrogen_once(
+                            prompt=prompt,
+                            system_instruction=system_instruction,
+                            max_output_tokens=max_output_tokens,
+                            response_mime_type=response_mime_type,
+                            response_schema=response_schema,
+                            thinking_level=thinking_level,
+                            previous_interaction_id=previous_interaction_id,
+                        )
+                    else:
+                        txt = self._call_gemini_once(prompt, system_instruction, temperature, max_output_tokens, response_mime_type)
+                    if not (txt or "").strip():
+                        raise LLMProviderError(
+                            code="EMPTY_RESPONSE",
+                            message=f"{provider.upper()} returned an empty response.",
+                            status_code=502,
+                            provider=provider,
+                        )
+                    return txt, retries_used, model_name, extra_meta
+                except Exception as exc:
+                    mapped = self._map_provider_error(provider, exc)
+                    last_err = mapped
+                    if not self._is_retryable(mapped) or attempt >= max(1, self.max_retries) - 1:
+                        raise mapped
+                    retries_used += 1
+                    if provider == "groq":
+                        # Sleep briefly up to the shortest remaining model cooldown across free buckets
+                        now = time.monotonic()
+                        with self._lock:
+                            waits = [max(0.0, self._groq_cooldowns.get(m, 0.0) - now) for m in self.groq_free_pool]
+                        min_wait = min(waits) if waits else 1.0
+                        time.sleep(min(max(min_wait + 0.25, 0.5), 10.0))
+                    else:
+                        time.sleep(min(4.0, 1.5 * (attempt + 1)))
 
-        if last_err:
-            raise last_err
-        raise LLMProviderError("PROVIDER_API_ERROR", f"{provider} failed unexpectedly.", provider=provider)
+            if last_err:
+                raise last_err
+            raise LLMProviderError("PROVIDER_API_ERROR", f"{provider} failed unexpectedly.", provider=provider)
+        finally:
+            self._tls.prefer_fast_groq = prev_fast
 
     def _record_telemetry(self, telemetry: Dict[str, Any]) -> None:
         """Records thread-local call metadata and aggregates global provider statistics."""
@@ -877,6 +942,7 @@ class LLMProviderManager:
         thinking_level: Optional[str] = None,
         response_schema: Optional[Any] = None,
         previous_interaction_id: Optional[str] = None,
+        prefer_fast: bool = False,
     ) -> str:
         """
         Generates text along configured `provider_order` (`groq -> gemini_hydrogen -> gemini`).
@@ -900,6 +966,7 @@ class LLMProviderManager:
                     thinking_level=thinking_level,
                     response_schema=response_schema,
                     previous_interaction_id=previous_interaction_id,
+                    prefer_fast=prefer_fast,
                 )
                 total_retries += r_cnt
                 lat_ms = round((time.perf_counter() - t0) * 1000.0, 1)
@@ -957,8 +1024,8 @@ class LLMProviderManager:
 
     @staticmethod
     def _extract_json_payload(raw_text: str) -> Dict[str, Any]:
-        """Strips optional markdown code fences and parses a single JSON object."""
-        cleaned = (raw_text or "").strip()
+        """Strips optional `<think>` blocks or markdown fences and parses a single JSON object."""
+        cleaned = re.sub(r"<think>.*?</think>", "", raw_text or "", flags=re.DOTALL | re.IGNORECASE).strip()
         fence_match = re.match(r"^```(?:json)?\s*(.*?)\s*```$", cleaned, re.DOTALL | re.IGNORECASE)
         if fence_match:
             cleaned = fence_match.group(1).strip()
@@ -983,6 +1050,7 @@ class LLMProviderManager:
         thinking_level: Optional[str] = None,
         response_schema: Optional[Any] = None,
         previous_interaction_id: Optional[str] = None,
+        prefer_fast: bool = False,
     ) -> Dict[str, Any]:
         """
         Requests a structured JSON object along configured `provider_order`
@@ -1009,6 +1077,7 @@ class LLMProviderManager:
                     thinking_level=thinking_level,
                     response_schema=response_schema,
                     previous_interaction_id=previous_interaction_id,
+                    prefer_fast=prefer_fast,
                 )
                 total_retries += r_cnt
                 try:

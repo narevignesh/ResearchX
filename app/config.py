@@ -53,7 +53,9 @@ LLM_PROVIDER_ORDER = [
 ] or ["groq", "gemini_hydrogen", "gemini"]
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
-GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b").strip()
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b").strip()
+GROQ_FAST_MODEL = os.getenv("GROQ_FAST_MODEL", "openai/gpt-oss-20b").strip()
+GROQ_FREE_MODEL_POOL = ("openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b")
 
 GEMINI_HYDROGEN_API_KEY = os.getenv("GEMINI_HYDROGEN_API_KEY", "").strip()
 GEMINI_HYDROGEN_MODEL = os.getenv("GEMINI_HYDROGEN_MODEL", "gemini-4-hydrogen").strip() or "gemini-4-hydrogen"
@@ -73,6 +75,15 @@ CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "800"))
 CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "150"))
 RRF_K = int(os.getenv("RRF_K", "60"))
 RETRIEVAL_POOL_SIZE = int(os.getenv("RETRIEVAL_POOL_SIZE", "42"))
+# 0 = keep the legacy formula min(max(top_k*3+12, 30), RETRIEVAL_POOL_SIZE). Any value > 0 sets the BM25
+# candidate-pool size exactly (used by the evaluation sweep; the legacy formula silently caps the pool at 42
+# when top_k=10 no matter how large RETRIEVAL_POOL_SIZE is).
+RETRIEVAL_POOL_OVERRIDE = int(os.getenv("RETRIEVAL_POOL_OVERRIDE", "0"))
+# Wordpiece truncation length of the shared SentenceTransformer. Defaults preserve the previous behaviour (96).
+# Longer values embed more of each abstract/chunk at the cost of encoding speed; change only on evidence
+# from `python -m app.evaluation` sweeps.
+EMBEDDING_MAX_SEQ_LENGTH = int(os.getenv("EMBEDDING_MAX_SEQ_LENGTH", "96"))
+RAG_EMBEDDING_MAX_SEQ_LENGTH = int(os.getenv("RAG_EMBEDDING_MAX_SEQ_LENGTH", "96"))
 
 # ---------------------------------------------------------------------------
 # Server Binding Settings

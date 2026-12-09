@@ -1,0 +1,7067 @@
+{
+ "Q_001": {
+  "2011.14959": {
+   "bm25": 1,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2604.09157": {
+   "bm25": 2,
+   "semantic_rerank": 7,
+   "hybrid": 2
+  },
+  "2407.08432": {
+   "bm25": 3,
+   "semantic_rerank": 10,
+   "hybrid": 6
+  },
+  "2109.03951": {
+   "bm25": 4,
+   "hybrid": 13
+  },
+  "2509.18155": {
+   "bm25": 5,
+   "semantic_rerank": 3,
+   "hybrid": 3
+  },
+  "2604.12778": {
+   "bm25": 6,
+   "semantic_rerank": 4,
+   "hybrid": 5
+  },
+  "2502.17609": {
+   "bm25": 7
+  },
+  "2102.13541": {
+   "bm25": 8
+  },
+  "2509.21913": {
+   "bm25": 9
+  },
+  "2506.04467": {
+   "bm25": 10
+  },
+  "2501.15660": {
+   "bm25": 11
+  },
+  "2605.13555": {
+   "bm25": 12,
+   "semantic_rerank": 13
+  },
+  "2512.06990": {
+   "bm25": 13
+  },
+  "2104.08072": {
+   "bm25": 14
+  },
+  "2506.19880": {
+   "bm25": 15,
+   "hybrid": 9
+  },
+  "2406.15609": {
+   "semantic_rerank": 2,
+   "hybrid": 4
+  },
+  "2502.04408": {
+   "semantic_rerank": 5,
+   "hybrid": 7
+  },
+  "2604.11798": {
+   "semantic_rerank": 6,
+   "hybrid": 15
+  },
+  "2605.09622": {
+   "semantic_rerank": 8,
+   "hybrid": 12
+  },
+  "2510.11754": {
+   "semantic_rerank": 9,
+   "hybrid": 11
+  },
+  "2505.09796": {
+   "semantic_rerank": 11,
+   "hybrid": 14
+  },
+  "2602.23536": {
+   "semantic_rerank": 12,
+   "hybrid": 8
+  },
+  "2202.04565": {
+   "semantic_rerank": 14
+  },
+  "2605.13713": {
+   "semantic_rerank": 15
+  },
+  "2503.17553": {
+   "hybrid": 10
+  }
+ },
+ "Q_002": {
+  "2605.02230": {
+   "bm25": 1,
+   "hybrid": 15
+  },
+  "1812.01049": {
+   "bm25": 2,
+   "semantic_rerank": 14,
+   "hybrid": 10
+  },
+  "2504.00189": {
+   "bm25": 3,
+   "semantic_rerank": 13,
+   "hybrid": 3
+  },
+  "2502.19760": {
+   "bm25": 4,
+   "semantic_rerank": 1,
+   "hybrid": 8
+  },
+  "2503.04325": {
+   "bm25": 5,
+   "semantic_rerank": 11,
+   "hybrid": 11
+  },
+  "2512.14937": {
+   "bm25": 6,
+   "hybrid": 5
+  },
+  "2508.01350": {
+   "bm25": 7,
+   "semantic_rerank": 15
+  },
+  "2211.07876": {
+   "bm25": 8,
+   "semantic_rerank": 6,
+   "hybrid": 14
+  },
+  "2211.14500": {
+   "bm25": 9
+  },
+  "2502.02179": {
+   "bm25": 10,
+   "semantic_rerank": 5,
+   "hybrid": 13
+  },
+  "2602.21178": {
+   "bm25": 11
+  },
+  "2511.21673": {
+   "bm25": 12,
+   "semantic_rerank": 2,
+   "hybrid": 1
+  },
+  "2603.13771": {
+   "bm25": 13
+  },
+  "2512.06531": {
+   "bm25": 14,
+   "semantic_rerank": 3,
+   "hybrid": 9
+  },
+  "2308.06821": {
+   "bm25": 15
+  },
+  "2505.05520": {
+   "semantic_rerank": 4,
+   "hybrid": 2
+  },
+  "2503.20446": {
+   "semantic_rerank": 7
+  },
+  "2604.01264": {
+   "semantic_rerank": 8
+  },
+  "1808.00244": {
+   "semantic_rerank": 9
+  },
+  "2208.13264": {
+   "semantic_rerank": 10
+  },
+  "2504.21188": {
+   "semantic_rerank": 12
+  },
+  "2509.09469": {
+   "hybrid": 4
+  },
+  "2601.18330": {
+   "hybrid": 6
+  },
+  "2510.13886": {
+   "hybrid": 7
+  },
+  "2511.02893": {
+   "hybrid": 12
+  }
+ },
+ "Q_003": {
+  "2512.16448": {
+   "bm25": 1,
+   "hybrid": 9
+  },
+  "1906.09020": {
+   "bm25": 2,
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "2205.13273": {
+   "bm25": 3,
+   "semantic_rerank": 7,
+   "hybrid": 5
+  },
+  "2504.02602": {
+   "bm25": 4,
+   "semantic_rerank": 6,
+   "hybrid": 13
+  },
+  "2601.03915": {
+   "bm25": 5,
+   "semantic_rerank": 4,
+   "hybrid": 11
+  },
+  "2306.13531": {
+   "bm25": 6,
+   "semantic_rerank": 12
+  },
+  "2605.19692": {
+   "bm25": 7,
+   "semantic_rerank": 5,
+   "hybrid": 12
+  },
+  "1210.3384": {
+   "bm25": 8
+  },
+  "2605.12851": {
+   "bm25": 9,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2604.16082": {
+   "bm25": 10,
+   "semantic_rerank": 13,
+   "hybrid": 6
+  },
+  "2502.09804": {
+   "bm25": 11,
+   "hybrid": 15
+  },
+  "2508.17216": {
+   "bm25": 12,
+   "semantic_rerank": 9,
+   "hybrid": 4
+  },
+  "2403.05379": {
+   "bm25": 13,
+   "semantic_rerank": 11,
+   "hybrid": 7
+  },
+  "1801.01019": {
+   "bm25": 14
+  },
+  "1810.13247": {
+   "bm25": 15
+  },
+  "2508.06535": {
+   "semantic_rerank": 3,
+   "hybrid": 10
+  },
+  "2606.10735": {
+   "semantic_rerank": 8,
+   "hybrid": 3
+  },
+  "2506.12798": {
+   "semantic_rerank": 10,
+   "hybrid": 14
+  },
+  "2604.17570": {
+   "semantic_rerank": 14
+  },
+  "2507.05063": {
+   "semantic_rerank": 15
+  },
+  "2601.18710": {
+   "hybrid": 8
+  }
+ },
+ "Q_006": {
+  "2409.16721": {
+   "bm25": 1,
+   "semantic_rerank": 12,
+   "hybrid": 6
+  },
+  "2512.13008": {
+   "bm25": 2,
+   "hybrid": 5
+  },
+  "2604.02448": {
+   "bm25": 3,
+   "hybrid": 10
+  },
+  "2602.10315": {
+   "bm25": 4
+  },
+  "2605.09242": {
+   "bm25": 5,
+   "semantic_rerank": 9,
+   "hybrid": 7
+  },
+  "1703.02511": {
+   "bm25": 6,
+   "semantic_rerank": 7,
+   "hybrid": 2
+  },
+  "2508.12506": {
+   "bm25": 7
+  },
+  "1912.11619": {
+   "bm25": 8,
+   "hybrid": 12
+  },
+  "2502.17886": {
+   "bm25": 9
+  },
+  "1907.09449": {
+   "bm25": 10
+  },
+  "2505.20810": {
+   "bm25": 11
+  },
+  "1706.03008": {
+   "bm25": 12
+  },
+  "1904.08764": {
+   "bm25": 13,
+   "semantic_rerank": 5,
+   "hybrid": 4
+  },
+  "1410.8576": {
+   "bm25": 14,
+   "hybrid": 13
+  },
+  "2509.18160": {
+   "bm25": 15
+  },
+  "2603.13403": {
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2602.21943": {
+   "semantic_rerank": 2,
+   "hybrid": 3
+  },
+  "2211.14552": {
+   "semantic_rerank": 3,
+   "hybrid": 8
+  },
+  "2603.03991": {
+   "semantic_rerank": 4,
+   "hybrid": 11
+  },
+  "2603.14727": {
+   "semantic_rerank": 6
+  },
+  "2507.17121": {
+   "semantic_rerank": 8,
+   "hybrid": 15
+  },
+  "2602.07301": {
+   "semantic_rerank": 10,
+   "hybrid": 9
+  },
+  "2504.03439": {
+   "semantic_rerank": 11
+  },
+  "2504.10025": {
+   "semantic_rerank": 13
+  },
+  "2604.17341": {
+   "semantic_rerank": 14
+  },
+  "2511.05529": {
+   "semantic_rerank": 15
+  },
+  "1803.04337": {
+   "hybrid": 14
+  }
+ },
+ "Q_009": {
+  "1802.03584": {
+   "bm25": 1,
+   "hybrid": 8
+  },
+  "2512.20898": {
+   "bm25": 2,
+   "hybrid": 13
+  },
+  "1801.09555": {
+   "bm25": 3,
+   "hybrid": 5
+  },
+  "2509.11714": {
+   "bm25": 4,
+   "semantic_rerank": 2,
+   "hybrid": 1
+  },
+  "2601.11085": {
+   "bm25": 5,
+   "semantic_rerank": 7,
+   "hybrid": 3
+  },
+  "2603.25607": {
+   "bm25": 6,
+   "hybrid": 10
+  },
+  "2504.06811": {
+   "bm25": 7
+  },
+  "1803.07192": {
+   "bm25": 8,
+   "semantic_rerank": 5,
+   "hybrid": 2
+  },
+  "2512.18038": {
+   "bm25": 9,
+   "hybrid": 14
+  },
+  "1106.5186": {
+   "bm25": 10
+  },
+  "2001.08741": {
+   "bm25": 11
+  },
+  "2208.09282": {
+   "bm25": 12
+  },
+  "2505.06370": {
+   "bm25": 13,
+   "hybrid": 11
+  },
+  "1804.04656": {
+   "bm25": 14
+  },
+  "2605.12570": {
+   "bm25": 15,
+   "semantic_rerank": 9,
+   "hybrid": 6
+  },
+  "1609.06668": {
+   "semantic_rerank": 1,
+   "hybrid": 7
+  },
+  "1807.00598": {
+   "semantic_rerank": 3,
+   "hybrid": 4
+  },
+  "1612.08012": {
+   "semantic_rerank": 4,
+   "hybrid": 9
+  },
+  "1712.05114": {
+   "semantic_rerank": 6,
+   "hybrid": 12
+  },
+  "1605.08350": {
+   "semantic_rerank": 8,
+   "hybrid": 15
+  },
+  "1805.11856": {
+   "semantic_rerank": 10
+  },
+  "1907.11320": {
+   "semantic_rerank": 11
+  },
+  "1610.09157": {
+   "semantic_rerank": 12
+  },
+  "1609.09143": {
+   "semantic_rerank": 13
+  },
+  "2508.12562": {
+   "semantic_rerank": 14
+  },
+  "2508.20127": {
+   "semantic_rerank": 15
+  }
+ },
+ "Q_010": {
+  "2511.18232": {
+   "bm25": 1,
+   "hybrid": 9
+  },
+  "2606.15167": {
+   "bm25": 2,
+   "semantic_rerank": 2,
+   "hybrid": 1
+  },
+  "2510.06335": {
+   "bm25": 3,
+   "semantic_rerank": 10,
+   "hybrid": 4
+  },
+  "2603.18309": {
+   "bm25": 4,
+   "semantic_rerank": 8,
+   "hybrid": 2
+  },
+  "2507.00670": {
+   "bm25": 5,
+   "hybrid": 6
+  },
+  "2510.06611": {
+   "bm25": 6,
+   "hybrid": 14
+  },
+  "2505.02007": {
+   "bm25": 7,
+   "hybrid": 15
+  },
+  "2502.14009": {
+   "bm25": 8,
+   "semantic_rerank": 5,
+   "hybrid": 5
+  },
+  "2506.09100": {
+   "bm25": 9
+  },
+  "2503.09559": {
+   "bm25": 10
+  },
+  "2606.04419": {
+   "bm25": 11
+  },
+  "1405.7718": {
+   "bm25": 12,
+   "semantic_rerank": 12,
+   "hybrid": 13
+  },
+  "2512.19223": {
+   "bm25": 13
+  },
+  "2206.07280": {
+   "bm25": 14
+  },
+  "2603.00668": {
+   "bm25": 15,
+   "semantic_rerank": 1,
+   "hybrid": 3
+  },
+  "2603.14125": {
+   "semantic_rerank": 3,
+   "hybrid": 7
+  },
+  "2503.05051": {
+   "semantic_rerank": 4,
+   "hybrid": 8
+  },
+  "1808.02122": {
+   "semantic_rerank": 6,
+   "hybrid": 10
+  },
+  "2603.14120": {
+   "semantic_rerank": 7,
+   "hybrid": 11
+  },
+  "2601.13236": {
+   "semantic_rerank": 9,
+   "hybrid": 12
+  },
+  "2606.10756": {
+   "semantic_rerank": 11
+  },
+  "2511.18534": {
+   "semantic_rerank": 13
+  },
+  "2508.18975": {
+   "semantic_rerank": 14
+  },
+  "1705.07137": {
+   "semantic_rerank": 15
+  }
+ },
+ "Q_012": {
+  "1312.7345": {
+   "bm25": 1,
+   "semantic_rerank": 2,
+   "hybrid": 1
+  },
+  "1009.1362": {
+   "bm25": 2,
+   "semantic_rerank": 1,
+   "hybrid": 2
+  },
+  "1011.0640": {
+   "bm25": 3,
+   "semantic_rerank": 4,
+   "hybrid": 3
+  },
+  "1009.1020": {
+   "bm25": 4,
+   "semantic_rerank": 12,
+   "hybrid": 6
+  },
+  "1009.1013": {
+   "bm25": 5,
+   "semantic_rerank": 3,
+   "hybrid": 7
+  },
+  "1703.04197": {
+   "bm25": 6,
+   "semantic_rerank": 6,
+   "hybrid": 5
+  },
+  "1911.02322": {
+   "bm25": 7,
+   "hybrid": 14
+  },
+  "1809.03917": {
+   "bm25": 8,
+   "semantic_rerank": 8,
+   "hybrid": 9
+  },
+  "2104.00201": {
+   "bm25": 9,
+   "semantic_rerank": 7,
+   "hybrid": 4
+  },
+  "1601.07843": {
+   "bm25": 10,
+   "semantic_rerank": 5,
+   "hybrid": 8
+  },
+  "1810.10348": {
+   "bm25": 11
+  },
+  "2605.27561": {
+   "bm25": 12
+  },
+  "1506.09179": {
+   "bm25": 13,
+   "semantic_rerank": 9,
+   "hybrid": 10
+  },
+  "1703.00534": {
+   "bm25": 14
+  },
+  "1703.00577": {
+   "bm25": 15,
+   "hybrid": 15
+  },
+  "1808.03426": {
+   "semantic_rerank": 10,
+   "hybrid": 11
+  },
+  "1807.08114": {
+   "semantic_rerank": 11,
+   "hybrid": 12
+  },
+  "1703.04559": {
+   "semantic_rerank": 13
+  },
+  "1807.08488": {
+   "semantic_rerank": 14,
+   "hybrid": 13
+  },
+  "1904.08818": {
+   "semantic_rerank": 15
+  }
+ },
+ "Q_014": {
+  "2504.13391": {
+   "bm25": 1,
+   "semantic_rerank": 12,
+   "hybrid": 4
+  },
+  "1811.06051": {
+   "bm25": 2,
+   "semantic_rerank": 4,
+   "hybrid": 2
+  },
+  "1708.01141": {
+   "bm25": 3,
+   "semantic_rerank": 1,
+   "hybrid": 3
+  },
+  "2504.13415": {
+   "bm25": 4,
+   "hybrid": 8
+  },
+  "2506.20689": {
+   "bm25": 5
+  },
+  "2507.00903": {
+   "bm25": 6,
+   "hybrid": 11
+  },
+  "1708.00983": {
+   "bm25": 7,
+   "hybrid": 12
+  },
+  "2503.17896": {
+   "bm25": 8,
+   "semantic_rerank": 14,
+   "hybrid": 13
+  },
+  "1611.01195": {
+   "bm25": 9,
+   "semantic_rerank": 5,
+   "hybrid": 6
+  },
+  "2606.06509": {
+   "bm25": 10
+  },
+  "2602.11436": {
+   "bm25": 11
+  },
+  "2103.08590": {
+   "bm25": 12
+  },
+  "2505.03838": {
+   "bm25": 13,
+   "semantic_rerank": 13
+  },
+  "2602.05884": {
+   "bm25": 14
+  },
+  "2008.08194": {
+   "bm25": 15
+  },
+  "1810.08753": {
+   "semantic_rerank": 2,
+   "hybrid": 5
+  },
+  "2601.00794": {
+   "semantic_rerank": 3,
+   "hybrid": 1
+  },
+  "1809.10203": {
+   "semantic_rerank": 6,
+   "hybrid": 10
+  },
+  "1801.02171": {
+   "semantic_rerank": 7,
+   "hybrid": 7
+  },
+  "1502.04252": {
+   "semantic_rerank": 8
+  },
+  "1703.09200": {
+   "semantic_rerank": 9,
+   "hybrid": 14
+  },
+  "1909.08028": {
+   "semantic_rerank": 10,
+   "hybrid": 9
+  },
+  "1604.00494": {
+   "semantic_rerank": 11
+  },
+  "1608.03974": {
+   "semantic_rerank": 15
+  },
+  "2601.01512": {
+   "hybrid": 15
+  }
+ },
+ "Q_015": {
+  "2204.06604": {
+   "bm25": 1,
+   "hybrid": 5
+  },
+  "2001.05295": {
+   "bm25": 2,
+   "semantic_rerank": 3,
+   "hybrid": 2
+  },
+  "2503.18539": {
+   "bm25": 3,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2507.22533": {
+   "bm25": 4,
+   "hybrid": 9
+  },
+  "2202.00478": {
+   "bm25": 5
+  },
+  "2605.09765": {
+   "bm25": 6,
+   "hybrid": 7
+  },
+  "2506.23315": {
+   "bm25": 7,
+   "hybrid": 14
+  },
+  "2503.09927": {
+   "bm25": 8,
+   "hybrid": 10
+  },
+  "2102.04216": {
+   "bm25": 9
+  },
+  "2510.12813": {
+   "bm25": 10,
+   "semantic_rerank": 8,
+   "hybrid": 4
+  },
+  "2602.00009": {
+   "bm25": 11
+  },
+  "2509.01885": {
+   "bm25": 12
+  },
+  "2604.09913": {
+   "bm25": 13
+  },
+  "2207.12940": {
+   "bm25": 14,
+   "semantic_rerank": 14,
+   "hybrid": 12
+  },
+  "1401.0569": {
+   "bm25": 15,
+   "semantic_rerank": 2,
+   "hybrid": 3
+  },
+  "2311.02205": {
+   "semantic_rerank": 4,
+   "hybrid": 6
+  },
+  "1904.03225": {
+   "semantic_rerank": 5,
+   "hybrid": 11
+  },
+  "2203.12781": {
+   "semantic_rerank": 6,
+   "hybrid": 8
+  },
+  "1910.00192": {
+   "semantic_rerank": 7,
+   "hybrid": 15
+  },
+  "2511.15778": {
+   "semantic_rerank": 9,
+   "hybrid": 13
+  },
+  "2505.17054": {
+   "semantic_rerank": 10
+  },
+  "2604.09645": {
+   "semantic_rerank": 11
+  },
+  "2004.13848": {
+   "semantic_rerank": 12
+  },
+  "1809.02665": {
+   "semantic_rerank": 13
+  },
+  "2309.07430": {
+   "semantic_rerank": 15
+  }
+ },
+ "Q_016": {
+  "2512.24253": {
+   "bm25": 1,
+   "semantic_rerank": 7,
+   "hybrid": 2
+  },
+  "1906.02956": {
+   "bm25": 2,
+   "hybrid": 6
+  },
+  "2509.20885": {
+   "bm25": 3,
+   "semantic_rerank": 5,
+   "hybrid": 1
+  },
+  "1909.09557": {
+   "bm25": 4,
+   "semantic_rerank": 8,
+   "hybrid": 3
+  },
+  "2209.00439": {
+   "bm25": 5
+  },
+  "2508.18688": {
+   "bm25": 6,
+   "semantic_rerank": 2,
+   "hybrid": 5
+  },
+  "2107.05230": {
+   "bm25": 7,
+   "semantic_rerank": 15,
+   "hybrid": 7
+  },
+  "2601.21747": {
+   "bm25": 8,
+   "hybrid": 12
+  },
+  "1806.10174": {
+   "bm25": 9,
+   "hybrid": 13
+  },
+  "2502.17978": {
+   "bm25": 10,
+   "semantic_rerank": 3,
+   "hybrid": 4
+  },
+  "2412.03737": {
+   "bm25": 11,
+   "semantic_rerank": 11,
+   "hybrid": 10
+  },
+  "2602.02930": {
+   "bm25": 12
+  },
+  "2511.06492": {
+   "bm25": 13
+  },
+  "2407.08107": {
+   "bm25": 14,
+   "semantic_rerank": 6,
+   "hybrid": 9
+  },
+  "2204.07657": {
+   "bm25": 15
+  },
+  "2510.15985": {
+   "semantic_rerank": 1,
+   "hybrid": 8
+  },
+  "2603.15651": {
+   "semantic_rerank": 4,
+   "hybrid": 11
+  },
+  "2408.02683": {
+   "semantic_rerank": 9,
+   "hybrid": 15
+  },
+  "2311.04770": {
+   "semantic_rerank": 10
+  },
+  "2505.02889": {
+   "semantic_rerank": 12,
+   "hybrid": 14
+  },
+  "2510.24500": {
+   "semantic_rerank": 13
+  },
+  "2308.10781": {
+   "semantic_rerank": 14
+  }
+ },
+ "Q_018": {
+  "2605.20651": {
+   "bm25": 1,
+   "semantic_rerank": 2,
+   "hybrid": 1
+  },
+  "2509.07455": {
+   "bm25": 2,
+   "semantic_rerank": 12,
+   "hybrid": 8
+  },
+  "1209.1181": {
+   "bm25": 3,
+   "semantic_rerank": 8,
+   "hybrid": 5
+  },
+  "2502.14935": {
+   "bm25": 4,
+   "semantic_rerank": 1,
+   "hybrid": 2
+  },
+  "1903.02740": {
+   "bm25": 5
+  },
+  "2009.04632": {
+   "bm25": 6,
+   "semantic_rerank": 4,
+   "hybrid": 7
+  },
+  "1907.10936": {
+   "bm25": 7
+  },
+  "2511.17744": {
+   "bm25": 8,
+   "semantic_rerank": 6,
+   "hybrid": 4
+  },
+  "2604.06583": {
+   "bm25": 9,
+   "semantic_rerank": 5,
+   "hybrid": 6
+  },
+  "2503.06743": {
+   "bm25": 10,
+   "semantic_rerank": 14,
+   "hybrid": 11
+  },
+  "2509.23617": {
+   "bm25": 11,
+   "semantic_rerank": 3,
+   "hybrid": 3
+  },
+  "2603.06735": {
+   "bm25": 12,
+   "semantic_rerank": 9,
+   "hybrid": 13
+  },
+  "2503.05991": {
+   "bm25": 13,
+   "semantic_rerank": 10,
+   "hybrid": 9
+  },
+  "2510.06090": {
+   "bm25": 14
+  },
+  "2604.04571": {
+   "bm25": 15,
+   "semantic_rerank": 7,
+   "hybrid": 10
+  },
+  "2502.09893": {
+   "semantic_rerank": 11,
+   "hybrid": 12
+  },
+  "2510.24009": {
+   "semantic_rerank": 13
+  },
+  "2606.05379": {
+   "semantic_rerank": 15,
+   "hybrid": 15
+  },
+  "2605.22357": {
+   "hybrid": 14
+  }
+ },
+ "Q_019": {
+  "2503.12642": {
+   "bm25": 1,
+   "semantic_rerank": 7,
+   "hybrid": 2
+  },
+  "2603.14621": {
+   "bm25": 2,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2603.15941": {
+   "bm25": 3,
+   "semantic_rerank": 9,
+   "hybrid": 6
+  },
+  "2604.16024": {
+   "bm25": 4
+  },
+  "2507.04252": {
+   "bm25": 5,
+   "semantic_rerank": 4,
+   "hybrid": 4
+  },
+  "2201.10650": {
+   "bm25": 6,
+   "semantic_rerank": 15
+  },
+  "2512.21792": {
+   "bm25": 7
+  },
+  "2504.15193": {
+   "bm25": 8
+  },
+  "2502.16622": {
+   "bm25": 9,
+   "semantic_rerank": 2,
+   "hybrid": 3
+  },
+  "2001.09535": {
+   "bm25": 10
+  },
+  "2504.19443": {
+   "bm25": 11
+  },
+  "2406.14735": {
+   "bm25": 12,
+   "semantic_rerank": 8,
+   "hybrid": 9
+  },
+  "1812.02405": {
+   "bm25": 13
+  },
+  "2508.07528": {
+   "bm25": 14,
+   "semantic_rerank": 12
+  },
+  "2507.01401": {
+   "bm25": 15
+  },
+  "2003.13815": {
+   "semantic_rerank": 3,
+   "hybrid": 5
+  },
+  "2101.08992": {
+   "semantic_rerank": 5,
+   "hybrid": 7
+  },
+  "2605.02328": {
+   "semantic_rerank": 6,
+   "hybrid": 8
+  },
+  "2511.18185": {
+   "semantic_rerank": 10
+  },
+  "1803.05471": {
+   "semantic_rerank": 11
+  },
+  "2505.21698": {
+   "semantic_rerank": 13
+  },
+  "2605.25968": {
+   "semantic_rerank": 14
+  }
+ },
+ "Q_021": {
+  "2001.11268": {
+   "bm25": 1,
+   "hybrid": 4
+  },
+  "1210.0734": {
+   "bm25": 2,
+   "hybrid": 15
+  },
+  "2207.00876": {
+   "bm25": 3,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "1708.03447": {
+   "bm25": 4,
+   "hybrid": 5
+  },
+  "2512.22738": {
+   "bm25": 5,
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "2304.10996": {
+   "bm25": 6,
+   "semantic_rerank": 13,
+   "hybrid": 6
+  },
+  "2402.16689": {
+   "bm25": 7
+  },
+  "2403.17363": {
+   "bm25": 8
+  },
+  "2005.02799": {
+   "bm25": 9
+  },
+  "1912.09152": {
+   "bm25": 10,
+   "semantic_rerank": 12,
+   "hybrid": 10
+  },
+  "2109.03570": {
+   "bm25": 11
+  },
+  "2605.28838": {
+   "bm25": 12
+  },
+  "2505.09794": {
+   "bm25": 13
+  },
+  "2509.04462": {
+   "bm25": 14,
+   "semantic_rerank": 6,
+   "hybrid": 7
+  },
+  "2508.01630": {
+   "bm25": 15,
+   "semantic_rerank": 3,
+   "hybrid": 3
+  },
+  "1809.08386": {
+   "semantic_rerank": 4,
+   "hybrid": 8
+  },
+  "2011.05188": {
+   "semantic_rerank": 5,
+   "hybrid": 11
+  },
+  "2101.00160": {
+   "semantic_rerank": 7,
+   "hybrid": 9
+  },
+  "1910.03385": {
+   "semantic_rerank": 8,
+   "hybrid": 13
+  },
+  "1910.01274": {
+   "semantic_rerank": 9
+  },
+  "1902.09476": {
+   "semantic_rerank": 10
+  },
+  "1901.08746": {
+   "semantic_rerank": 11
+  },
+  "2006.08338": {
+   "semantic_rerank": 14,
+   "hybrid": 14
+  },
+  "2204.04263": {
+   "semantic_rerank": 15
+  },
+  "2201.02080": {
+   "hybrid": 12
+  }
+ },
+ "Q_024": {
+  "1412.6502": {
+   "bm25": 1,
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "2604.00163": {
+   "bm25": 2
+  },
+  "0904.3808": {
+   "bm25": 3,
+   "semantic_rerank": 5,
+   "hybrid": 4
+  },
+  "1903.03232": {
+   "bm25": 4
+  },
+  "2510.24986": {
+   "bm25": 5,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2511.01275": {
+   "bm25": 6
+  },
+  "2601.13748": {
+   "bm25": 7
+  },
+  "2503.08251": {
+   "bm25": 8
+  },
+  "2509.13974": {
+   "bm25": 9
+  },
+  "2504.17908": {
+   "bm25": 10
+  },
+  "1910.02544": {
+   "bm25": 11,
+   "hybrid": 10
+  },
+  "2505.15203": {
+   "bm25": 12,
+   "hybrid": 12
+  },
+  "0804.3361": {
+   "bm25": 13,
+   "semantic_rerank": 7,
+   "hybrid": 6
+  },
+  "2603.26821": {
+   "bm25": 14,
+   "semantic_rerank": 8,
+   "hybrid": 7
+  },
+  "1904.03603": {
+   "bm25": 15,
+   "semantic_rerank": 4,
+   "hybrid": 3
+  },
+  "2012.00430": {
+   "semantic_rerank": 3,
+   "hybrid": 5
+  },
+  "2302.12012": {
+   "semantic_rerank": 6,
+   "hybrid": 15
+  },
+  "2006.01359": {
+   "semantic_rerank": 9,
+   "hybrid": 8
+  },
+  "2410.16613": {
+   "semantic_rerank": 10
+  },
+  "1902.09962": {
+   "semantic_rerank": 11,
+   "hybrid": 13
+  },
+  "2511.02846": {
+   "semantic_rerank": 12
+  },
+  "2507.15364": {
+   "semantic_rerank": 13
+  },
+  "1702.05192": {
+   "semantic_rerank": 14,
+   "hybrid": 11
+  },
+  "2508.08159": {
+   "semantic_rerank": 15,
+   "hybrid": 14
+  },
+  "1604.08500": {
+   "hybrid": 9
+  }
+ },
+ "Q_026": {
+  "2509.24227": {
+   "bm25": 1,
+   "semantic_rerank": 3,
+   "hybrid": 2
+  },
+  "2604.00985": {
+   "bm25": 2,
+   "semantic_rerank": 14,
+   "hybrid": 6
+  },
+  "2508.11864": {
+   "bm25": 3
+  },
+  "1612.00408": {
+   "bm25": 4,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "1811.06497": {
+   "bm25": 5,
+   "semantic_rerank": 4,
+   "hybrid": 4
+  },
+  "2012.05197": {
+   "bm25": 6,
+   "semantic_rerank": 2,
+   "hybrid": 3
+  },
+  "1811.07013": {
+   "bm25": 7,
+   "semantic_rerank": 12,
+   "hybrid": 9
+  },
+  "1703.04078": {
+   "bm25": 8,
+   "semantic_rerank": 10,
+   "hybrid": 5
+  },
+  "1705.02678": {
+   "bm25": 9,
+   "semantic_rerank": 7,
+   "hybrid": 11
+  },
+  "1806.01357": {
+   "bm25": 10,
+   "semantic_rerank": 8,
+   "hybrid": 13
+  },
+  "2603.09953": {
+   "bm25": 11,
+   "hybrid": 14
+  },
+  "2512.14922": {
+   "bm25": 12,
+   "semantic_rerank": 9,
+   "hybrid": 12
+  },
+  "2308.05344": {
+   "bm25": 13,
+   "hybrid": 15
+  },
+  "2501.15520": {
+   "bm25": 14,
+   "semantic_rerank": 6,
+   "hybrid": 7
+  },
+  "2606.09453": {
+   "bm25": 15
+  },
+  "2603.03961": {
+   "semantic_rerank": 5,
+   "hybrid": 10
+  },
+  "2508.03762": {
+   "semantic_rerank": 11,
+   "hybrid": 8
+  },
+  "2512.03196": {
+   "semantic_rerank": 13
+  },
+  "2604.01964": {
+   "semantic_rerank": 15
+  }
+ },
+ "Q_027": {
+  "2602.03076": {
+   "bm25": 1,
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "2508.14129": {
+   "bm25": 2,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2602.07872": {
+   "bm25": 3,
+   "semantic_rerank": 4,
+   "hybrid": 4
+  },
+  "1712.06957": {
+   "bm25": 4,
+   "semantic_rerank": 5,
+   "hybrid": 5
+  },
+  "2509.06228": {
+   "bm25": 5,
+   "semantic_rerank": 6,
+   "hybrid": 3
+  },
+  "2511.05600": {
+   "bm25": 6,
+   "semantic_rerank": 8,
+   "hybrid": 6
+  },
+  "2507.13993": {
+   "bm25": 7,
+   "semantic_rerank": 10,
+   "hybrid": 8
+  },
+  "2308.03375": {
+   "bm25": 8
+  },
+  "1710.10589": {
+   "bm25": 9,
+   "semantic_rerank": 9,
+   "hybrid": 9
+  },
+  "2510.26049": {
+   "bm25": 10,
+   "semantic_rerank": 11,
+   "hybrid": 11
+  },
+  "1811.08939": {
+   "bm25": 11
+  },
+  "2506.18209": {
+   "bm25": 12,
+   "semantic_rerank": 15,
+   "hybrid": 14
+  },
+  "2102.09895": {
+   "bm25": 13,
+   "semantic_rerank": 14,
+   "hybrid": 12
+  },
+  "2601.08401": {
+   "bm25": 14
+  },
+  "2208.08166": {
+   "bm25": 15
+  },
+  "2507.13408": {
+   "semantic_rerank": 3,
+   "hybrid": 7
+  },
+  "2510.00061": {
+   "semantic_rerank": 7,
+   "hybrid": 10
+  },
+  "2509.13873": {
+   "semantic_rerank": 12,
+   "hybrid": 15
+  },
+  "2605.05616": {
+   "semantic_rerank": 13,
+   "hybrid": 13
+  }
+ },
+ "Q_030": {
+  "1806.02237": {
+   "bm25": 1,
+   "semantic_rerank": 10,
+   "hybrid": 7
+  },
+  "2605.06820": {
+   "bm25": 2,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "1812.04682": {
+   "bm25": 3,
+   "semantic_rerank": 7,
+   "hybrid": 2
+  },
+  "2507.19282": {
+   "bm25": 4,
+   "semantic_rerank": 8,
+   "hybrid": 6
+  },
+  "2506.17712": {
+   "bm25": 5,
+   "hybrid": 15
+  },
+  "1703.10480": {
+   "bm25": 6,
+   "semantic_rerank": 4,
+   "hybrid": 3
+  },
+  "2604.17846": {
+   "bm25": 7
+  },
+  "2509.04437": {
+   "bm25": 8
+  },
+  "2508.12962": {
+   "bm25": 9
+  },
+  "2512.23894": {
+   "bm25": 10
+  },
+  "2509.22841": {
+   "bm25": 11,
+   "hybrid": 14
+  },
+  "2504.12203": {
+   "bm25": 12,
+   "semantic_rerank": 2,
+   "hybrid": 4
+  },
+  "2502.07120": {
+   "bm25": 13
+  },
+  "2511.18208": {
+   "bm25": 14,
+   "semantic_rerank": 15
+  },
+  "2512.04576": {
+   "bm25": 15
+  },
+  "2601.04607": {
+   "semantic_rerank": 3,
+   "hybrid": 5
+  },
+  "1911.10417": {
+   "semantic_rerank": 5,
+   "hybrid": 11
+  },
+  "1809.00960": {
+   "semantic_rerank": 6,
+   "hybrid": 8
+  },
+  "2503.03786": {
+   "semantic_rerank": 9,
+   "hybrid": 10
+  },
+  "2503.14304": {
+   "semantic_rerank": 11,
+   "hybrid": 9
+  },
+  "2604.13367": {
+   "semantic_rerank": 12
+  },
+  "2506.23721": {
+   "semantic_rerank": 13,
+   "hybrid": 13
+  },
+  "2505.10855": {
+   "semantic_rerank": 14,
+   "hybrid": 12
+  }
+ },
+ "Q_032": {
+  "2504.12610": {
+   "bm25": 1,
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "2503.04483": {
+   "bm25": 2,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "1809.06827": {
+   "bm25": 3,
+   "semantic_rerank": 3,
+   "hybrid": 3
+  },
+  "2503.20027": {
+   "bm25": 4,
+   "semantic_rerank": 4,
+   "hybrid": 4
+  },
+  "2511.13295": {
+   "bm25": 5,
+   "semantic_rerank": 6,
+   "hybrid": 5
+  },
+  "2604.25062": {
+   "bm25": 6,
+   "semantic_rerank": 5,
+   "hybrid": 6
+  },
+  "2305.19215": {
+   "bm25": 7,
+   "semantic_rerank": 12,
+   "hybrid": 9
+  },
+  "2505.15866": {
+   "bm25": 8,
+   "semantic_rerank": 8,
+   "hybrid": 7
+  },
+  "2509.02639": {
+   "bm25": 9,
+   "hybrid": 10
+  },
+  "2602.22247": {
+   "bm25": 10,
+   "semantic_rerank": 15,
+   "hybrid": 12
+  },
+  "2001.11760": {
+   "bm25": 11,
+   "semantic_rerank": 7,
+   "hybrid": 8
+  },
+  "2603.11854": {
+   "bm25": 12
+  },
+  "2307.03672": {
+   "bm25": 13
+  },
+  "2602.19775": {
+   "bm25": 14
+  },
+  "2507.01946": {
+   "bm25": 15,
+   "semantic_rerank": 13,
+   "hybrid": 13
+  },
+  "1912.11423": {
+   "semantic_rerank": 9,
+   "hybrid": 11
+  },
+  "2410.07511": {
+   "semantic_rerank": 10,
+   "hybrid": 14
+  },
+  "1611.05777": {
+   "semantic_rerank": 11,
+   "hybrid": 15
+  },
+  "2203.08808": {
+   "semantic_rerank": 14
+  }
+ },
+ "Q_033": {
+  "2003.03462": {
+   "bm25": 1,
+   "semantic_rerank": 9,
+   "hybrid": 7
+  },
+  "2412.20509": {
+   "bm25": 2,
+   "semantic_rerank": 6,
+   "hybrid": 1
+  },
+  "2309.02917": {
+   "bm25": 3,
+   "semantic_rerank": 15,
+   "hybrid": 12
+  },
+  "2401.01100": {
+   "bm25": 4
+  },
+  "2601.18521": {
+   "bm25": 5
+  },
+  "2408.12751": {
+   "bm25": 6,
+   "semantic_rerank": 13,
+   "hybrid": 8
+  },
+  "1912.08400": {
+   "bm25": 7,
+   "semantic_rerank": 1,
+   "hybrid": 4
+  },
+  "1811.02722": {
+   "bm25": 8
+  },
+  "2212.00996": {
+   "bm25": 9,
+   "semantic_rerank": 12,
+   "hybrid": 13
+  },
+  "2506.00410": {
+   "bm25": 10,
+   "semantic_rerank": 4,
+   "hybrid": 3
+  },
+  "2107.07709": {
+   "bm25": 11,
+   "semantic_rerank": 5,
+   "hybrid": 5
+  },
+  "1604.01221": {
+   "bm25": 12
+  },
+  "1505.01300": {
+   "bm25": 13
+  },
+  "2409.04698": {
+   "bm25": 14
+  },
+  "2206.12190": {
+   "bm25": 15
+  },
+  "2510.22835": {
+   "semantic_rerank": 2,
+   "hybrid": 6
+  },
+  "2505.12626": {
+   "semantic_rerank": 3,
+   "hybrid": 2
+  },
+  "2601.14653": {
+   "semantic_rerank": 7,
+   "hybrid": 9
+  },
+  "2512.15900": {
+   "semantic_rerank": 8,
+   "hybrid": 11
+  },
+  "1910.07763": {
+   "semantic_rerank": 10,
+   "hybrid": 10
+  },
+  "2207.08162": {
+   "semantic_rerank": 11,
+   "hybrid": 14
+  },
+  "2002.05687": {
+   "semantic_rerank": 14,
+   "hybrid": 15
+  }
+ },
+ "Q_034": {
+  "2210.16414": {
+   "bm25": 1,
+   "semantic_rerank": 8,
+   "hybrid": 5
+  },
+  "1812.06574": {
+   "bm25": 2,
+   "semantic_rerank": 9,
+   "hybrid": 3
+  },
+  "2304.01015": {
+   "bm25": 3,
+   "semantic_rerank": 4,
+   "hybrid": 1
+  },
+  "1905.12100": {
+   "bm25": 4,
+   "hybrid": 9
+  },
+  "2508.16216": {
+   "bm25": 5,
+   "semantic_rerank": 1,
+   "hybrid": 2
+  },
+  "2010.00525": {
+   "bm25": 6
+  },
+  "2408.08408": {
+   "bm25": 7,
+   "hybrid": 15
+  },
+  "2102.04312": {
+   "bm25": 8,
+   "semantic_rerank": 6,
+   "hybrid": 11
+  },
+  "2111.13188": {
+   "bm25": 9,
+   "hybrid": 12
+  },
+  "2011.09380": {
+   "bm25": 10,
+   "semantic_rerank": 5,
+   "hybrid": 7
+  },
+  "2512.23728": {
+   "bm25": 11
+  },
+  "2207.02727": {
+   "bm25": 12,
+   "semantic_rerank": 10,
+   "hybrid": 8
+  },
+  "2211.15386": {
+   "bm25": 13,
+   "semantic_rerank": 3,
+   "hybrid": 4
+  },
+  "1904.01709": {
+   "bm25": 14
+  },
+  "1911.10943": {
+   "bm25": 15,
+   "semantic_rerank": 13,
+   "hybrid": 10
+  },
+  "2505.14841": {
+   "semantic_rerank": 2,
+   "hybrid": 6
+  },
+  "2601.08447": {
+   "semantic_rerank": 7
+  },
+  "2010.04434": {
+   "semantic_rerank": 11,
+   "hybrid": 13
+  },
+  "2206.06129": {
+   "semantic_rerank": 12
+  },
+  "2307.16235": {
+   "semantic_rerank": 14
+  },
+  "2211.12219": {
+   "semantic_rerank": 15
+  },
+  "2406.04733": {
+   "hybrid": 14
+  }
+ },
+ "Q_036": {
+  "2604.04958": {
+   "bm25": 1,
+   "hybrid": 11
+  },
+  "2506.14957": {
+   "bm25": 2,
+   "semantic_rerank": 14,
+   "hybrid": 7
+  },
+  "2512.01199": {
+   "bm25": 3,
+   "hybrid": 14
+  },
+  "2506.22488": {
+   "bm25": 4
+  },
+  "2601.17641": {
+   "bm25": 5,
+   "semantic_rerank": 4,
+   "hybrid": 4
+  },
+  "1712.04602": {
+   "bm25": 6,
+   "hybrid": 15
+  },
+  "1911.09309": {
+   "bm25": 7,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2508.16915": {
+   "bm25": 8
+  },
+  "2505.14017": {
+   "bm25": 9
+  },
+  "2511.17606": {
+   "bm25": 10,
+   "semantic_rerank": 9,
+   "hybrid": 8
+  },
+  "1410.6031": {
+   "bm25": 11,
+   "semantic_rerank": 10,
+   "hybrid": 6
+  },
+  "2504.09213": {
+   "bm25": 12,
+   "semantic_rerank": 3,
+   "hybrid": 3
+  },
+  "1608.08267": {
+   "bm25": 13,
+   "semantic_rerank": 12,
+   "hybrid": 13
+  },
+  "2509.23253": {
+   "bm25": 14
+  },
+  "1912.11126": {
+   "bm25": 15,
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "2006.16684": {
+   "semantic_rerank": 5,
+   "hybrid": 9
+  },
+  "1911.05479": {
+   "semantic_rerank": 6,
+   "hybrid": 10
+  },
+  "2506.13400": {
+   "semantic_rerank": 7,
+   "hybrid": 5
+  },
+  "2512.17978": {
+   "semantic_rerank": 8,
+   "hybrid": 12
+  },
+  "2510.15371": {
+   "semantic_rerank": 11
+  },
+  "1701.07879": {
+   "semantic_rerank": 13
+  },
+  "2003.13850": {
+   "semantic_rerank": 15
+  }
+ },
+ "Q_037": {
+  "2507.09754": {
+   "bm25": 1,
+   "semantic_rerank": 2,
+   "hybrid": 1
+  },
+  "2503.12377": {
+   "bm25": 2,
+   "semantic_rerank": 7,
+   "hybrid": 3
+  },
+  "2502.01311": {
+   "bm25": 3,
+   "semantic_rerank": 6,
+   "hybrid": 2
+  },
+  "2511.09026": {
+   "bm25": 4,
+   "hybrid": 10
+  },
+  "2603.12073": {
+   "bm25": 5,
+   "semantic_rerank": 8,
+   "hybrid": 6
+  },
+  "1609.03490": {
+   "bm25": 6,
+   "semantic_rerank": 1,
+   "hybrid": 4
+  },
+  "1605.01133": {
+   "bm25": 7,
+   "semantic_rerank": 5,
+   "hybrid": 7
+  },
+  "1611.05777": {
+   "bm25": 8,
+   "semantic_rerank": 4,
+   "hybrid": 5
+  },
+  "2605.24034": {
+   "bm25": 9,
+   "hybrid": 12
+  },
+  "2505.20578": {
+   "bm25": 10
+  },
+  "1706.08457": {
+   "bm25": 11,
+   "semantic_rerank": 13,
+   "hybrid": 14
+  },
+  "2503.07981": {
+   "bm25": 12
+  },
+  "2606.19325": {
+   "bm25": 13
+  },
+  "1209.0514": {
+   "bm25": 14
+  },
+  "1810.07287": {
+   "bm25": 15,
+   "semantic_rerank": 9,
+   "hybrid": 9
+  },
+  "1104.1234": {
+   "semantic_rerank": 3,
+   "hybrid": 8
+  },
+  "1712.02270": {
+   "semantic_rerank": 10,
+   "hybrid": 13
+  },
+  "1710.01278": {
+   "semantic_rerank": 11,
+   "hybrid": 11
+  },
+  "1711.10540": {
+   "semantic_rerank": 12
+  },
+  "1609.06335": {
+   "semantic_rerank": 14
+  },
+  "2602.17739": {
+   "semantic_rerank": 15
+  },
+  "2405.16097": {
+   "hybrid": 15
+  }
+ },
+ "Q_039": {
+  "1205.2621": {
+   "bm25": 1,
+   "semantic_rerank": 1
+  },
+  "1203.3525": {
+   "bm25": 2,
+   "semantic_rerank": 2
+  }
+ },
+ "Q_042": {
+  "2604.20595": {
+   "bm25": 1
+  },
+  "2601.02050": {
+   "bm25": 2
+  },
+  "2403.07503": {
+   "bm25": 3
+  },
+  "2507.03631": {
+   "bm25": 4,
+   "semantic_rerank": 3,
+   "hybrid": 3
+  },
+  "2004.04114": {
+   "bm25": 5,
+   "semantic_rerank": 15
+  },
+  "2606.09929": {
+   "bm25": 6
+  },
+  "1504.06553": {
+   "bm25": 7,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2606.12059": {
+   "bm25": 8
+  },
+  "2602.12139": {
+   "bm25": 9,
+   "semantic_rerank": 6,
+   "hybrid": 4
+  },
+  "2507.22916": {
+   "bm25": 10,
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "2503.19158": {
+   "bm25": 11,
+   "semantic_rerank": 11
+  },
+  "2606.01078": {
+   "bm25": 12
+  },
+  "2507.07675": {
+   "bm25": 13
+  },
+  "2512.22144": {
+   "bm25": 14,
+   "semantic_rerank": 4,
+   "hybrid": 5
+  },
+  "2511.08094": {
+   "bm25": 15
+  },
+  "2010.00951": {
+   "semantic_rerank": 5
+  },
+  "2507.00430": {
+   "semantic_rerank": 7
+  },
+  "2302.09893": {
+   "semantic_rerank": 8
+  },
+  "2104.05930": {
+   "semantic_rerank": 9
+  },
+  "2310.09619": {
+   "semantic_rerank": 10
+  },
+  "2408.11515": {
+   "semantic_rerank": 12
+  },
+  "2302.07974": {
+   "semantic_rerank": 13
+  },
+  "1002.1184": {
+   "semantic_rerank": 14
+  }
+ },
+ "Q_044": {
+  "2602.04943": {
+   "bm25": 1,
+   "semantic_rerank": 11,
+   "hybrid": 2
+  },
+  "2412.07106": {
+   "bm25": 2,
+   "hybrid": 9
+  },
+  "2601.12751": {
+   "bm25": 3
+  },
+  "1801.02901": {
+   "bm25": 4,
+   "semantic_rerank": 5,
+   "hybrid": 3
+  },
+  "2505.09748": {
+   "bm25": 5,
+   "semantic_rerank": 13,
+   "hybrid": 10
+  },
+  "2509.16184": {
+   "bm25": 6
+  },
+  "2504.13786": {
+   "bm25": 7
+  },
+  "2511.03015": {
+   "bm25": 8,
+   "semantic_rerank": 15,
+   "hybrid": 12
+  },
+  "2405.20652": {
+   "bm25": 9,
+   "hybrid": 14
+  },
+  "2012.03429": {
+   "bm25": 10
+  },
+  "2210.09809": {
+   "bm25": 11,
+   "semantic_rerank": 8,
+   "hybrid": 6
+  },
+  "2302.02209": {
+   "bm25": 12,
+   "semantic_rerank": 10,
+   "hybrid": 11
+  },
+  "2006.16856": {
+   "bm25": 13,
+   "semantic_rerank": 14,
+   "hybrid": 15
+  },
+  "2511.06618": {
+   "bm25": 14
+  },
+  "2510.21207": {
+   "bm25": 15
+  },
+  "2510.05177": {
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2502.20769": {
+   "semantic_rerank": 2,
+   "hybrid": 5
+  },
+  "2602.22981": {
+   "semantic_rerank": 3,
+   "hybrid": 4
+  },
+  "2510.13789": {
+   "semantic_rerank": 4,
+   "hybrid": 8
+  },
+  "2605.28300": {
+   "semantic_rerank": 6,
+   "hybrid": 7
+  },
+  "2510.16289": {
+   "semantic_rerank": 7
+  },
+  "2004.03845": {
+   "semantic_rerank": 9,
+   "hybrid": 13
+  },
+  "2010.05788": {
+   "semantic_rerank": 12
+  }
+ },
+ "Q_045": {
+  "2503.09085": {
+   "bm25": 1,
+   "semantic_rerank": 2,
+   "hybrid": 1
+  },
+  "2511.21781": {
+   "bm25": 2,
+   "semantic_rerank": 6,
+   "hybrid": 4
+  },
+  "2504.17878": {
+   "bm25": 3,
+   "hybrid": 13
+  },
+  "2602.16643": {
+   "bm25": 4,
+   "semantic_rerank": 10,
+   "hybrid": 7
+  },
+  "2604.14906": {
+   "bm25": 5,
+   "semantic_rerank": 11,
+   "hybrid": 5
+  },
+  "2604.14241": {
+   "bm25": 6,
+   "hybrid": 11
+  },
+  "2503.05525": {
+   "bm25": 7
+  },
+  "2007.00728": {
+   "bm25": 8
+  },
+  "2602.15971": {
+   "bm25": 9
+  },
+  "2603.18505": {
+   "bm25": 10,
+   "semantic_rerank": 4,
+   "hybrid": 6
+  },
+  "2511.10165": {
+   "bm25": 11,
+   "semantic_rerank": 15
+  },
+  "2508.21663": {
+   "bm25": 12
+  },
+  "2506.05596": {
+   "bm25": 13,
+   "semantic_rerank": 14,
+   "hybrid": 15
+  },
+  "2603.26803": {
+   "bm25": 14
+  },
+  "2506.15121": {
+   "bm25": 15
+  },
+  "2002.05810": {
+   "semantic_rerank": 1,
+   "hybrid": 2
+  },
+  "2406.02381": {
+   "semantic_rerank": 3,
+   "hybrid": 3
+  },
+  "1604.07176": {
+   "semantic_rerank": 5,
+   "hybrid": 8
+  },
+  "2009.10380": {
+   "semantic_rerank": 7,
+   "hybrid": 9
+  },
+  "2512.08613": {
+   "semantic_rerank": 8,
+   "hybrid": 12
+  },
+  "1412.7828": {
+   "semantic_rerank": 9,
+   "hybrid": 10
+  },
+  "2509.17018": {
+   "semantic_rerank": 12
+  },
+  "2507.07293": {
+   "semantic_rerank": 13,
+   "hybrid": 14
+  }
+ },
+ "Q_046": {
+  "2505.06503": {
+   "bm25": 1,
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "2509.13425": {
+   "bm25": 2,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2504.08769": {
+   "bm25": 3
+  },
+  "2511.02053": {
+   "bm25": 4,
+   "semantic_rerank": 13,
+   "hybrid": 3
+  },
+  "2509.11336": {
+   "bm25": 5
+  },
+  "2602.00948": {
+   "bm25": 6
+  },
+  "2508.16612": {
+   "bm25": 7
+  },
+  "2603.16910": {
+   "bm25": 8,
+   "semantic_rerank": 12
+  },
+  "2412.12790": {
+   "bm25": 9
+  },
+  "2511.03819": {
+   "bm25": 10
+  },
+  "2605.07388": {
+   "bm25": 11
+  },
+  "2511.15997": {
+   "bm25": 12
+  },
+  "1107.0035": {
+   "bm25": 13
+  },
+  "0712.4153": {
+   "bm25": 14,
+   "semantic_rerank": 4,
+   "hybrid": 4
+  },
+  "2606.11210": {
+   "bm25": 15
+  },
+  "2006.12478": {
+   "semantic_rerank": 3
+  },
+  "2507.11595": {
+   "semantic_rerank": 5
+  },
+  "2505.05863": {
+   "semantic_rerank": 6
+  },
+  "2512.15538": {
+   "semantic_rerank": 7
+  },
+  "2012.14312": {
+   "semantic_rerank": 8
+  },
+  "0712.4099": {
+   "semantic_rerank": 9
+  },
+  "2603.19955": {
+   "semantic_rerank": 10
+  },
+  "2604.18820": {
+   "semantic_rerank": 11
+  },
+  "2505.21879": {
+   "semantic_rerank": 14
+  },
+  "2511.13701": {
+   "semantic_rerank": 15
+  }
+ },
+ "Q_048": {
+  "2102.10377": {
+   "bm25": 1,
+   "semantic_rerank": 9,
+   "hybrid": 2
+  },
+  "2509.09943": {
+   "bm25": 2,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2004.01486": {
+   "bm25": 3,
+   "semantic_rerank": 11,
+   "hybrid": 7
+  },
+  "2308.04526": {
+   "bm25": 4,
+   "semantic_rerank": 5,
+   "hybrid": 4
+  },
+  "1805.11247": {
+   "bm25": 5,
+   "semantic_rerank": 4,
+   "hybrid": 3
+  },
+  "2510.10797": {
+   "bm25": 6,
+   "semantic_rerank": 12,
+   "hybrid": 5
+  },
+  "1602.03995": {
+   "bm25": 7
+  },
+  "1812.01157": {
+   "bm25": 8
+  },
+  "2606.02080": {
+   "bm25": 9
+  },
+  "2604.18957": {
+   "bm25": 10
+  },
+  "1405.1965": {
+   "bm25": 11
+  },
+  "1705.03386": {
+   "bm25": 12,
+   "semantic_rerank": 3,
+   "hybrid": 6
+  },
+  "2605.14980": {
+   "bm25": 13,
+   "semantic_rerank": 15,
+   "hybrid": 13
+  },
+  "1505.04597": {
+   "bm25": 14
+  },
+  "2509.15874": {
+   "bm25": 15
+  },
+  "1702.04111": {
+   "semantic_rerank": 2,
+   "hybrid": 8
+  },
+  "1904.00328": {
+   "semantic_rerank": 6,
+   "hybrid": 9
+  },
+  "2604.10609": {
+   "semantic_rerank": 7,
+   "hybrid": 11
+  },
+  "2603.17845": {
+   "semantic_rerank": 8,
+   "hybrid": 10
+  },
+  "2603.21206": {
+   "semantic_rerank": 10,
+   "hybrid": 12
+  },
+  "1810.06933": {
+   "semantic_rerank": 13,
+   "hybrid": 14
+  },
+  "2206.04558": {
+   "semantic_rerank": 14,
+   "hybrid": 15
+  }
+ },
+ "Q_051": {
+  "2605.01945": {
+   "bm25": 1,
+   "semantic_rerank": 2,
+   "hybrid": 1
+  },
+  "1604.02270": {
+   "bm25": 2,
+   "hybrid": 12
+  },
+  "2508.21076": {
+   "bm25": 3,
+   "semantic_rerank": 11,
+   "hybrid": 8
+  },
+  "1410.7875": {
+   "bm25": 4,
+   "semantic_rerank": 8,
+   "hybrid": 5
+  },
+  "2512.12272": {
+   "bm25": 5
+  },
+  "2603.18397": {
+   "bm25": 6
+  },
+  "2601.06289": {
+   "bm25": 7
+  },
+  "2502.15867": {
+   "bm25": 8,
+   "semantic_rerank": 4,
+   "hybrid": 7
+  },
+  "2602.01772": {
+   "bm25": 9,
+   "semantic_rerank": 5,
+   "hybrid": 4
+  },
+  "2511.22735": {
+   "bm25": 10
+  },
+  "1908.08010": {
+   "bm25": 11,
+   "semantic_rerank": 6,
+   "hybrid": 3
+  },
+  "1801.01539": {
+   "bm25": 12,
+   "semantic_rerank": 1,
+   "hybrid": 2
+  },
+  "2606.11868": {
+   "bm25": 13,
+   "semantic_rerank": 3,
+   "hybrid": 6
+  },
+  "2602.00547": {
+   "bm25": 14,
+   "hybrid": 14
+  },
+  "2508.09659": {
+   "bm25": 15
+  },
+  "2507.00087": {
+   "semantic_rerank": 7,
+   "hybrid": 9
+  },
+  "2601.17204": {
+   "semantic_rerank": 9,
+   "hybrid": 10
+  },
+  "2510.26715": {
+   "semantic_rerank": 10,
+   "hybrid": 13
+  },
+  "1811.08545": {
+   "semantic_rerank": 12,
+   "hybrid": 11
+  },
+  "1805.03006": {
+   "semantic_rerank": 13
+  },
+  "2510.20615": {
+   "semantic_rerank": 14
+  },
+  "2010.01030": {
+   "semantic_rerank": 15,
+   "hybrid": 15
+  }
+ },
+ "Q_053": {
+  "1708.00909": {
+   "bm25": 1,
+   "hybrid": 12
+  },
+  "2007.06407": {
+   "bm25": 2,
+   "semantic_rerank": 12,
+   "hybrid": 4
+  },
+  "2606.00890": {
+   "bm25": 3
+  },
+  "2605.04309": {
+   "bm25": 4,
+   "semantic_rerank": 13,
+   "hybrid": 7
+  },
+  "1911.09309": {
+   "bm25": 5,
+   "semantic_rerank": 9,
+   "hybrid": 9
+  },
+  "2507.02264": {
+   "bm25": 6,
+   "semantic_rerank": 8,
+   "hybrid": 3
+  },
+  "2606.10238": {
+   "bm25": 7,
+   "hybrid": 14
+  },
+  "2505.05138": {
+   "bm25": 8
+  },
+  "2605.12999": {
+   "bm25": 9,
+   "semantic_rerank": 11,
+   "hybrid": 13
+  },
+  "2410.13872": {
+   "bm25": 10,
+   "semantic_rerank": 7,
+   "hybrid": 6
+  },
+  "2507.08402": {
+   "bm25": 11,
+   "semantic_rerank": 3,
+   "hybrid": 2
+  },
+  "2512.01199": {
+   "bm25": 12
+  },
+  "2506.14957": {
+   "bm25": 13,
+   "semantic_rerank": 10,
+   "hybrid": 11
+  },
+  "2507.11531": {
+   "bm25": 14
+  },
+  "2006.03737": {
+   "bm25": 15
+  },
+  "2601.17641": {
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2605.29355": {
+   "semantic_rerank": 2,
+   "hybrid": 8
+  },
+  "2606.10530": {
+   "semantic_rerank": 4,
+   "hybrid": 10
+  },
+  "2603.27492": {
+   "semantic_rerank": 5,
+   "hybrid": 15
+  },
+  "2510.20762": {
+   "semantic_rerank": 6,
+   "hybrid": 5
+  },
+  "1904.10926": {
+   "semantic_rerank": 14
+  },
+  "2512.12881": {
+   "semantic_rerank": 15
+  }
+ },
+ "Q_054": {
+  "1909.06711": {
+   "bm25": 1,
+   "hybrid": 10
+  },
+  "1411.7706": {
+   "bm25": 2,
+   "semantic_rerank": 4,
+   "hybrid": 2
+  },
+  "2602.18401": {
+   "bm25": 3,
+   "hybrid": 13
+  },
+  "2503.08608": {
+   "bm25": 4,
+   "semantic_rerank": 5,
+   "hybrid": 5
+  },
+  "2512.24722": {
+   "bm25": 5,
+   "semantic_rerank": 7,
+   "hybrid": 6
+  },
+  "2202.11190": {
+   "bm25": 6,
+   "hybrid": 14
+  },
+  "2305.12892": {
+   "bm25": 7,
+   "semantic_rerank": 8,
+   "hybrid": 7
+  },
+  "2206.02249": {
+   "bm25": 8,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2605.15733": {
+   "bm25": 9,
+   "semantic_rerank": 10,
+   "hybrid": 9
+  },
+  "2604.00036": {
+   "bm25": 10,
+   "semantic_rerank": 3,
+   "hybrid": 3
+  },
+  "2606.10238": {
+   "bm25": 11
+  },
+  "1802.05594": {
+   "bm25": 12,
+   "semantic_rerank": 12,
+   "hybrid": 15
+  },
+  "2508.01158": {
+   "bm25": 13
+  },
+  "2604.01221": {
+   "bm25": 14
+  },
+  "2603.19690": {
+   "bm25": 15,
+   "semantic_rerank": 11,
+   "hybrid": 12
+  },
+  "2505.14806": {
+   "semantic_rerank": 2,
+   "hybrid": 4
+  },
+  "2510.09951": {
+   "semantic_rerank": 6,
+   "hybrid": 8
+  },
+  "2205.04782": {
+   "semantic_rerank": 9,
+   "hybrid": 11
+  },
+  "2510.03286": {
+   "semantic_rerank": 13
+  },
+  "1909.10340": {
+   "semantic_rerank": 14
+  },
+  "2606.11245": {
+   "semantic_rerank": 15
+  }
+ },
+ "Q_055": {
+  "2604.04246": {
+   "bm25": 1,
+   "semantic_rerank": 3,
+   "hybrid": 1
+  },
+  "1704.08306": {
+   "bm25": 2,
+   "semantic_rerank": 5,
+   "hybrid": 2
+  },
+  "2401.08602": {
+   "bm25": 3,
+   "semantic_rerank": 4,
+   "hybrid": 3
+  },
+  "1703.06264": {
+   "bm25": 4,
+   "hybrid": 7
+  },
+  "2111.09780": {
+   "bm25": 5,
+   "semantic_rerank": 7,
+   "hybrid": 6
+  },
+  "2602.07010": {
+   "bm25": 6,
+   "semantic_rerank": 14
+  },
+  "1411.4077": {
+   "bm25": 7,
+   "semantic_rerank": 2,
+   "hybrid": 4
+  },
+  "1405.2951": {
+   "bm25": 8,
+   "semantic_rerank": 6,
+   "hybrid": 8
+  },
+  "2601.02253": {
+   "bm25": 9,
+   "semantic_rerank": 13
+  },
+  "1410.5610": {
+   "bm25": 10,
+   "semantic_rerank": 10
+  },
+  "1703.06270": {
+   "bm25": 11,
+   "semantic_rerank": 8
+  },
+  "2306.16922": {
+   "bm25": 12,
+   "semantic_rerank": 1,
+   "hybrid": 5
+  },
+  "2412.05126": {
+   "bm25": 13
+  },
+  "2508.06085": {
+   "bm25": 14,
+   "semantic_rerank": 15
+  },
+  "2212.10249": {
+   "bm25": 15,
+   "semantic_rerank": 11
+  },
+  "2002.12776": {
+   "semantic_rerank": 9
+  },
+  "2507.04575": {
+   "semantic_rerank": 12
+  }
+ },
+ "Q_057": {
+  "2505.00017": {
+   "bm25": 1,
+   "semantic_rerank": 11,
+   "hybrid": 3
+  },
+  "2602.11609": {
+   "bm25": 2,
+   "semantic_rerank": 12,
+   "hybrid": 5
+  },
+  "2203.13551": {
+   "bm25": 3,
+   "semantic_rerank": 13,
+   "hybrid": 13
+  },
+  "2505.12626": {
+   "bm25": 4,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2504.11495": {
+   "bm25": 5
+  },
+  "2508.02222": {
+   "bm25": 6
+  },
+  "2505.07896": {
+   "bm25": 7,
+   "semantic_rerank": 15,
+   "hybrid": 14
+  },
+  "2109.03322": {
+   "bm25": 8
+  },
+  "2510.17064": {
+   "bm25": 9,
+   "semantic_rerank": 7,
+   "hybrid": 9
+  },
+  "2503.09427": {
+   "bm25": 10,
+   "semantic_rerank": 4,
+   "hybrid": 6
+  },
+  "2603.24626": {
+   "bm25": 11,
+   "semantic_rerank": 8,
+   "hybrid": 8
+  },
+  "2110.08845": {
+   "bm25": 12
+  },
+  "2507.04704": {
+   "bm25": 13
+  },
+  "2605.29192": {
+   "bm25": 14
+  },
+  "1610.09722": {
+   "bm25": 15
+  },
+  "2104.01512": {
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "1307.3337": {
+   "semantic_rerank": 3,
+   "hybrid": 7
+  },
+  "1307.3549": {
+   "semantic_rerank": 5,
+   "hybrid": 10
+  },
+  "2605.12662": {
+   "semantic_rerank": 6,
+   "hybrid": 4
+  },
+  "1206.6824": {
+   "semantic_rerank": 9,
+   "hybrid": 12
+  },
+  "1212.5359": {
+   "semantic_rerank": 10,
+   "hybrid": 11
+  },
+  "2011.05143": {
+   "semantic_rerank": 14
+  }
+ },
+ "Q_058": {
+  "1912.12047": {
+   "bm25": 1,
+   "hybrid": 8
+  },
+  "2601.20876": {
+   "bm25": 2,
+   "hybrid": 2
+  },
+  "1810.03199": {
+   "bm25": 3,
+   "hybrid": 12
+  },
+  "2606.01237": {
+   "bm25": 4
+  },
+  "2508.16792": {
+   "bm25": 5,
+   "hybrid": 14
+  },
+  "2201.09359": {
+   "bm25": 6
+  },
+  "2305.17300": {
+   "bm25": 7,
+   "semantic_rerank": 2,
+   "hybrid": 3
+  },
+  "2606.01227": {
+   "bm25": 8
+  },
+  "2605.16742": {
+   "bm25": 9
+  },
+  "2104.09069": {
+   "bm25": 10,
+   "semantic_rerank": 12,
+   "hybrid": 6
+  },
+  "2602.00561": {
+   "bm25": 11,
+   "semantic_rerank": 8,
+   "hybrid": 11
+  },
+  "2511.12340": {
+   "bm25": 12
+  },
+  "2511.10890": {
+   "bm25": 13
+  },
+  "1911.00344": {
+   "bm25": 14
+  },
+  "2606.14975": {
+   "bm25": 15
+  },
+  "2105.07416": {
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "1604.03075": {
+   "semantic_rerank": 3,
+   "hybrid": 4
+  },
+  "1407.4137": {
+   "semantic_rerank": 4,
+   "hybrid": 7
+  },
+  "1612.05360": {
+   "semantic_rerank": 5,
+   "hybrid": 10
+  },
+  "2603.19320": {
+   "semantic_rerank": 6,
+   "hybrid": 5
+  },
+  "2503.15902": {
+   "semantic_rerank": 7
+  },
+  "1702.07386": {
+   "semantic_rerank": 9,
+   "hybrid": 9
+  },
+  "2606.09902": {
+   "semantic_rerank": 10,
+   "hybrid": 13
+  },
+  "2512.02032": {
+   "semantic_rerank": 11
+  },
+  "2510.05325": {
+   "semantic_rerank": 13
+  },
+  "1704.04238": {
+   "semantic_rerank": 14
+  },
+  "2210.03241": {
+   "semantic_rerank": 15,
+   "hybrid": 15
+  }
+ },
+ "Q_059": {
+  "2606.14217": {
+   "bm25": 1,
+   "semantic_rerank": 8,
+   "hybrid": 3
+  },
+  "2508.15480": {
+   "bm25": 2,
+   "semantic_rerank": 5,
+   "hybrid": 5
+  },
+  "2506.13196": {
+   "bm25": 3,
+   "semantic_rerank": 10,
+   "hybrid": 6
+  },
+  "2606.14159": {
+   "bm25": 4,
+   "semantic_rerank": 3,
+   "hybrid": 1
+  },
+  "1712.07042": {
+   "bm25": 5,
+   "semantic_rerank": 4,
+   "hybrid": 2
+  },
+  "2506.09332": {
+   "bm25": 6
+  },
+  "2507.06366": {
+   "bm25": 7,
+   "semantic_rerank": 14,
+   "hybrid": 8
+  },
+  "2212.12440": {
+   "bm25": 8,
+   "hybrid": 10
+  },
+  "1803.02398": {
+   "bm25": 9,
+   "semantic_rerank": 15,
+   "hybrid": 14
+  },
+  "2602.07735": {
+   "bm25": 10,
+   "semantic_rerank": 1,
+   "hybrid": 4
+  },
+  "2511.14559": {
+   "bm25": 11
+  },
+  "2301.00984": {
+   "bm25": 12,
+   "semantic_rerank": 2,
+   "hybrid": 7
+  },
+  "2505.19014": {
+   "bm25": 13
+  },
+  "2505.05874": {
+   "bm25": 14
+  },
+  "2603.05532": {
+   "bm25": 15,
+   "hybrid": 15
+  },
+  "2509.20693": {
+   "semantic_rerank": 6,
+   "hybrid": 9
+  },
+  "2512.06592": {
+   "semantic_rerank": 7,
+   "hybrid": 11
+  },
+  "2510.02578": {
+   "semantic_rerank": 9,
+   "hybrid": 12
+  },
+  "1801.10193": {
+   "semantic_rerank": 11,
+   "hybrid": 13
+  },
+  "2504.04654": {
+   "semantic_rerank": 12
+  },
+  "2509.13476": {
+   "semantic_rerank": 13
+  }
+ },
+ "Q_062": {
+  "2604.07951": {
+   "bm25": 1,
+   "hybrid": 11
+  },
+  "2601.10479": {
+   "bm25": 2,
+   "semantic_rerank": 15,
+   "hybrid": 6
+  },
+  "2606.13380": {
+   "bm25": 3,
+   "hybrid": 9
+  },
+  "2602.16018": {
+   "bm25": 4
+  },
+  "2509.15193": {
+   "bm25": 5,
+   "semantic_rerank": 1,
+   "hybrid": 2
+  },
+  "2604.13560": {
+   "bm25": 6
+  },
+  "2509.17322": {
+   "bm25": 7,
+   "semantic_rerank": 5,
+   "hybrid": 4
+  },
+  "1910.09694": {
+   "bm25": 8,
+   "semantic_rerank": 2,
+   "hybrid": 1
+  },
+  "2502.02625": {
+   "bm25": 9,
+   "semantic_rerank": 13,
+   "hybrid": 10
+  },
+  "2507.01726": {
+   "bm25": 10,
+   "semantic_rerank": 3,
+   "hybrid": 3
+  },
+  "2502.01704": {
+   "bm25": 11,
+   "semantic_rerank": 9,
+   "hybrid": 8
+  },
+  "2501.17689": {
+   "bm25": 12,
+   "semantic_rerank": 6,
+   "hybrid": 7
+  },
+  "2411.13742": {
+   "bm25": 13,
+   "semantic_rerank": 4,
+   "hybrid": 5
+  },
+  "2509.19715": {
+   "bm25": 14,
+   "hybrid": 14
+  },
+  "2512.24173": {
+   "bm25": 15
+  },
+  "2103.16089": {
+   "semantic_rerank": 7,
+   "hybrid": 12
+  },
+  "2510.23171": {
+   "semantic_rerank": 8
+  },
+  "2506.03697": {
+   "semantic_rerank": 10,
+   "hybrid": 15
+  },
+  "2503.16361": {
+   "semantic_rerank": 11,
+   "hybrid": 13
+  },
+  "2103.06712": {
+   "semantic_rerank": 12
+  },
+  "2506.01715": {
+   "semantic_rerank": 14
+  }
+ },
+ "Q_063": {
+  "2603.15649": {
+   "bm25": 1,
+   "semantic_rerank": 7,
+   "hybrid": 2
+  },
+  "2512.04391": {
+   "bm25": 2,
+   "semantic_rerank": 6,
+   "hybrid": 5
+  },
+  "2603.15668": {
+   "bm25": 3,
+   "semantic_rerank": 9,
+   "hybrid": 9
+  },
+  "2510.24534": {
+   "bm25": 4,
+   "semantic_rerank": 4,
+   "hybrid": 4
+  },
+  "2512.04016": {
+   "bm25": 5,
+   "semantic_rerank": 3,
+   "hybrid": 3
+  },
+  "2509.22757": {
+   "bm25": 6,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2506.10028": {
+   "bm25": 7,
+   "semantic_rerank": 8,
+   "hybrid": 8
+  },
+  "2606.20344": {
+   "bm25": 8,
+   "hybrid": 12
+  },
+  "2511.16468": {
+   "bm25": 9,
+   "semantic_rerank": 5,
+   "hybrid": 6
+  },
+  "2508.15998": {
+   "bm25": 10,
+   "semantic_rerank": 12,
+   "hybrid": 11
+  },
+  "2606.14515": {
+   "bm25": 11
+  },
+  "2512.13196": {
+   "bm25": 12
+  },
+  "2211.15941": {
+   "bm25": 13
+  },
+  "2505.18282": {
+   "bm25": 14,
+   "semantic_rerank": 2,
+   "hybrid": 7
+  },
+  "2511.02602": {
+   "bm25": 15,
+   "semantic_rerank": 10,
+   "hybrid": 10
+  },
+  "2503.14088": {
+   "semantic_rerank": 11
+  },
+  "2508.21252": {
+   "semantic_rerank": 13
+  },
+  "2508.20310": {
+   "semantic_rerank": 14,
+   "hybrid": 14
+  },
+  "2603.22366": {
+   "semantic_rerank": 15,
+   "hybrid": 15
+  },
+  "2504.08814": {
+   "hybrid": 13
+  }
+ },
+ "Q_066": {
+  "2508.19075": {
+   "bm25": 1,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  }
+ },
+ "Q_067": {
+  "2512.13825": {
+   "bm25": 1,
+   "semantic_rerank": 5,
+   "hybrid": 2
+  },
+  "2208.02182": {
+   "bm25": 2,
+   "semantic_rerank": 6,
+   "hybrid": 3
+  },
+  "2512.11317": {
+   "bm25": 3
+  },
+  "2601.02149": {
+   "bm25": 4,
+   "semantic_rerank": 2,
+   "hybrid": 1
+  },
+  "2606.03839": {
+   "bm25": 5
+  },
+  "2511.20222": {
+   "bm25": 6
+  },
+  "2604.03953": {
+   "bm25": 7
+  },
+  "2203.14860": {
+   "bm25": 8,
+   "semantic_rerank": 13
+  },
+  "2602.06317": {
+   "bm25": 9
+  },
+  "2310.11046": {
+   "bm25": 10
+  },
+  "2301.00207": {
+   "bm25": 11,
+   "semantic_rerank": 10,
+   "hybrid": 7
+  },
+  "2605.09457": {
+   "bm25": 12
+  },
+  "2509.26261": {
+   "bm25": 13
+  },
+  "2604.23606": {
+   "bm25": 14,
+   "semantic_rerank": 11
+  },
+  "2502.15376": {
+   "bm25": 15,
+   "semantic_rerank": 9,
+   "hybrid": 8
+  },
+  "1901.01963": {
+   "semantic_rerank": 1,
+   "hybrid": 4
+  },
+  "2512.01863": {
+   "semantic_rerank": 3,
+   "hybrid": 6
+  },
+  "2507.04053": {
+   "semantic_rerank": 4,
+   "hybrid": 5
+  },
+  "2506.10195": {
+   "semantic_rerank": 7
+  },
+  "2506.08618": {
+   "semantic_rerank": 8
+  },
+  "2504.20720": {
+   "semantic_rerank": 12
+  },
+  "2308.12696": {
+   "semantic_rerank": 14
+  },
+  "2605.15955": {
+   "semantic_rerank": 15
+  }
+ },
+ "Q_068": {
+  "2510.07314": {
+   "bm25": 1,
+   "semantic_rerank": 13,
+   "hybrid": 7
+  },
+  "2602.13847": {
+   "bm25": 2,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2511.01535": {
+   "bm25": 3,
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "2509.07024": {
+   "bm25": 4,
+   "semantic_rerank": 8,
+   "hybrid": 5
+  },
+  "2605.26358": {
+   "bm25": 5,
+   "semantic_rerank": 3,
+   "hybrid": 3
+  },
+  "2605.27756": {
+   "bm25": 6,
+   "semantic_rerank": 11,
+   "hybrid": 12
+  },
+  "2603.07525": {
+   "bm25": 7,
+   "semantic_rerank": 10,
+   "hybrid": 10
+  },
+  "2507.06533": {
+   "bm25": 8,
+   "semantic_rerank": 12,
+   "hybrid": 14
+  },
+  "2604.19979": {
+   "bm25": 9,
+   "semantic_rerank": 14,
+   "hybrid": 13
+  },
+  "2505.14704": {
+   "bm25": 10,
+   "semantic_rerank": 5,
+   "hybrid": 6
+  },
+  "2502.01918": {
+   "bm25": 11
+  },
+  "2310.00120": {
+   "bm25": 12,
+   "semantic_rerank": 9,
+   "hybrid": 9
+  },
+  "2508.04084": {
+   "bm25": 13,
+   "semantic_rerank": 4,
+   "hybrid": 8
+  },
+  "2502.07990": {
+   "bm25": 14,
+   "semantic_rerank": 7,
+   "hybrid": 11
+  },
+  "2212.08989": {
+   "bm25": 15,
+   "semantic_rerank": 15
+  },
+  "2208.01518": {
+   "semantic_rerank": 6,
+   "hybrid": 4
+  }
+ },
+ "Q_069": {
+  "2604.07129": {
+   "bm25": 1,
+   "semantic_rerank": 10
+  },
+  "2503.03649": {
+   "bm25": 2,
+   "semantic_rerank": 4,
+   "hybrid": 2
+  },
+  "2605.00070": {
+   "bm25": 3,
+   "semantic_rerank": 12
+  },
+  "2511.00418": {
+   "bm25": 4
+  },
+  "2502.21129": {
+   "bm25": 5,
+   "semantic_rerank": 7
+  },
+  "1910.00925": {
+   "bm25": 6,
+   "semantic_rerank": 15
+  },
+  "cs/0611009": {
+   "bm25": 7,
+   "semantic_rerank": 13
+  },
+  "1706.07841": {
+   "bm25": 8,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2504.12007": {
+   "bm25": 9
+  },
+  "1904.09014": {
+   "bm25": 10
+  },
+  "1908.01817": {
+   "bm25": 11
+  },
+  "2507.14782": {
+   "bm25": 12
+  },
+  "2507.09207": {
+   "bm25": 13,
+   "semantic_rerank": 5
+  },
+  "2604.03589": {
+   "bm25": 14
+  },
+  "2209.14641": {
+   "bm25": 15,
+   "semantic_rerank": 3,
+   "hybrid": 4
+  },
+  "1909.06553": {
+   "semantic_rerank": 2,
+   "hybrid": 3
+  },
+  "2511.14807": {
+   "semantic_rerank": 6
+  },
+  "2603.20365": {
+   "semantic_rerank": 8
+  },
+  "1207.2940": {
+   "semantic_rerank": 9
+  },
+  "2604.23505": {
+   "semantic_rerank": 11
+  },
+  "2105.09980": {
+   "semantic_rerank": 14
+  }
+ },
+ "Q_073": {
+  "2003.01887": {
+   "bm25": 1,
+   "semantic_rerank": 7,
+   "hybrid": 2
+  },
+  "2505.16332": {
+   "bm25": 2,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2510.19544": {
+   "bm25": 3,
+   "semantic_rerank": 6,
+   "hybrid": 3
+  },
+  "2207.11542": {
+   "bm25": 4,
+   "hybrid": 15
+  },
+  "2505.09742": {
+   "bm25": 5,
+   "hybrid": 11
+  },
+  "2601.15561": {
+   "bm25": 6,
+   "semantic_rerank": 8,
+   "hybrid": 5
+  },
+  "2001.01809": {
+   "bm25": 7
+  },
+  "2504.08315": {
+   "bm25": 8,
+   "semantic_rerank": 12,
+   "hybrid": 12
+  },
+  "1111.1353": {
+   "bm25": 9,
+   "semantic_rerank": 13,
+   "hybrid": 14
+  },
+  "0709.2989": {
+   "bm25": 10,
+   "semantic_rerank": 11,
+   "hybrid": 10
+  },
+  "2601.18007": {
+   "bm25": 11
+  },
+  "2603.17247": {
+   "bm25": 12,
+   "semantic_rerank": 9,
+   "hybrid": 9
+  },
+  "2502.20632": {
+   "bm25": 13
+  },
+  "1903.12527": {
+   "bm25": 14
+  },
+  "2312.11527": {
+   "bm25": 15
+  },
+  "2507.16004": {
+   "semantic_rerank": 2,
+   "hybrid": 4
+  },
+  "2509.19005": {
+   "semantic_rerank": 3,
+   "hybrid": 7
+  },
+  "2507.15063": {
+   "semantic_rerank": 4,
+   "hybrid": 6
+  },
+  "2509.01821": {
+   "semantic_rerank": 5,
+   "hybrid": 8
+  },
+  "2508.08778": {
+   "semantic_rerank": 10,
+   "hybrid": 13
+  },
+  "2501.17170": {
+   "semantic_rerank": 14
+  },
+  "2604.25649": {
+   "semantic_rerank": 15
+  }
+ },
+ "Q_075": {
+  "2503.21536": {
+   "bm25": 1,
+   "semantic_rerank": 5,
+   "hybrid": 2
+  },
+  "2606.10349": {
+   "bm25": 2,
+   "semantic_rerank": 3,
+   "hybrid": 3
+  },
+  "2510.25060": {
+   "bm25": 3
+  },
+  "2605.04830": {
+   "bm25": 4,
+   "semantic_rerank": 2,
+   "hybrid": 1
+  },
+  "2602.17948": {
+   "bm25": 5
+  },
+  "2508.19897": {
+   "bm25": 6,
+   "semantic_rerank": 15
+  },
+  "2606.04754": {
+   "bm25": 7,
+   "semantic_rerank": 14
+  },
+  "2505.12387": {
+   "bm25": 8,
+   "semantic_rerank": 13
+  },
+  "2602.17952": {
+   "bm25": 9
+  },
+  "2503.23982": {
+   "bm25": 10
+  },
+  "2601.20172": {
+   "bm25": 11,
+   "semantic_rerank": 11
+  },
+  "1711.02795": {
+   "bm25": 12
+  },
+  "2502.20531": {
+   "bm25": 13
+  },
+  "2506.01959": {
+   "bm25": 14,
+   "semantic_rerank": 6,
+   "hybrid": 6
+  },
+  "2506.02269": {
+   "bm25": 15
+  },
+  "2511.19879": {
+   "semantic_rerank": 1,
+   "hybrid": 4
+  },
+  "2602.04734": {
+   "semantic_rerank": 4,
+   "hybrid": 5
+  },
+  "2512.16607": {
+   "semantic_rerank": 7
+  },
+  "2502.13249": {
+   "semantic_rerank": 8
+  },
+  "2105.12221": {
+   "semantic_rerank": 9
+  },
+  "2304.02902": {
+   "semantic_rerank": 10
+  },
+  "2604.05530": {
+   "semantic_rerank": 12
+  }
+ },
+ "Q_076": {
+  "1705.05907": {
+   "bm25": 1,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2603.06113": {
+   "bm25": 2,
+   "semantic_rerank": 3,
+   "hybrid": 3
+  },
+  "2510.04227": {
+   "bm25": 3,
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "2604.06561": {
+   "bm25": 4,
+   "semantic_rerank": 9,
+   "hybrid": 7
+  },
+  "2509.16245": {
+   "bm25": 5,
+   "semantic_rerank": 7,
+   "hybrid": 4
+  },
+  "2507.15772": {
+   "bm25": 6,
+   "semantic_rerank": 13,
+   "hybrid": 6
+  },
+  "2509.16266": {
+   "bm25": 7,
+   "semantic_rerank": 10,
+   "hybrid": 5
+  },
+  "2601.00863": {
+   "bm25": 8
+  },
+  "2305.14247": {
+   "bm25": 9
+  },
+  "2506.00725": {
+   "bm25": 10,
+   "hybrid": 14
+  },
+  "2011.07200": {
+   "bm25": 11,
+   "semantic_rerank": 6,
+   "hybrid": 10
+  },
+  "2506.03317": {
+   "bm25": 12
+  },
+  "2604.06620": {
+   "bm25": 13
+  },
+  "2601.04445": {
+   "bm25": 14
+  },
+  "2502.10173": {
+   "bm25": 15
+  },
+  "2201.09737": {
+   "semantic_rerank": 4,
+   "hybrid": 8
+  },
+  "2508.16112": {
+   "semantic_rerank": 5,
+   "hybrid": 9
+  },
+  "1812.07676": {
+   "semantic_rerank": 8,
+   "hybrid": 11
+  },
+  "2003.12437": {
+   "semantic_rerank": 11,
+   "hybrid": 15
+  },
+  "2010.14942": {
+   "semantic_rerank": 12,
+   "hybrid": 12
+  },
+  "2310.00115": {
+   "semantic_rerank": 14
+  },
+  "2604.24563": {
+   "semantic_rerank": 15,
+   "hybrid": 13
+  }
+ },
+ "Q_077": {
+  "2502.07542": {
+   "bm25": 1,
+   "semantic_rerank": 3,
+   "hybrid": 1
+  },
+  "2506.05556": {
+   "bm25": 2,
+   "semantic_rerank": 15,
+   "hybrid": 8
+  },
+  "2504.00347": {
+   "bm25": 3,
+   "semantic_rerank": 9,
+   "hybrid": 6
+  },
+  "2601.14877": {
+   "bm25": 4,
+   "semantic_rerank": 5,
+   "hybrid": 5
+  },
+  "2509.20310": {
+   "bm25": 5,
+   "semantic_rerank": 14,
+   "hybrid": 13
+  },
+  "2506.17665": {
+   "bm25": 6,
+   "semantic_rerank": 1,
+   "hybrid": 3
+  },
+  "2603.26953": {
+   "bm25": 7,
+   "semantic_rerank": 8,
+   "hybrid": 10
+  },
+  "2010.15996": {
+   "bm25": 8,
+   "semantic_rerank": 4,
+   "hybrid": 4
+  },
+  "2503.14575": {
+   "bm25": 9,
+   "semantic_rerank": 12,
+   "hybrid": 15
+  },
+  "2606.02778": {
+   "bm25": 10,
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "2601.02324": {
+   "bm25": 11
+  },
+  "2604.15560": {
+   "bm25": 12,
+   "semantic_rerank": 11,
+   "hybrid": 7
+  },
+  "2506.16597": {
+   "bm25": 13,
+   "semantic_rerank": 6,
+   "hybrid": 9
+  },
+  "2511.08768": {
+   "bm25": 14,
+   "semantic_rerank": 10,
+   "hybrid": 14
+  },
+  "2605.22300": {
+   "bm25": 15
+  },
+  "2506.05631": {
+   "semantic_rerank": 7,
+   "hybrid": 11
+  },
+  "2509.17645": {
+   "semantic_rerank": 13
+  },
+  "2207.02777": {
+   "hybrid": 12
+  }
+ },
+ "Q_078": {
+  "2004.10586": {
+   "bm25": 1,
+   "semantic_rerank": 11
+  },
+  "2205.12372": {
+   "bm25": 2,
+   "semantic_rerank": 6
+  },
+  "1509.01899": {
+   "bm25": 3,
+   "semantic_rerank": 15
+  },
+  "1211.1252": {
+   "bm25": 4
+  },
+  "1406.3418": {
+   "bm25": 5
+  },
+  "2505.21557": {
+   "bm25": 6,
+   "semantic_rerank": 12
+  },
+  "2305.13519": {
+   "bm25": 7,
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "2505.19044": {
+   "bm25": 8,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "1706.01644": {
+   "bm25": 9
+  },
+  "1910.01681": {
+   "bm25": 10
+  },
+  "2509.13841": {
+   "bm25": 11,
+   "semantic_rerank": 8
+  },
+  "2208.08104": {
+   "bm25": 12
+  },
+  "2310.11398": {
+   "bm25": 13,
+   "semantic_rerank": 10
+  },
+  "2502.18514": {
+   "bm25": 14
+  },
+  "2604.17966": {
+   "bm25": 15,
+   "semantic_rerank": 7
+  },
+  "2502.12147": {
+   "semantic_rerank": 3,
+   "hybrid": 3
+  },
+  "2502.14234": {
+   "semantic_rerank": 4
+  },
+  "1908.03665": {
+   "semantic_rerank": 5
+  },
+  "1909.07378": {
+   "semantic_rerank": 9
+  },
+  "1902.05766": {
+   "semantic_rerank": 13
+  },
+  "2408.12319": {
+   "semantic_rerank": 14
+  }
+ },
+ "Q_079": {},
+ "Q_081": {},
+ "Q_082": {
+  "2509.18674": {
+   "bm25": 1,
+   "semantic_rerank": 13,
+   "hybrid": 6
+  },
+  "2509.11911": {
+   "bm25": 2,
+   "semantic_rerank": 4,
+   "hybrid": 3
+  },
+  "2601.20950": {
+   "bm25": 3,
+   "semantic_rerank": 3,
+   "hybrid": 4
+  },
+  "1812.06693": {
+   "bm25": 4,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2606.11814": {
+   "bm25": 5,
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "2507.09891": {
+   "bm25": 6,
+   "semantic_rerank": 15,
+   "hybrid": 9
+  },
+  "2511.12386": {
+   "bm25": 7,
+   "semantic_rerank": 11,
+   "hybrid": 12
+  },
+  "1501.00559": {
+   "bm25": 8
+  },
+  "2606.20504": {
+   "bm25": 9,
+   "hybrid": 13
+  },
+  "2507.14031": {
+   "bm25": 10
+  },
+  "2510.06925": {
+   "bm25": 11
+  },
+  "2501.14080": {
+   "bm25": 12,
+   "semantic_rerank": 14
+  },
+  "2510.23489": {
+   "bm25": 13
+  },
+  "2606.01110": {
+   "bm25": 14,
+   "semantic_rerank": 10,
+   "hybrid": 11
+  },
+  "2506.23466": {
+   "bm25": 15
+  },
+  "2602.15202": {
+   "semantic_rerank": 5,
+   "hybrid": 5
+  },
+  "2506.23560": {
+   "semantic_rerank": 6,
+   "hybrid": 7
+  },
+  "2512.03333": {
+   "semantic_rerank": 7,
+   "hybrid": 10
+  },
+  "2502.00823": {
+   "semantic_rerank": 8
+  },
+  "2512.12683": {
+   "semantic_rerank": 9,
+   "hybrid": 8
+  },
+  "2605.01367": {
+   "semantic_rerank": 12
+  },
+  "2110.15424": {
+   "hybrid": 14
+  },
+  "2511.12316": {
+   "hybrid": 15
+  }
+ },
+ "Q_083": {
+  "2507.02644": {
+   "bm25": 1,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2512.04663": {
+   "bm25": 2,
+   "semantic_rerank": 6,
+   "hybrid": 2
+  },
+  "2505.00233": {
+   "bm25": 3,
+   "semantic_rerank": 2,
+   "hybrid": 3
+  },
+  "2503.17140": {
+   "bm25": 4,
+   "semantic_rerank": 8,
+   "hybrid": 4
+  },
+  "2506.08594": {
+   "bm25": 5,
+   "semantic_rerank": 13,
+   "hybrid": 7
+  },
+  "1710.04045": {
+   "bm25": 6,
+   "semantic_rerank": 10,
+   "hybrid": 5
+  },
+  "2512.01863": {
+   "bm25": 7,
+   "hybrid": 14
+  },
+  "2512.12288": {
+   "bm25": 8
+  },
+  "2511.01671": {
+   "bm25": 9
+  },
+  "1909.08423": {
+   "bm25": 10
+  },
+  "2603.25381": {
+   "bm25": 11,
+   "semantic_rerank": 14,
+   "hybrid": 10
+  },
+  "2204.01832": {
+   "bm25": 12
+  },
+  "2509.13821": {
+   "bm25": 13
+  },
+  "2509.04923": {
+   "bm25": 14,
+   "hybrid": 15
+  },
+  "2605.04604": {
+   "bm25": 15
+  },
+  "2603.18205": {
+   "semantic_rerank": 3,
+   "hybrid": 6
+  },
+  "2506.17015": {
+   "semantic_rerank": 4,
+   "hybrid": 9
+  },
+  "2604.08661": {
+   "semantic_rerank": 5,
+   "hybrid": 8
+  },
+  "2310.11807": {
+   "semantic_rerank": 7,
+   "hybrid": 12
+  },
+  "2602.00473": {
+   "semantic_rerank": 9
+  },
+  "2604.20797": {
+   "semantic_rerank": 11,
+   "hybrid": 11
+  },
+  "2007.15477": {
+   "semantic_rerank": 12
+  },
+  "2509.03561": {
+   "semantic_rerank": 15
+  },
+  "2605.03901": {
+   "hybrid": 13
+  }
+ },
+ "Q_084": {
+  "1711.08811": {
+   "bm25": 1,
+   "semantic_rerank": 8,
+   "hybrid": 1
+  },
+  "2603.21326": {
+   "bm25": 2,
+   "semantic_rerank": 4,
+   "hybrid": 3
+  },
+  "2605.21789": {
+   "bm25": 3,
+   "semantic_rerank": 9,
+   "hybrid": 5
+  },
+  "2503.03103": {
+   "bm25": 4,
+   "semantic_rerank": 12,
+   "hybrid": 10
+  },
+  "2509.19431": {
+   "bm25": 5,
+   "semantic_rerank": 2,
+   "hybrid": 4
+  },
+  "2510.24784": {
+   "bm25": 6
+  },
+  "1705.08707": {
+   "bm25": 7
+  },
+  "2502.03933": {
+   "bm25": 8,
+   "hybrid": 15
+  },
+  "2606.14813": {
+   "bm25": 9,
+   "semantic_rerank": 1,
+   "hybrid": 2
+  },
+  "1509.02216": {
+   "bm25": 10
+  },
+  "2604.25885": {
+   "bm25": 11,
+   "semantic_rerank": 10,
+   "hybrid": 9
+  },
+  "2510.17984": {
+   "bm25": 12
+  },
+  "2506.14934": {
+   "bm25": 13,
+   "hybrid": 14
+  },
+  "2508.15468": {
+   "bm25": 14,
+   "semantic_rerank": 3,
+   "hybrid": 7
+  },
+  "2601.17215": {
+   "bm25": 15,
+   "semantic_rerank": 5,
+   "hybrid": 8
+  },
+  "1803.08066": {
+   "semantic_rerank": 6,
+   "hybrid": 11
+  },
+  "1810.05165": {
+   "semantic_rerank": 7,
+   "hybrid": 6
+  },
+  "2504.21844": {
+   "semantic_rerank": 11,
+   "hybrid": 12
+  },
+  "2603.04084": {
+   "semantic_rerank": 13,
+   "hybrid": 13
+  },
+  "2512.15230": {
+   "semantic_rerank": 14
+  },
+  "1611.02704": {
+   "semantic_rerank": 15
+  }
+ },
+ "Q_086": {
+  "2502.12327": {
+   "bm25": 1,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2502.12182": {
+   "bm25": 2,
+   "semantic_rerank": 5,
+   "hybrid": 4
+  },
+  "2007.06230": {
+   "bm25": 3,
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "1911.00149": {
+   "bm25": 4,
+   "semantic_rerank": 3,
+   "hybrid": 3
+  },
+  "2504.17710": {
+   "bm25": 5,
+   "semantic_rerank": 6,
+   "hybrid": 6
+  },
+  "2509.01789": {
+   "bm25": 6,
+   "semantic_rerank": 4,
+   "hybrid": 5
+  },
+  "2506.19929": {
+   "bm25": 7,
+   "semantic_rerank": 10
+  },
+  "2604.07922": {
+   "bm25": 8
+  },
+  "2509.24224": {
+   "bm25": 9,
+   "semantic_rerank": 12
+  },
+  "2212.08967": {
+   "bm25": 10
+  },
+  "2509.04449": {
+   "bm25": 11
+  },
+  "1912.00286": {
+   "bm25": 12
+  },
+  "2512.17534": {
+   "bm25": 13
+  },
+  "2505.15560": {
+   "bm25": 14,
+   "semantic_rerank": 7,
+   "hybrid": 7
+  },
+  "2507.08849": {
+   "bm25": 15,
+   "semantic_rerank": 8
+  },
+  "2408.02802": {
+   "semantic_rerank": 9
+  },
+  "2605.22749": {
+   "semantic_rerank": 11
+  },
+  "2508.10035": {
+   "semantic_rerank": 13
+  },
+  "2603.06763": {
+   "semantic_rerank": 14
+  },
+  "2501.13890": {
+   "semantic_rerank": 15
+  }
+ },
+ "Q_089": {
+  "2503.02908": {
+   "bm25": 1,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2509.02571": {
+   "bm25": 2,
+   "semantic_rerank": 14,
+   "hybrid": 2
+  },
+  "2509.07020": {
+   "bm25": 3,
+   "hybrid": 13
+  },
+  "1706.06942": {
+   "bm25": 4
+  },
+  "1603.01633": {
+   "bm25": 5,
+   "semantic_rerank": 4,
+   "hybrid": 5
+  },
+  "cs/0510008": {
+   "bm25": 6,
+   "semantic_rerank": 10,
+   "hybrid": 11
+  },
+  "2601.02436": {
+   "bm25": 7,
+   "semantic_rerank": 6,
+   "hybrid": 4
+  },
+  "2504.14156": {
+   "bm25": 8,
+   "semantic_rerank": 13,
+   "hybrid": 9
+  },
+  "1411.4005": {
+   "bm25": 9
+  },
+  "2604.03572": {
+   "bm25": 10,
+   "semantic_rerank": 9,
+   "hybrid": 6
+  },
+  "1812.11440": {
+   "bm25": 11,
+   "semantic_rerank": 11,
+   "hybrid": 10
+  },
+  "2510.06281": {
+   "bm25": 12,
+   "semantic_rerank": 15,
+   "hybrid": 15
+  },
+  "2508.08173": {
+   "bm25": 13,
+   "semantic_rerank": 5,
+   "hybrid": 8
+  },
+  "1809.03140": {
+   "bm25": 14,
+   "hybrid": 14
+  },
+  "2203.10462": {
+   "bm25": 15,
+   "semantic_rerank": 2,
+   "hybrid": 3
+  },
+  "1904.00523": {
+   "semantic_rerank": 3,
+   "hybrid": 7
+  },
+  "2506.07008": {
+   "semantic_rerank": 7
+  },
+  "2602.11446": {
+   "semantic_rerank": 8,
+   "hybrid": 12
+  },
+  "2011.14631": {
+   "semantic_rerank": 12
+  }
+ },
+ "Q_090": {
+  "2511.04681": {
+   "bm25": 1,
+   "semantic_rerank": 3,
+   "hybrid": 1
+  },
+  "2605.21483": {
+   "bm25": 2,
+   "semantic_rerank": 9,
+   "hybrid": 2
+  },
+  "2504.05235": {
+   "bm25": 3,
+   "hybrid": 11
+  },
+  "1801.07615": {
+   "bm25": 4
+  },
+  "2405.03293": {
+   "bm25": 5,
+   "semantic_rerank": 11,
+   "hybrid": 5
+  },
+  "2603.04535": {
+   "bm25": 6
+  },
+  "2508.15899": {
+   "bm25": 7,
+   "semantic_rerank": 7,
+   "hybrid": 7
+  },
+  "2502.03139": {
+   "bm25": 8,
+   "semantic_rerank": 10,
+   "hybrid": 10
+  },
+  "2506.04339": {
+   "bm25": 9
+  },
+  "2602.03613": {
+   "bm25": 10
+  },
+  "2604.09621": {
+   "bm25": 11
+  },
+  "2603.22006": {
+   "bm25": 12,
+   "semantic_rerank": 13
+  },
+  "2302.01955": {
+   "bm25": 13
+  },
+  "2504.10453": {
+   "bm25": 14
+  },
+  "2502.09810": {
+   "bm25": 15,
+   "semantic_rerank": 1,
+   "hybrid": 3
+  },
+  "2606.11295": {
+   "semantic_rerank": 2,
+   "hybrid": 4
+  },
+  "1707.05167": {
+   "semantic_rerank": 4,
+   "hybrid": 9
+  },
+  "2512.10222": {
+   "semantic_rerank": 5,
+   "hybrid": 8
+  },
+  "2511.08438": {
+   "semantic_rerank": 6,
+   "hybrid": 12
+  },
+  "2510.18749": {
+   "semantic_rerank": 8,
+   "hybrid": 6
+  },
+  "2509.24327": {
+   "semantic_rerank": 12,
+   "hybrid": 13
+  },
+  "2207.05202": {
+   "semantic_rerank": 14
+  },
+  "2505.21215": {
+   "semantic_rerank": 15,
+   "hybrid": 15
+  },
+  "2510.20795": {
+   "hybrid": 14
+  }
+ },
+ "Q_091": {
+  "2504.01281": {
+   "bm25": 1,
+   "hybrid": 14
+  },
+  "2505.18581": {
+   "bm25": 2,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2502.15040": {
+   "bm25": 3,
+   "semantic_rerank": 4,
+   "hybrid": 12
+  },
+  "2502.18536": {
+   "bm25": 4,
+   "semantic_rerank": 14,
+   "hybrid": 10
+  },
+  "2606.06748": {
+   "bm25": 5,
+   "semantic_rerank": 9
+  },
+  "2104.07567": {
+   "bm25": 6
+  },
+  "2509.25669": {
+   "bm25": 7,
+   "semantic_rerank": 15,
+   "hybrid": 13
+  },
+  "2504.06438": {
+   "bm25": 8
+  },
+  "2606.15782": {
+   "bm25": 9,
+   "semantic_rerank": 8
+  },
+  "2606.05901": {
+   "bm25": 10,
+   "semantic_rerank": 5,
+   "hybrid": 9
+  },
+  "2504.07415": {
+   "bm25": 11
+  },
+  "2504.08758": {
+   "bm25": 12,
+   "semantic_rerank": 7,
+   "hybrid": 5
+  },
+  "2605.28828": {
+   "bm25": 13
+  },
+  "2509.21371": {
+   "bm25": 14
+  },
+  "2606.17449": {
+   "bm25": 15,
+   "semantic_rerank": 3,
+   "hybrid": 4
+  },
+  "2512.07015": {
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "2605.28837": {
+   "semantic_rerank": 6
+  },
+  "2504.05324": {
+   "semantic_rerank": 10,
+   "hybrid": 3
+  },
+  "2605.14053": {
+   "semantic_rerank": 11,
+   "hybrid": 11
+  },
+  "2312.11361": {
+   "semantic_rerank": 12,
+   "hybrid": 15
+  },
+  "2601.21969": {
+   "semantic_rerank": 13
+  },
+  "2512.05863": {
+   "hybrid": 6
+  },
+  "2511.01668": {
+   "hybrid": 7
+  },
+  "2509.16369": {
+   "hybrid": 8
+  }
+ },
+ "Q_093": {
+  "2602.01128": {
+   "bm25": 1,
+   "semantic_rerank": 3,
+   "hybrid": 2
+  },
+  "2601.06108": {
+   "bm25": 2,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2506.08712": {
+   "bm25": 3,
+   "semantic_rerank": 15,
+   "hybrid": 9
+  },
+  "2503.18454": {
+   "bm25": 4,
+   "hybrid": 13
+  },
+  "2505.19241": {
+   "bm25": 5,
+   "semantic_rerank": 5,
+   "hybrid": 3
+  },
+  "2605.11632": {
+   "bm25": 6
+  },
+  "2504.20106": {
+   "bm25": 7
+  },
+  "2605.07503": {
+   "bm25": 8
+  },
+  "2507.20109": {
+   "bm25": 9
+  },
+  "2507.02255": {
+   "bm25": 10,
+   "hybrid": 14
+  },
+  "2505.19100": {
+   "bm25": 11
+  },
+  "2506.17252": {
+   "bm25": 12,
+   "semantic_rerank": 7,
+   "hybrid": 5
+  },
+  "2507.21183": {
+   "bm25": 13,
+   "semantic_rerank": 6,
+   "hybrid": 6
+  },
+  "2507.20181": {
+   "bm25": 14,
+   "semantic_rerank": 9,
+   "hybrid": 10
+  },
+  "2602.06195": {
+   "bm25": 15
+  },
+  "2602.09533": {
+   "semantic_rerank": 2,
+   "hybrid": 4
+  },
+  "2509.10515": {
+   "semantic_rerank": 4,
+   "hybrid": 7
+  },
+  "2406.19188": {
+   "semantic_rerank": 8
+  },
+  "2511.12867": {
+   "semantic_rerank": 10,
+   "hybrid": 12
+  },
+  "2606.01382": {
+   "semantic_rerank": 11
+  },
+  "2605.02626": {
+   "semantic_rerank": 12,
+   "hybrid": 8
+  },
+  "2512.23126": {
+   "semantic_rerank": 13,
+   "hybrid": 15
+  },
+  "2602.08259": {
+   "semantic_rerank": 14
+  },
+  "2605.04539": {
+   "hybrid": 11
+  }
+ },
+ "Q_094": {},
+ "Q_095": {
+  "2404.04538": {
+   "bm25": 1
+  },
+  "2203.08383": {
+   "bm25": 2
+  },
+  "2501.18645": {
+   "bm25": 3,
+   "semantic_rerank": 9,
+   "hybrid": 1
+  },
+  "2502.21212": {
+   "bm25": 4,
+   "semantic_rerank": 10,
+   "hybrid": 4
+  },
+  "2511.07979": {
+   "bm25": 5,
+   "hybrid": 6
+  },
+  "2305.14215": {
+   "bm25": 6
+  },
+  "2604.23270": {
+   "bm25": 7,
+   "semantic_rerank": 7,
+   "hybrid": 7
+  },
+  "2506.02878": {
+   "bm25": 8
+  },
+  "2510.09394": {
+   "bm25": 9
+  },
+  "2305.11255": {
+   "bm25": 10
+  },
+  "2212.10509": {
+   "bm25": 11,
+   "semantic_rerank": 14,
+   "hybrid": 10
+  },
+  "2603.10000": {
+   "bm25": 12
+  },
+  "2505.21354": {
+   "bm25": 13
+  },
+  "2306.07932": {
+   "bm25": 14
+  },
+  "2507.22928": {
+   "bm25": 15
+  },
+  "2509.00190": {
+   "semantic_rerank": 1,
+   "hybrid": 2
+  },
+  "2305.11461": {
+   "semantic_rerank": 2,
+   "hybrid": 5
+  },
+  "2503.05179": {
+   "semantic_rerank": 3,
+   "hybrid": 9
+  },
+  "2511.07124": {
+   "semantic_rerank": 4,
+   "hybrid": 8
+  },
+  "2601.08058": {
+   "semantic_rerank": 5,
+   "hybrid": 3
+  },
+  "2507.08037": {
+   "semantic_rerank": 6
+  },
+  "2602.08028": {
+   "semantic_rerank": 8,
+   "hybrid": 15
+  },
+  "2603.03332": {
+   "semantic_rerank": 11,
+   "hybrid": 11
+  },
+  "2304.03262": {
+   "semantic_rerank": 12,
+   "hybrid": 12
+  },
+  "2511.17731": {
+   "semantic_rerank": 13,
+   "hybrid": 14
+  },
+  "2511.01633": {
+   "semantic_rerank": 15,
+   "hybrid": 13
+  }
+ },
+ "Q_096": {
+  "2309.08168": {
+   "bm25": 1,
+   "semantic_rerank": 14,
+   "hybrid": 2
+  },
+  "2402.13720": {
+   "bm25": 2
+  },
+  "2508.04462": {
+   "bm25": 3,
+   "semantic_rerank": 5,
+   "hybrid": 1
+  },
+  "2203.16487": {
+   "bm25": 4
+  },
+  "2503.13565": {
+   "bm25": 5,
+   "semantic_rerank": 3,
+   "hybrid": 3
+  },
+  "2606.00487": {
+   "bm25": 6
+  },
+  "2510.01336": {
+   "bm25": 7,
+   "semantic_rerank": 2,
+   "hybrid": 4
+  },
+  "2603.03251": {
+   "bm25": 8,
+   "semantic_rerank": 11,
+   "hybrid": 12
+  },
+  "2502.15197": {
+   "bm25": 9
+  },
+  "2510.02329": {
+   "bm25": 10,
+   "semantic_rerank": 9,
+   "hybrid": 11
+  },
+  "2606.12243": {
+   "bm25": 11,
+   "semantic_rerank": 6,
+   "hybrid": 7
+  },
+  "2602.05774": {
+   "bm25": 12,
+   "semantic_rerank": 7,
+   "hybrid": 8
+  },
+  "2508.15371": {
+   "bm25": 13,
+   "semantic_rerank": 10,
+   "hybrid": 6
+  },
+  "2506.03566": {
+   "bm25": 14
+  },
+  "2601.20357": {
+   "bm25": 15,
+   "semantic_rerank": 1,
+   "hybrid": 5
+  },
+  "2604.13634": {
+   "semantic_rerank": 4,
+   "hybrid": 10
+  },
+  "2512.22420": {
+   "semantic_rerank": 8,
+   "hybrid": 9
+  },
+  "2605.10453": {
+   "semantic_rerank": 12,
+   "hybrid": 15
+  },
+  "2511.02017": {
+   "semantic_rerank": 13,
+   "hybrid": 14
+  },
+  "2606.02544": {
+   "semantic_rerank": 15,
+   "hybrid": 13
+  }
+ },
+ "Q_097": {
+  "2304.11140": {
+   "bm25": 1,
+   "hybrid": 7
+  },
+  "2103.14282": {
+   "bm25": 2,
+   "semantic_rerank": 8,
+   "hybrid": 5
+  },
+  "2212.00443": {
+   "bm25": 3
+  },
+  "2210.09475": {
+   "bm25": 4,
+   "semantic_rerank": 3,
+   "hybrid": 2
+  },
+  "2006.00144": {
+   "bm25": 5,
+   "hybrid": 15
+  },
+  "2104.09880": {
+   "bm25": 6,
+   "semantic_rerank": 10,
+   "hybrid": 6
+  },
+  "2403.04636": {
+   "bm25": 7
+  },
+  "2112.08764": {
+   "bm25": 8,
+   "hybrid": 9
+  },
+  "2403.04010": {
+   "bm25": 9
+  },
+  "2302.14806": {
+   "bm25": 10
+  },
+  "2502.19693": {
+   "bm25": 11,
+   "semantic_rerank": 5,
+   "hybrid": 4
+  },
+  "2512.20094": {
+   "bm25": 12
+  },
+  "1908.06267": {
+   "bm25": 13,
+   "semantic_rerank": 11,
+   "hybrid": 13
+  },
+  "2009.02562": {
+   "bm25": 14,
+   "hybrid": 12
+  },
+  "2006.15107": {
+   "bm25": 15,
+   "semantic_rerank": 2,
+   "hybrid": 1
+  },
+  "2009.03717": {
+   "semantic_rerank": 1,
+   "hybrid": 3
+  },
+  "2406.16687": {
+   "semantic_rerank": 4,
+   "hybrid": 10
+  },
+  "2203.16995": {
+   "semantic_rerank": 6,
+   "hybrid": 8
+  },
+  "2505.15015": {
+   "semantic_rerank": 7
+  },
+  "2511.19984": {
+   "semantic_rerank": 9,
+   "hybrid": 14
+  },
+  "2101.00079": {
+   "semantic_rerank": 12
+  },
+  "2501.18739": {
+   "semantic_rerank": 13,
+   "hybrid": 11
+  },
+  "2505.19762": {
+   "semantic_rerank": 14
+  },
+  "2602.05567": {
+   "semantic_rerank": 15
+  }
+ },
+ "Q_098": {
+  "2103.14005": {
+   "bm25": 1,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2310.17690": {
+   "bm25": 2
+  },
+  "2510.10572": {
+   "bm25": 3,
+   "semantic_rerank": 3,
+   "hybrid": 2
+  },
+  "2010.13991": {
+   "bm25": 4
+  },
+  "2007.08025": {
+   "bm25": 5,
+   "semantic_rerank": 14,
+   "hybrid": 7
+  },
+  "2006.08218": {
+   "bm25": 6
+  },
+  "2112.05677": {
+   "bm25": 7,
+   "hybrid": 15
+  },
+  "2304.00858": {
+   "bm25": 8
+  },
+  "2212.03125": {
+   "bm25": 9
+  },
+  "2205.06783": {
+   "bm25": 10
+  },
+  "2208.06616": {
+   "bm25": 11,
+   "semantic_rerank": 5,
+   "hybrid": 4
+  },
+  "2010.14810": {
+   "bm25": 12,
+   "semantic_rerank": 10,
+   "hybrid": 8
+  },
+  "2301.04612": {
+   "bm25": 13
+  },
+  "2203.12000": {
+   "bm25": 14,
+   "semantic_rerank": 12,
+   "hybrid": 12
+  },
+  "2211.13490": {
+   "bm25": 15,
+   "semantic_rerank": 6,
+   "hybrid": 5
+  },
+  "2110.04947": {
+   "semantic_rerank": 2,
+   "hybrid": 3
+  },
+  "2505.22196": {
+   "semantic_rerank": 4,
+   "hybrid": 6
+  },
+  "2510.08852": {
+   "semantic_rerank": 7,
+   "hybrid": 9
+  },
+  "2410.04959": {
+   "semantic_rerank": 8,
+   "hybrid": 11
+  },
+  "2107.09787": {
+   "semantic_rerank": 9,
+   "hybrid": 14
+  },
+  "2410.09156": {
+   "semantic_rerank": 11,
+   "hybrid": 10
+  },
+  "2104.07070": {
+   "semantic_rerank": 13,
+   "hybrid": 13
+  },
+  "2009.10273": {
+   "semantic_rerank": 15
+  }
+ },
+ "Q_099": {
+  "2307.03347": {
+   "bm25": 1
+  },
+  "2506.14440": {
+   "bm25": 2,
+   "semantic_rerank": 2,
+   "hybrid": 3
+  },
+  "1610.09650": {
+   "bm25": 3,
+   "semantic_rerank": 10,
+   "hybrid": 8
+  },
+  "1811.05072": {
+   "bm25": 4,
+   "semantic_rerank": 13,
+   "hybrid": 6
+  },
+  "2606.14886": {
+   "bm25": 5,
+   "semantic_rerank": 12,
+   "hybrid": 5
+  },
+  "2302.07215": {
+   "bm25": 6,
+   "semantic_rerank": 5,
+   "hybrid": 2
+  },
+  "2210.13743": {
+   "bm25": 7,
+   "hybrid": 9
+  },
+  "2104.09191": {
+   "bm25": 8,
+   "semantic_rerank": 3,
+   "hybrid": 4
+  },
+  "2503.13008": {
+   "bm25": 9,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "1510.02437": {
+   "bm25": 10
+  },
+  "1911.09450": {
+   "bm25": 11
+  },
+  "2005.08110": {
+   "bm25": 12
+  },
+  "2605.19299": {
+   "bm25": 13,
+   "hybrid": 15
+  },
+  "1910.12061": {
+   "bm25": 14,
+   "semantic_rerank": 9,
+   "hybrid": 7
+  },
+  "2512.09069": {
+   "bm25": 15
+  },
+  "2505.14124": {
+   "semantic_rerank": 4,
+   "hybrid": 11
+  },
+  "1810.01937": {
+   "semantic_rerank": 6
+  },
+  "1904.05100": {
+   "semantic_rerank": 7,
+   "hybrid": 13
+  },
+  "2605.27967": {
+   "semantic_rerank": 8,
+   "hybrid": 10
+  },
+  "2201.11319": {
+   "semantic_rerank": 11,
+   "hybrid": 12
+  },
+  "2511.16653": {
+   "semantic_rerank": 14,
+   "hybrid": 14
+  },
+  "2511.20702": {
+   "semantic_rerank": 15
+  }
+ },
+ "Q_100": {
+  "1812.06127": {
+   "bm25": 1,
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "2505.19605": {
+   "bm25": 2,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2003.00295": {
+   "bm25": 3,
+   "semantic_rerank": 6,
+   "hybrid": 5
+  },
+  "2504.01921": {
+   "bm25": 4,
+   "semantic_rerank": 5,
+   "hybrid": 3
+  },
+  "2601.00853": {
+   "bm25": 5,
+   "hybrid": 14
+  },
+  "2602.03258": {
+   "bm25": 6
+  },
+  "2503.14925": {
+   "bm25": 7,
+   "semantic_rerank": 12,
+   "hybrid": 10
+  },
+  "2603.07654": {
+   "bm25": 8,
+   "hybrid": 11
+  },
+  "2604.27510": {
+   "bm25": 9,
+   "semantic_rerank": 8,
+   "hybrid": 6
+  },
+  "2406.09776": {
+   "bm25": 10
+  },
+  "2605.17552": {
+   "bm25": 11
+  },
+  "2510.14054": {
+   "bm25": 12
+  },
+  "2210.03444": {
+   "bm25": 13
+  },
+  "2504.11903": {
+   "bm25": 14,
+   "semantic_rerank": 10,
+   "hybrid": 7
+  },
+  "2312.05540": {
+   "bm25": 15
+  },
+  "2309.07189": {
+   "semantic_rerank": 3,
+   "hybrid": 4
+  },
+  "2508.19009": {
+   "semantic_rerank": 4,
+   "hybrid": 9
+  },
+  "1906.06629": {
+   "semantic_rerank": 7,
+   "hybrid": 12
+  },
+  "2601.13608": {
+   "semantic_rerank": 9,
+   "hybrid": 8
+  },
+  "2502.16119": {
+   "semantic_rerank": 11,
+   "hybrid": 13
+  },
+  "2206.13190": {
+   "semantic_rerank": 13
+  },
+  "2506.18640": {
+   "semantic_rerank": 14
+  },
+  "2602.10595": {
+   "semantic_rerank": 15
+  },
+  "2505.19823": {
+   "hybrid": 15
+  }
+ },
+ "Q_106": {
+  "2603.11114": {
+   "bm25": 1,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2604.04908": {
+   "bm25": 2,
+   "semantic_rerank": 10,
+   "hybrid": 7
+  },
+  "2605.02124": {
+   "bm25": 3,
+   "semantic_rerank": 6,
+   "hybrid": 3
+  },
+  "2605.25166": {
+   "bm25": 4,
+   "semantic_rerank": 11,
+   "hybrid": 8
+  },
+  "2602.20723": {
+   "bm25": 5,
+   "hybrid": 12
+  },
+  "2605.16690": {
+   "bm25": 6,
+   "hybrid": 15
+  },
+  "2204.07689": {
+   "bm25": 7
+  },
+  "2601.15021": {
+   "bm25": 8,
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "2602.06154": {
+   "bm25": 9,
+   "hybrid": 14
+  },
+  "2606.19036": {
+   "bm25": 10,
+   "semantic_rerank": 5,
+   "hybrid": 4
+  },
+  "2512.21897": {
+   "bm25": 11
+  },
+  "2604.02691": {
+   "bm25": 12
+  },
+  "2509.08470": {
+   "bm25": 13
+  },
+  "2602.08019": {
+   "bm25": 14,
+   "semantic_rerank": 4,
+   "hybrid": 5
+  },
+  "2605.08322": {
+   "bm25": 15,
+   "semantic_rerank": 15,
+   "hybrid": 13
+  },
+  "2512.03915": {
+   "semantic_rerank": 3,
+   "hybrid": 6
+  },
+  "2605.00604": {
+   "semantic_rerank": 7,
+   "hybrid": 9
+  },
+  "2506.22919": {
+   "semantic_rerank": 8,
+   "hybrid": 10
+  },
+  "2605.16349": {
+   "semantic_rerank": 9,
+   "hybrid": 11
+  },
+  "2602.04870": {
+   "semantic_rerank": 12
+  },
+  "2602.21798": {
+   "semantic_rerank": 13
+  },
+  "2606.01007": {
+   "semantic_rerank": 14
+  }
+ },
+ "Q_107": {
+  "2512.04746": {
+   "bm25": 1,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2502.13179": {
+   "bm25": 2,
+   "semantic_rerank": 7,
+   "hybrid": 2
+  },
+  "2604.13806": {
+   "bm25": 3,
+   "semantic_rerank": 8,
+   "hybrid": 5
+  },
+  "2602.02546": {
+   "bm25": 4,
+   "semantic_rerank": 2,
+   "hybrid": 3
+  },
+  "2508.04485": {
+   "bm25": 5
+  },
+  "2405.17233": {
+   "bm25": 6,
+   "semantic_rerank": 6,
+   "hybrid": 4
+  },
+  "2204.12322": {
+   "bm25": 7,
+   "semantic_rerank": 9,
+   "hybrid": 8
+  },
+  "2510.03274": {
+   "bm25": 8
+  },
+  "2605.00422": {
+   "bm25": 9,
+   "semantic_rerank": 10,
+   "hybrid": 9
+  },
+  "2502.15478": {
+   "bm25": 10
+  },
+  "2604.07674": {
+   "bm25": 11
+  },
+  "2510.20984": {
+   "bm25": 12,
+   "semantic_rerank": 13,
+   "hybrid": 14
+  },
+  "2602.12609": {
+   "bm25": 13
+  },
+  "2602.03537": {
+   "bm25": 14
+  },
+  "2605.17997": {
+   "bm25": 15,
+   "semantic_rerank": 3,
+   "hybrid": 6
+  },
+  "2605.00140": {
+   "semantic_rerank": 4,
+   "hybrid": 11
+  },
+  "2505.00850": {
+   "semantic_rerank": 5,
+   "hybrid": 10
+  },
+  "2604.18117": {
+   "semantic_rerank": 11
+  },
+  "2606.13054": {
+   "semantic_rerank": 12,
+   "hybrid": 7
+  },
+  "2605.19929": {
+   "semantic_rerank": 14,
+   "hybrid": 15
+  },
+  "2410.19103": {
+   "semantic_rerank": 15,
+   "hybrid": 13
+  },
+  "2512.21651": {
+   "hybrid": 12
+  }
+ },
+ "Q_108": {
+  "2502.11427": {
+   "bm25": 1,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2603.01195": {
+   "bm25": 2,
+   "semantic_rerank": 8,
+   "hybrid": 7
+  },
+  "2505.20029": {
+   "bm25": 3,
+   "hybrid": 8
+  },
+  "2606.03871": {
+   "bm25": 4,
+   "semantic_rerank": 6,
+   "hybrid": 6
+  },
+  "2512.14926": {
+   "bm25": 5,
+   "semantic_rerank": 7,
+   "hybrid": 4
+  },
+  "2604.12966": {
+   "bm25": 6,
+   "semantic_rerank": 4,
+   "hybrid": 5
+  },
+  "2505.16933": {
+   "bm25": 7,
+   "hybrid": 11
+  },
+  "2502.14780": {
+   "bm25": 8
+  },
+  "2605.26004": {
+   "bm25": 9,
+   "semantic_rerank": 3,
+   "hybrid": 2
+  },
+  "2605.11959": {
+   "bm25": 10
+  },
+  "2402.04154": {
+   "bm25": 11
+  },
+  "2602.11636": {
+   "bm25": 12,
+   "semantic_rerank": 2,
+   "hybrid": 3
+  },
+  "2511.05577": {
+   "bm25": 13
+  },
+  "2507.05515": {
+   "bm25": 14
+  },
+  "2312.12458": {
+   "bm25": 15,
+   "semantic_rerank": 9,
+   "hybrid": 10
+  },
+  "2502.09925": {
+   "semantic_rerank": 5,
+   "hybrid": 9
+  },
+  "2509.07979": {
+   "semantic_rerank": 10,
+   "hybrid": 12
+  },
+  "2601.03198": {
+   "semantic_rerank": 11,
+   "hybrid": 13
+  },
+  "2502.06814": {
+   "semantic_rerank": 12
+  },
+  "2507.22074": {
+   "semantic_rerank": 13,
+   "hybrid": 14
+  },
+  "2606.02576": {
+   "semantic_rerank": 14,
+   "hybrid": 15
+  },
+  "2407.11780": {
+   "semantic_rerank": 15
+  }
+ },
+ "Q_111": {
+  "2406.07295": {
+   "bm25": 1
+  },
+  "2412.19436": {
+   "bm25": 2,
+   "semantic_rerank": 14,
+   "hybrid": 7
+  },
+  "2605.27355": {
+   "bm25": 3,
+   "semantic_rerank": 6,
+   "hybrid": 3
+  },
+  "2503.03796": {
+   "bm25": 4
+  },
+  "2405.14655": {
+   "bm25": 5,
+   "semantic_rerank": 11,
+   "hybrid": 5
+  },
+  "2604.02507": {
+   "bm25": 6,
+   "semantic_rerank": 2,
+   "hybrid": 1
+  },
+  "2502.01616": {
+   "bm25": 7
+  },
+  "2406.02764": {
+   "bm25": 8,
+   "hybrid": 15
+  },
+  "2504.03784": {
+   "bm25": 9,
+   "semantic_rerank": 5,
+   "hybrid": 2
+  },
+  "2406.15568": {
+   "bm25": 10
+  },
+  "2310.11564": {
+   "bm25": 11,
+   "semantic_rerank": 3,
+   "hybrid": 4
+  },
+  "2204.05862": {
+   "bm25": 12
+  },
+  "2310.12773": {
+   "bm25": 13
+  },
+  "2505.14946": {
+   "bm25": 14,
+   "semantic_rerank": 10,
+   "hybrid": 11
+  },
+  "2403.01304": {
+   "bm25": 15
+  },
+  "2502.18699": {
+   "semantic_rerank": 1,
+   "hybrid": 6
+  },
+  "2502.13417": {
+   "semantic_rerank": 4,
+   "hybrid": 9
+  },
+  "2502.04270": {
+   "semantic_rerank": 7,
+   "hybrid": 14
+  },
+  "2402.09764": {
+   "semantic_rerank": 8
+  },
+  "2506.08266": {
+   "semantic_rerank": 9,
+   "hybrid": 10
+  },
+  "2512.03208": {
+   "semantic_rerank": 12,
+   "hybrid": 12
+  },
+  "2503.18013": {
+   "semantic_rerank": 13,
+   "hybrid": 8
+  },
+  "2605.04477": {
+   "semantic_rerank": 15,
+   "hybrid": 13
+  }
+ },
+ "Q_112": {
+  "1902.02918": {
+   "bm25": 1,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2103.16031": {
+   "bm25": 2,
+   "semantic_rerank": 15,
+   "hybrid": 3
+  },
+  "2011.07633": {
+   "bm25": 3,
+   "hybrid": 8
+  },
+  "2305.04746": {
+   "bm25": 4,
+   "semantic_rerank": 4,
+   "hybrid": 2
+  },
+  "2511.09834": {
+   "bm25": 5
+  },
+  "2503.20660": {
+   "bm25": 6
+  },
+  "2302.11628": {
+   "bm25": 7
+  },
+  "2605.21780": {
+   "bm25": 8,
+   "semantic_rerank": 6,
+   "hybrid": 9
+  },
+  "2605.12876": {
+   "bm25": 9,
+   "semantic_rerank": 8,
+   "hybrid": 5
+  },
+  "2511.09400": {
+   "bm25": 10
+  },
+  "2601.16200": {
+   "bm25": 11
+  },
+  "2602.05311": {
+   "bm25": 12
+  },
+  "2602.01587": {
+   "bm25": 13
+  },
+  "2606.02134": {
+   "bm25": 14
+  },
+  "2506.08255": {
+   "bm25": 15
+  },
+  "2006.04208": {
+   "semantic_rerank": 2,
+   "hybrid": 4
+  },
+  "2103.10834": {
+   "semantic_rerank": 3,
+   "hybrid": 7
+  },
+  "2406.17830": {
+   "semantic_rerank": 5,
+   "hybrid": 6
+  },
+  "2102.10875": {
+   "semantic_rerank": 7,
+   "hybrid": 10
+  },
+  "2002.08118": {
+   "semantic_rerank": 9,
+   "hybrid": 11
+  },
+  "2002.07246": {
+   "semantic_rerank": 10,
+   "hybrid": 14
+  },
+  "2606.01437": {
+   "semantic_rerank": 11,
+   "hybrid": 13
+  },
+  "1705.08475": {
+   "semantic_rerank": 12,
+   "hybrid": 12
+  },
+  "1911.09272": {
+   "semantic_rerank": 13,
+   "hybrid": 15
+  },
+  "2112.01694": {
+   "semantic_rerank": 14
+  }
+ },
+ "Q_114": {
+  "1703.03400": {
+   "bm25": 1,
+   "semantic_rerank": 6,
+   "hybrid": 2
+  },
+  "2006.11764": {
+   "bm25": 2,
+   "semantic_rerank": 2,
+   "hybrid": 1
+  },
+  "1911.13159": {
+   "bm25": 3,
+   "semantic_rerank": 7,
+   "hybrid": 7
+  },
+  "1806.03836": {
+   "bm25": 4,
+   "semantic_rerank": 8,
+   "hybrid": 6
+  },
+  "2002.12213": {
+   "bm25": 5,
+   "semantic_rerank": 15,
+   "hybrid": 10
+  },
+  "2009.12675": {
+   "bm25": 6,
+   "semantic_rerank": 12,
+   "hybrid": 9
+  },
+  "2111.05392": {
+   "bm25": 7,
+   "semantic_rerank": 10,
+   "hybrid": 5
+  },
+  "1902.03356": {
+   "bm25": 8,
+   "semantic_rerank": 13,
+   "hybrid": 12
+  },
+  "1909.11446": {
+   "bm25": 9,
+   "semantic_rerank": 5,
+   "hybrid": 4
+  },
+  "2006.14606": {
+   "bm25": 10,
+   "semantic_rerank": 1,
+   "hybrid": 3
+  },
+  "1906.07697": {
+   "bm25": 11
+  },
+  "2002.00264": {
+   "bm25": 12,
+   "hybrid": 14
+  },
+  "2505.16741": {
+   "bm25": 13,
+   "semantic_rerank": 14,
+   "hybrid": 15
+  },
+  "2010.04816": {
+   "bm25": 14,
+   "semantic_rerank": 9,
+   "hybrid": 8
+  },
+  "2006.07889": {
+   "bm25": 15
+  },
+  "2202.03483": {
+   "semantic_rerank": 3,
+   "hybrid": 11
+  },
+  "2407.19523": {
+   "semantic_rerank": 4,
+   "hybrid": 13
+  },
+  "2508.01948": {
+   "semantic_rerank": 11
+  }
+ },
+ "Q_116": {
+  "2603.24207": {
+   "bm25": 1,
+   "semantic_rerank": 4,
+   "hybrid": 1
+  },
+  "2506.05597": {
+   "bm25": 2,
+   "hybrid": 10
+  },
+  "2512.12301": {
+   "bm25": 3,
+   "semantic_rerank": 12,
+   "hybrid": 7
+  },
+  "2604.06473": {
+   "bm25": 4
+  },
+  "2212.02789": {
+   "bm25": 5,
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "2310.09488": {
+   "bm25": 6
+  },
+  "2603.11909": {
+   "bm25": 7
+  },
+  "2505.15312": {
+   "bm25": 8,
+   "semantic_rerank": 9,
+   "hybrid": 11
+  },
+  "2510.07084": {
+   "bm25": 9,
+   "semantic_rerank": 5,
+   "hybrid": 3
+  },
+  "2509.26157": {
+   "bm25": 10,
+   "semantic_rerank": 13,
+   "hybrid": 12
+  },
+  "2505.00307": {
+   "bm25": 11,
+   "semantic_rerank": 7,
+   "hybrid": 6
+  },
+  "2604.23968": {
+   "bm25": 12
+  },
+  "2603.11352": {
+   "bm25": 13,
+   "semantic_rerank": 8,
+   "hybrid": 8
+  },
+  "2602.01799": {
+   "bm25": 14
+  },
+  "2511.08396": {
+   "bm25": 15,
+   "semantic_rerank": 1,
+   "hybrid": 4
+  },
+  "2606.01306": {
+   "semantic_rerank": 3,
+   "hybrid": 5
+  },
+  "2503.17658": {
+   "semantic_rerank": 6,
+   "hybrid": 9
+  },
+  "2306.09364": {
+   "semantic_rerank": 10,
+   "hybrid": 14
+  },
+  "2410.04803": {
+   "semantic_rerank": 11,
+   "hybrid": 13
+  },
+  "2408.10483": {
+   "semantic_rerank": 14,
+   "hybrid": 15
+  },
+  "2504.00070": {
+   "semantic_rerank": 15
+  }
+ },
+ "Q_117": {
+  "2506.05873": {
+   "bm25": 1,
+   "semantic_rerank": 3,
+   "hybrid": 2
+  },
+  "2605.05238": {
+   "bm25": 2,
+   "semantic_rerank": 2,
+   "hybrid": 1
+  },
+  "1901.04321": {
+   "bm25": 3,
+   "semantic_rerank": 4,
+   "hybrid": 4
+  },
+  "1612.07025": {
+   "bm25": 4,
+   "hybrid": 15
+  },
+  "2503.00072": {
+   "bm25": 5
+  },
+  "2604.27117": {
+   "bm25": 6,
+   "semantic_rerank": 9,
+   "hybrid": 7
+  },
+  "2506.00107": {
+   "bm25": 7,
+   "semantic_rerank": 5,
+   "hybrid": 5
+  },
+  "1707.03334": {
+   "bm25": 8,
+   "semantic_rerank": 15,
+   "hybrid": 14
+  },
+  "1606.04335": {
+   "bm25": 9,
+   "semantic_rerank": 10,
+   "hybrid": 10
+  },
+  "2006.03573": {
+   "bm25": 10,
+   "semantic_rerank": 7,
+   "hybrid": 6
+  },
+  "2201.13395": {
+   "bm25": 11
+  },
+  "2512.10688": {
+   "bm25": 12,
+   "hybrid": 13
+  },
+  "2506.17287": {
+   "bm25": 13
+  },
+  "2511.05499": {
+   "bm25": 14,
+   "semantic_rerank": 8,
+   "hybrid": 9
+  },
+  "2510.27342": {
+   "bm25": 15
+  },
+  "2010.06425": {
+   "semantic_rerank": 1,
+   "hybrid": 3
+  },
+  "2510.26461": {
+   "semantic_rerank": 6,
+   "hybrid": 8
+  },
+  "2601.03466": {
+   "semantic_rerank": 11
+  },
+  "2406.16170": {
+   "semantic_rerank": 12,
+   "hybrid": 11
+  },
+  "2506.17285": {
+   "semantic_rerank": 13
+  },
+  "2508.01514": {
+   "semantic_rerank": 14,
+   "hybrid": 12
+  }
+ },
+ "Q_118": {
+  "2604.24043": {
+   "bm25": 1,
+   "hybrid": 6
+  },
+  "2509.25197": {
+   "bm25": 2,
+   "semantic_rerank": 12,
+   "hybrid": 3
+  },
+  "2601.18944": {
+   "bm25": 3
+  },
+  "2502.13921": {
+   "bm25": 4,
+   "semantic_rerank": 7,
+   "hybrid": 2
+  },
+  "2512.13438": {
+   "bm25": 5
+  },
+  "2508.00419": {
+   "bm25": 6
+  },
+  "2606.01869": {
+   "bm25": 7,
+   "hybrid": 12
+  },
+  "2605.08553": {
+   "bm25": 8,
+   "semantic_rerank": 6,
+   "hybrid": 5
+  },
+  "2510.04363": {
+   "bm25": 9,
+   "hybrid": 11
+  },
+  "2506.15787": {
+   "bm25": 10
+  },
+  "2605.10865": {
+   "bm25": 11
+  },
+  "2509.06239": {
+   "bm25": 12
+  },
+  "2503.09617": {
+   "bm25": 13
+  },
+  "2507.18812": {
+   "bm25": 14,
+   "semantic_rerank": 9,
+   "hybrid": 8
+  },
+  "2502.19166": {
+   "bm25": 15,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2403.03997": {
+   "semantic_rerank": 2,
+   "hybrid": 4
+  },
+  "2507.14172": {
+   "semantic_rerank": 3,
+   "hybrid": 10
+  },
+  "2503.23145": {
+   "semantic_rerank": 4,
+   "hybrid": 9
+  },
+  "2507.19909": {
+   "semantic_rerank": 5,
+   "hybrid": 7
+  },
+  "2106.06086": {
+   "semantic_rerank": 8,
+   "hybrid": 13
+  },
+  "2604.27551": {
+   "semantic_rerank": 10
+  },
+  "2509.17393": {
+   "semantic_rerank": 11
+  },
+  "2509.21629": {
+   "semantic_rerank": 13
+  },
+  "2509.22908": {
+   "semantic_rerank": 14
+  },
+  "2602.00129": {
+   "semantic_rerank": 15
+  },
+  "2504.04657": {
+   "hybrid": 14
+  },
+  "2503.14630": {
+   "hybrid": 15
+  }
+ },
+ "Q_119": {
+  "2204.10529": {
+   "bm25": 1,
+   "hybrid": 5
+  },
+  "2304.08915": {
+   "bm25": 2,
+   "semantic_rerank": 6,
+   "hybrid": 3
+  },
+  "2606.04360": {
+   "bm25": 3,
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "2410.10657": {
+   "bm25": 4
+  },
+  "2409.19534": {
+   "bm25": 5
+  },
+  "1812.05866": {
+   "bm25": 6
+  },
+  "2204.12159": {
+   "bm25": 7,
+   "semantic_rerank": 14,
+   "hybrid": 7
+  },
+  "2405.06869": {
+   "bm25": 8
+  },
+  "2605.03101": {
+   "bm25": 9,
+   "semantic_rerank": 12,
+   "hybrid": 8
+  },
+  "2504.18461": {
+   "bm25": 10
+  },
+  "2604.03473": {
+   "bm25": 11
+  },
+  "2508.13859": {
+   "bm25": 12
+  },
+  "2505.18602": {
+   "bm25": 13,
+   "semantic_rerank": 9,
+   "hybrid": 11
+  },
+  "2605.10685": {
+   "bm25": 14,
+   "semantic_rerank": 10,
+   "hybrid": 9
+  },
+  "2503.14434": {
+   "bm25": 15
+  },
+  "2504.16503": {
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2304.10336": {
+   "semantic_rerank": 3,
+   "hybrid": 4
+  },
+  "2004.01680": {
+   "semantic_rerank": 4,
+   "hybrid": 6
+  },
+  "2507.03110": {
+   "semantic_rerank": 5,
+   "hybrid": 10
+  },
+  "2404.18400": {
+   "semantic_rerank": 7,
+   "hybrid": 15
+  },
+  "2510.08317": {
+   "semantic_rerank": 8,
+   "hybrid": 12
+  },
+  "2606.20467": {
+   "semantic_rerank": 11,
+   "hybrid": 14
+  },
+  "2304.01117": {
+   "semantic_rerank": 13,
+   "hybrid": 13
+  },
+  "2511.10833": {
+   "semantic_rerank": 15
+  }
+ },
+ "Q_120": {
+  "2602.00126": {
+   "bm25": 1,
+   "semantic_rerank": 2,
+   "hybrid": 1
+  },
+  "2511.07233": {
+   "bm25": 2,
+   "semantic_rerank": 9,
+   "hybrid": 4
+  },
+  "2603.07566": {
+   "bm25": 3,
+   "semantic_rerank": 8,
+   "hybrid": 5
+  },
+  "2511.20270": {
+   "bm25": 4,
+   "semantic_rerank": 5,
+   "hybrid": 3
+  },
+  "2509.03179": {
+   "bm25": 5,
+   "semantic_rerank": 15,
+   "hybrid": 11
+  },
+  "2512.11284": {
+   "bm25": 6,
+   "semantic_rerank": 1,
+   "hybrid": 2
+  },
+  "2107.13249": {
+   "bm25": 7,
+   "semantic_rerank": 7,
+   "hybrid": 7
+  },
+  "2110.01447": {
+   "bm25": 8,
+   "semantic_rerank": 10,
+   "hybrid": 8
+  },
+  "2603.07577": {
+   "bm25": 9,
+   "semantic_rerank": 3,
+   "hybrid": 6
+  },
+  "2601.12660": {
+   "bm25": 10
+  },
+  "2503.15946": {
+   "bm25": 11,
+   "semantic_rerank": 14,
+   "hybrid": 14
+  },
+  "2606.05274": {
+   "bm25": 12,
+   "hybrid": 15
+  },
+  "2303.17505": {
+   "bm25": 13
+  },
+  "2605.26468": {
+   "bm25": 14
+  },
+  "2508.18474": {
+   "bm25": 15
+  },
+  "2010.06846": {
+   "semantic_rerank": 4,
+   "hybrid": 9
+  },
+  "2305.10464": {
+   "semantic_rerank": 6,
+   "hybrid": 10
+  },
+  "2603.23868": {
+   "semantic_rerank": 11,
+   "hybrid": 13
+  },
+  "2110.08306": {
+   "semantic_rerank": 12,
+   "hybrid": 12
+  },
+  "2212.12878": {
+   "semantic_rerank": 13
+  }
+ },
+ "Q_125": {
+  "1901.08746": {
+   "bm25": 1,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2302.01588": {
+   "bm25": 2,
+   "hybrid": 5
+  },
+  "2404.05415": {
+   "bm25": 3
+  },
+  "2507.08013": {
+   "bm25": 4,
+   "semantic_rerank": 5,
+   "hybrid": 4
+  },
+  "2303.17728": {
+   "bm25": 5
+  },
+  "2606.09672": {
+   "bm25": 6
+  },
+  "2604.16422": {
+   "bm25": 7,
+   "semantic_rerank": 11,
+   "hybrid": 11
+  },
+  "2605.30529": {
+   "bm25": 8
+  },
+  "1909.08229": {
+   "bm25": 9,
+   "semantic_rerank": 4,
+   "hybrid": 2
+  },
+  "1904.02181": {
+   "bm25": 10,
+   "semantic_rerank": 8,
+   "hybrid": 7
+  },
+  "2009.12952": {
+   "bm25": 11,
+   "semantic_rerank": 6,
+   "hybrid": 6
+  },
+  "2209.03182": {
+   "bm25": 12,
+   "semantic_rerank": 2,
+   "hybrid": 3
+  },
+  "2206.12866": {
+   "bm25": 13
+  },
+  "2012.15419": {
+   "bm25": 14,
+   "semantic_rerank": 15,
+   "hybrid": 12
+  },
+  "2210.10341": {
+   "bm25": 15,
+   "semantic_rerank": 7,
+   "hybrid": 8
+  },
+  "2104.10344": {
+   "semantic_rerank": 3,
+   "hybrid": 9
+  },
+  "2509.07588": {
+   "semantic_rerank": 9,
+   "hybrid": 10
+  },
+  "2506.20331": {
+   "semantic_rerank": 10,
+   "hybrid": 13
+  },
+  "2402.16689": {
+   "semantic_rerank": 12,
+   "hybrid": 14
+  },
+  "2407.06779": {
+   "semantic_rerank": 13,
+   "hybrid": 15
+  },
+  "2506.10896": {
+   "semantic_rerank": 14
+  }
+ },
+ "Q_126": {
+  "2012.02439": {
+   "bm25": 1,
+   "semantic_rerank": 3,
+   "hybrid": 2
+  },
+  "2009.10897": {
+   "bm25": 2,
+   "semantic_rerank": 2,
+   "hybrid": 1
+  },
+  "2602.09726": {
+   "bm25": 3,
+   "semantic_rerank": 12,
+   "hybrid": 5
+  },
+  "2202.00079": {
+   "bm25": 4,
+   "semantic_rerank": 14,
+   "hybrid": 8
+  },
+  "2205.10047": {
+   "bm25": 5,
+   "semantic_rerank": 5,
+   "hybrid": 4
+  },
+  "2110.13799": {
+   "bm25": 6,
+   "semantic_rerank": 4,
+   "hybrid": 6
+  },
+  "2312.12065": {
+   "bm25": 7,
+   "semantic_rerank": 1,
+   "hybrid": 3
+  },
+  "2603.00963": {
+   "bm25": 8,
+   "hybrid": 15
+  },
+  "2511.12060": {
+   "bm25": 9
+  },
+  "2110.10522": {
+   "bm25": 10,
+   "semantic_rerank": 15,
+   "hybrid": 10
+  },
+  "2301.10919": {
+   "bm25": 11,
+   "hybrid": 13
+  },
+  "2010.09933": {
+   "bm25": 12,
+   "semantic_rerank": 7,
+   "hybrid": 9
+  },
+  "2512.16565": {
+   "bm25": 13
+  },
+  "2509.20712": {
+   "bm25": 14
+  },
+  "2401.16025": {
+   "bm25": 15
+  },
+  "1707.06347": {
+   "semantic_rerank": 6,
+   "hybrid": 7
+  },
+  "2511.02577": {
+   "semantic_rerank": 8,
+   "hybrid": 14
+  },
+  "1812.06502": {
+   "semantic_rerank": 9,
+   "hybrid": 11
+  },
+  "2509.25876": {
+   "semantic_rerank": 10
+  },
+  "2508.06214": {
+   "semantic_rerank": 11,
+   "hybrid": 12
+  },
+  "2604.18578": {
+   "semantic_rerank": 13
+  }
+ },
+ "Q_129": {
+  "1603.00502": {
+   "bm25": 1,
+   "semantic_rerank": 4,
+   "hybrid": 2
+  },
+  "1506.01497": {
+   "bm25": 2,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "1905.00526": {
+   "bm25": 3,
+   "semantic_rerank": 2,
+   "hybrid": 3
+  },
+  "2212.14800": {
+   "bm25": 4
+  },
+  "1812.03426": {
+   "bm25": 5
+  },
+  "2106.09201": {
+   "bm25": 6,
+   "semantic_rerank": 13,
+   "hybrid": 9
+  },
+  "2106.10013": {
+   "bm25": 7,
+   "semantic_rerank": 12,
+   "hybrid": 8
+  },
+  "1903.07789": {
+   "bm25": 8
+  },
+  "2509.00515": {
+   "bm25": 9
+  },
+  "1905.05980": {
+   "bm25": 10,
+   "hybrid": 14
+  },
+  "1909.07592": {
+   "bm25": 11
+  },
+  "1607.05477": {
+   "bm25": 12,
+   "semantic_rerank": 7,
+   "hybrid": 7
+  },
+  "1605.05258": {
+   "bm25": 13
+  },
+  "2511.13082": {
+   "bm25": 14
+  },
+  "1608.08021": {
+   "bm25": 15,
+   "semantic_rerank": 5,
+   "hybrid": 4
+  },
+  "1604.00600": {
+   "semantic_rerank": 3,
+   "hybrid": 5
+  },
+  "2506.17679": {
+   "semantic_rerank": 6,
+   "hybrid": 6
+  },
+  "1707.06180": {
+   "semantic_rerank": 8,
+   "hybrid": 11
+  },
+  "2206.09604": {
+   "semantic_rerank": 9,
+   "hybrid": 10
+  },
+  "1712.00213": {
+   "semantic_rerank": 10,
+   "hybrid": 15
+  },
+  "2212.01173": {
+   "semantic_rerank": 11,
+   "hybrid": 12
+  },
+  "1907.11751": {
+   "semantic_rerank": 14
+  },
+  "2512.08557": {
+   "semantic_rerank": 15,
+   "hybrid": 13
+  }
+ },
+ "Q_130": {
+  "1506.02640": {
+   "bm25": 1,
+   "semantic_rerank": 2,
+   "hybrid": 1
+  },
+  "2602.00168": {
+   "bm25": 2,
+   "semantic_rerank": 7,
+   "hybrid": 7
+  },
+  "2508.02067": {
+   "bm25": 3,
+   "semantic_rerank": 1,
+   "hybrid": 2
+  },
+  "2605.25046": {
+   "bm25": 4,
+   "semantic_rerank": 4,
+   "hybrid": 3
+  },
+  "2606.03748": {
+   "bm25": 5,
+   "semantic_rerank": 6,
+   "hybrid": 5
+  },
+  "2509.17561": {
+   "bm25": 6,
+   "semantic_rerank": 5,
+   "hybrid": 6
+  },
+  "2601.12882": {
+   "bm25": 7,
+   "semantic_rerank": 3,
+   "hybrid": 4
+  },
+  "2603.08681": {
+   "bm25": 8,
+   "semantic_rerank": 10,
+   "hybrid": 8
+  },
+  "2601.08408": {
+   "bm25": 9,
+   "semantic_rerank": 11,
+   "hybrid": 10
+  },
+  "2511.10940": {
+   "bm25": 10,
+   "semantic_rerank": 8,
+   "hybrid": 9
+  },
+  "2605.15388": {
+   "bm25": 11
+  },
+  "2509.21484": {
+   "bm25": 12
+  },
+  "2603.04918": {
+   "bm25": 13
+  },
+  "2510.05808": {
+   "bm25": 14
+  },
+  "1304.2745": {
+   "bm25": 15
+  },
+  "2110.14773": {
+   "semantic_rerank": 9,
+   "hybrid": 11
+  },
+  "2602.07999": {
+   "semantic_rerank": 12
+  },
+  "2605.09085": {
+   "semantic_rerank": 13
+  },
+  "2504.10171": {
+   "semantic_rerank": 14
+  },
+  "2411.00339": {
+   "semantic_rerank": 15
+  }
+ },
+ "Q_131": {
+  "1703.06870": {
+   "bm25": 1,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "1810.10327": {
+   "bm25": 2,
+   "semantic_rerank": 7,
+   "hybrid": 4
+  },
+  "1706.02135": {
+   "bm25": 3,
+   "semantic_rerank": 3,
+   "hybrid": 3
+  },
+  "1806.00844": {
+   "bm25": 4,
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "2002.06264": {
+   "bm25": 5,
+   "semantic_rerank": 4,
+   "hybrid": 5
+  },
+  "2211.01254": {
+   "bm25": 6,
+   "semantic_rerank": 9,
+   "hybrid": 8
+  },
+  "2506.11913": {
+   "bm25": 7
+  },
+  "1707.00243": {
+   "bm25": 8,
+   "semantic_rerank": 12,
+   "hybrid": 10
+  },
+  "1906.02885": {
+   "bm25": 9,
+   "semantic_rerank": 5,
+   "hybrid": 6
+  },
+  "2507.11893": {
+   "bm25": 10
+  },
+  "2602.00168": {
+   "bm25": 11,
+   "semantic_rerank": 6,
+   "hybrid": 7
+  },
+  "1803.07485": {
+   "bm25": 12
+  },
+  "1803.06813": {
+   "bm25": 13
+  },
+  "1704.03593": {
+   "bm25": 14,
+   "semantic_rerank": 13,
+   "hybrid": 11
+  },
+  "1505.05914": {
+   "bm25": 15,
+   "hybrid": 13
+  },
+  "1605.07866": {
+   "semantic_rerank": 8,
+   "hybrid": 9
+  },
+  "2302.11951": {
+   "semantic_rerank": 10,
+   "hybrid": 12
+  },
+  "1804.04241": {
+   "semantic_rerank": 11
+  },
+  "1807.00583": {
+   "semantic_rerank": 14,
+   "hybrid": 14
+  },
+  "1511.07053": {
+   "semantic_rerank": 15
+  },
+  "1411.4464": {
+   "hybrid": 15
+  }
+ },
+ "Q_132": {
+  "2201.11903": {
+   "bm25": 1,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2504.20769": {
+   "bm25": 2,
+   "semantic_rerank": 5,
+   "hybrid": 2
+  },
+  "2506.02878": {
+   "bm25": 3,
+   "semantic_rerank": 11,
+   "hybrid": 11
+  },
+  "2309.06275": {
+   "bm25": 4,
+   "semantic_rerank": 14,
+   "hybrid": 6
+  },
+  "2302.00618": {
+   "bm25": 5,
+   "semantic_rerank": 6,
+   "hybrid": 3
+  },
+  "2401.10065": {
+   "bm25": 6
+  },
+  "2510.01116": {
+   "bm25": 7
+  },
+  "2603.14636": {
+   "bm25": 8,
+   "semantic_rerank": 13,
+   "hybrid": 5
+  },
+  "2604.23270": {
+   "bm25": 9,
+   "hybrid": 12
+  },
+  "2505.12896": {
+   "bm25": 10
+  },
+  "2203.08383": {
+   "bm25": 11,
+   "hybrid": 15
+  },
+  "2503.05179": {
+   "bm25": 12,
+   "semantic_rerank": 15,
+   "hybrid": 14
+  },
+  "2510.19851": {
+   "bm25": 13
+  },
+  "2512.14048": {
+   "bm25": 14
+  },
+  "2304.03262": {
+   "bm25": 15
+  },
+  "2603.03332": {
+   "semantic_rerank": 2,
+   "hybrid": 4
+  },
+  "2305.14497": {
+   "semantic_rerank": 3,
+   "hybrid": 7
+  },
+  "2312.05180": {
+   "semantic_rerank": 4
+  },
+  "2602.08028": {
+   "semantic_rerank": 7,
+   "hybrid": 10
+  },
+  "2509.22131": {
+   "semantic_rerank": 8
+  },
+  "2305.14999": {
+   "semantic_rerank": 9
+  },
+  "2511.17731": {
+   "semantic_rerank": 10,
+   "hybrid": 8
+  },
+  "2506.07106": {
+   "semantic_rerank": 12,
+   "hybrid": 9
+  },
+  "2508.01191": {
+   "hybrid": 13
+  }
+ },
+ "Q_134": {
+  "2504.21191": {
+   "bm25": 1,
+   "semantic_rerank": 12,
+   "hybrid": 6
+  },
+  "2109.01652": {
+   "bm25": 2,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2404.05720": {
+   "bm25": 3,
+   "semantic_rerank": 11,
+   "hybrid": 8
+  },
+  "2310.09917": {
+   "bm25": 4,
+   "semantic_rerank": 8,
+   "hybrid": 5
+  },
+  "2604.11576": {
+   "bm25": 5,
+   "semantic_rerank": 6,
+   "hybrid": 4
+  },
+  "2304.13803": {
+   "bm25": 6,
+   "semantic_rerank": 9,
+   "hybrid": 7
+  },
+  "2208.05852": {
+   "bm25": 7,
+   "hybrid": 13
+  },
+  "2401.05861": {
+   "bm25": 8
+  },
+  "2210.11416": {
+   "bm25": 9,
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "2210.13432": {
+   "bm25": 10,
+   "semantic_rerank": 10,
+   "hybrid": 10
+  },
+  "2109.04144": {
+   "bm25": 11,
+   "semantic_rerank": 3,
+   "hybrid": 3
+  },
+  "2111.14192": {
+   "bm25": 12
+  },
+  "2506.14793": {
+   "bm25": 13,
+   "semantic_rerank": 15,
+   "hybrid": 14
+  },
+  "2202.05144": {
+   "bm25": 14
+  },
+  "2203.08308": {
+   "bm25": 15
+  },
+  "2210.10258": {
+   "semantic_rerank": 4,
+   "hybrid": 9
+  },
+  "2508.09263": {
+   "semantic_rerank": 5,
+   "hybrid": 11
+  },
+  "2305.14864": {
+   "semantic_rerank": 7
+  },
+  "2305.14705": {
+   "semantic_rerank": 13,
+   "hybrid": 12
+  },
+  "2012.15682": {
+   "semantic_rerank": 14
+  },
+  "2509.02160": {
+   "hybrid": 15
+  }
+ },
+ "Q_135": {
+  "2312.01682": {
+   "bm25": 1,
+   "semantic_rerank": 8,
+   "hybrid": 5
+  },
+  "2301.03949": {
+   "bm25": 2,
+   "semantic_rerank": 5,
+   "hybrid": 3
+  },
+  "2006.11239": {
+   "bm25": 3,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "2212.02977": {
+   "bm25": 4
+  },
+  "2301.13629": {
+   "bm25": 5
+  },
+  "2509.12239": {
+   "bm25": 6,
+   "semantic_rerank": 14,
+   "hybrid": 7
+  },
+  "2505.13316": {
+   "bm25": 7
+  },
+  "2310.17432": {
+   "bm25": 8
+  },
+  "2312.05989": {
+   "bm25": 9,
+   "semantic_rerank": 12,
+   "hybrid": 12
+  },
+  "2504.17210": {
+   "bm25": 10
+  },
+  "2507.04203": {
+   "bm25": 11,
+   "hybrid": 13
+  },
+  "2010.02502": {
+   "bm25": 12,
+   "semantic_rerank": 3,
+   "hybrid": 4
+  },
+  "2512.06695": {
+   "bm25": 13
+  },
+  "2510.22778": {
+   "bm25": 14
+  },
+  "2305.19543": {
+   "bm25": 15
+  },
+  "2402.04384": {
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "2303.00165": {
+   "semantic_rerank": 4,
+   "hybrid": 6
+  },
+  "2212.08861": {
+   "semantic_rerank": 6,
+   "hybrid": 8
+  },
+  "2511.22759": {
+   "semantic_rerank": 7,
+   "hybrid": 10
+  },
+  "2604.16044": {
+   "semantic_rerank": 9,
+   "hybrid": 15
+  },
+  "2311.14900": {
+   "semantic_rerank": 10,
+   "hybrid": 9
+  },
+  "2407.18609": {
+   "semantic_rerank": 11,
+   "hybrid": 14
+  },
+  "2201.09865": {
+   "semantic_rerank": 13,
+   "hybrid": 11
+  },
+  "2107.07675": {
+   "semantic_rerank": 15
+  }
+ },
+ "Q_136": {
+  "1812.04948": {
+   "bm25": 1,
+   "semantic_rerank": 1,
+   "hybrid": 1
+  },
+  "1903.10671": {
+   "bm25": 2
+  },
+  "2306.07306": {
+   "bm25": 3
+  },
+  "2110.02873": {
+   "bm25": 4,
+   "semantic_rerank": 10,
+   "hybrid": 8
+  },
+  "2505.16310": {
+   "bm25": 5,
+   "semantic_rerank": 14,
+   "hybrid": 5
+  },
+  "2402.19218": {
+   "bm25": 6
+  },
+  "1707.04904": {
+   "bm25": 7
+  },
+  "2008.01531": {
+   "bm25": 8,
+   "semantic_rerank": 2,
+   "hybrid": 2
+  },
+  "2512.21404": {
+   "bm25": 9
+  },
+  "2505.18106": {
+   "bm25": 10,
+   "semantic_rerank": 7,
+   "hybrid": 4
+  },
+  "2112.10577": {
+   "bm25": 11,
+   "semantic_rerank": 11,
+   "hybrid": 6
+  },
+  "2507.10239": {
+   "bm25": 12
+  },
+  "1908.07500": {
+   "bm25": 13,
+   "semantic_rerank": 9,
+   "hybrid": 7
+  },
+  "2512.14448": {
+   "bm25": 14
+  },
+  "1902.06838": {
+   "bm25": 15,
+   "semantic_rerank": 8,
+   "hybrid": 10
+  },
+  "2502.04116": {
+   "semantic_rerank": 3,
+   "hybrid": 3
+  },
+  "1902.05611": {
+   "semantic_rerank": 4,
+   "hybrid": 9
+  },
+  "2507.13722": {
+   "semantic_rerank": 5,
+   "hybrid": 11
+  },
+  "2006.06900": {
+   "semantic_rerank": 6,
+   "hybrid": 13
+  },
+  "1708.00315": {
+   "semantic_rerank": 12,
+   "hybrid": 15
+  },
+  "2601.05036": {
+   "semantic_rerank": 13,
+   "hybrid": 12
+  },
+  "2502.07753": {
+   "semantic_rerank": 15,
+   "hybrid": 14
+  }
+ }
+}

@@ -14,6 +14,7 @@ Combines:
 from difflib import SequenceMatcher
 import json
 import re
+import threading
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 import faiss
@@ -209,6 +210,7 @@ class EmbeddingService:
         if cls._instance is None:
             cls._instance = super().__new__(cls)
             cls._instance._model = None
+            cls._instance._encode_lock = threading.Lock()
         return cls._instance
 
     def get_model(self) -> SentenceTransformer:
@@ -219,22 +221,37 @@ class EmbeddingService:
                 self._model = SentenceTransformer(config.EMBEDDING_MODEL_NAME, local_files_only=True)
             except Exception:
                 self._model = SentenceTransformer(config.EMBEDDING_MODEL_NAME)
-            # 96 tokens covers full paper titles + key abstract context (~3x faster CPU encoding)
-            self._model.max_seq_length = 96
+            # 96 wordpieces covers titles + the start of an abstract (~3x faster CPU encoding than 256)
+            self._model.max_seq_length = config.EMBEDDING_MAX_SEQ_LENGTH
         return self._model
 
-    def encode(self, texts: List[str], batch_size: int = 64) -> np.ndarray:
-        """Computes L2-normalized 384-D embeddings suitable for cosine similarity via inner product."""
+    def encode(self, texts: List[str], batch_size: int = 64, max_seq_length: Optional[int] = None) -> np.ndarray:
+        """
+        Computes L2-normalized 384-D embeddings suitable for cosine similarity via inner product.
+
+        Args:
+            texts: Strings to embed.
+            batch_size: Encoder batch size.
+            max_seq_length: Optional per-call wordpiece truncation (e.g. longer for RAG chunks than for
+                search snippets). The model's previous limit is restored afterwards.
+        """
         if not texts:
             return np.zeros((0, config.EMBEDDING_DIM), dtype=np.float32)
         model = self.get_model()
-        vecs = model.encode(
-            texts,
-            batch_size=batch_size,
-            normalize_embeddings=True,
-            show_progress_bar=False,
-            convert_to_numpy=True,
-        )
+        with self._encode_lock:
+            previous = model.max_seq_length
+            if max_seq_length and max_seq_length != previous:
+                model.max_seq_length = int(max_seq_length)
+            try:
+                vecs = model.encode(
+                    texts,
+                    batch_size=batch_size,
+                    normalize_embeddings=True,
+                    show_progress_bar=False,
+                    convert_to_numpy=True,
+                )
+            finally:
+                model.max_seq_length = previous
         return np.asarray(vecs, dtype=np.float32)
 
 
@@ -332,6 +349,13 @@ class HybridRetrievalEngine:
             except Exception:
                 self.faiss_ready = False
 
+    @staticmethod
+    def _pool_size(top_k: int) -> int:
+        """BM25 candidate-pool size. Legacy formula unless `config.RETRIEVAL_POOL_OVERRIDE` is set."""
+        if config.RETRIEVAL_POOL_OVERRIDE > 0:
+            return max(int(config.RETRIEVAL_POOL_OVERRIDE), top_k)
+        return min(max(top_k * 3 + 12, 30), config.RETRIEVAL_POOL_SIZE)
+
     def reload_index(self) -> None:
         """Reloads FAISS index after batch index builds."""
         self._load_faiss_if_valid()
@@ -425,41 +449,72 @@ class HybridRetrievalEngine:
                     if len(merged_rows) >= top_k:
                         break
 
-        # Build selective, fast FTS5 query tiers prioritizing rare/distinctive tokens first:
-        generic_ml = {
-            "deep", "learning", "neural", "image", "images", "classification", "detection",
-            "large", "language", "training", "data", "representation", "representations", "high",
+        # Build selective, fast FTS5 query tiers prioritizing rare/distinctive domain tokens first
+        generic_framing = {
+            "deep", "learning", "neural", "network", "networks", "image", "images", "classification",
+            "detection", "prediction", "predicting", "large", "language", "model", "models", "modeling",
+            "training", "data", "representation", "representations", "high", "method", "methods",
+            "methodology", "approach", "approaches", "framework", "frameworks", "system", "systems",
+            "algorithm", "algorithms", "analysis", "evaluation", "automated", "automatic", "efficient",
+            "effective", "improving", "reducing", "real", "time", "applications", "application",
+            "clinical", "medical", "scientific", "based", "multi", "modal", "novel",
+            "using", "scans", "profiles", "protocols", "recordings", "estimation", "quantification",
+            "design", "scale", "problem", "problems", "tasks", "task", "information", "features",
         }
-        specific = [t for t in tokens if t not in generic_ml]
-        anchor_tokens = specific if specific else sorted(tokens, key=len, reverse=True)
+        # Rejoin hyphenated compounds (e.g., pre-training -> pretraining, single-cell -> singlecell)
+        compounds = list(dict.fromkeys(
+            m.group(1) + m.group(2)
+            for m in re.finditer(r"\b([a-z0-9]+)-([a-z0-9]+)\b", (query or "").lower())
+            if len(m.group(1) + m.group(2)) >= 4
+        ))
+        specific = [t for t in tokens if t not in generic_framing and len(t) >= 3]
+        anchor_tokens = list(dict.fromkeys(specific + compounds))
+        if len(anchor_tokens) < 2:
+            anchor_tokens = list(dict.fromkeys([t for t in tokens if len(t) >= 2] + compounds))
+        ranked_anchors = sorted(anchor_tokens, key=lambda t: (-len(t), anchor_tokens.index(t)))
 
-        # Tier 1: Exact phrase + conjunction of top tokens + domain expansions (highest precision)
-        tier1_clauses: List[str] = []
+        # Tier 0: Exact short phrase + leading token AND + 4-anchor AND (highest precision)
+        tier0_clauses: List[str] = []
         safe_phrase = re.sub(r"[^a-zA-Z0-9\s]", " ", q_clean).strip()
         if safe_phrase and len(safe_phrase.split()) <= 5:
-            tier1_clauses.append(f'"{safe_phrase}"')
+            tier0_clauses.append(f'"{safe_phrase}"')
         if len(tokens) >= 2:
-            tier1_clauses.append("(" + " AND ".join(f'"{t}"' for t in tokens[:5]) + ")")
+            tier0_clauses.append("(" + " AND ".join(f'"{t}"' for t in tokens[:5]) + ")")
         elif len(tokens) == 1:
-            tier1_clauses.append(f'"{tokens[0]}"')
-        for ex in expansions[:4]:
+            tier0_clauses.append(f'"{tokens[0]}"')
+        if len(ranked_anchors) >= 4:
+            tier0_clauses.append("(" + " AND ".join(f'"{t}"' for t in ranked_anchors[:4]) + ")")
+
+        # Tier 1: Core 3-anchor AND + domain expansions
+        tier1_clauses: List[str] = []
+        if len(ranked_anchors) >= 3:
+            tier1_clauses.append("(" + " AND ".join(f'"{t}"' for t in ranked_anchors[:3]) + ")")
+        elif len(ranked_anchors) >= 2:
+            tier1_clauses.append("(" + " AND ".join(f'"{t}"' for t in ranked_anchors[:2]) + ")")
+        for ex in expansions[:3]:
             safe_ex = re.sub(r"[^a-zA-Z0-9\s]", " ", ex).strip()
             if safe_ex:
                 tier1_clauses.append(f'"{safe_ex}"')
 
-        # Tier 2: Single tight conjunction of top-2 distinctive tokens (fast recall backstop)
-        tier2_expr = f'("{anchor_tokens[0]}" AND "{anchor_tokens[1]}")' if len(anchor_tokens) >= 2 else ""
+        # Tier 2: Pairwise combinations of top-4 domain anchors to fill candidate pool
+        pair_clauses: List[str] = []
+        top_a = ranked_anchors[:4]
+        for i in range(len(top_a)):
+            for j in range(i + 1, len(top_a)):
+                pair_clauses.append(f'("{top_a[i]}" AND "{top_a[j]}")')
 
-        # Tier 3: Bounded fallback on rarest single token
-        rare_top1 = max(anchor_tokens, key=len) if anchor_tokens else ""
+        # Tier 3: Bounded fallback on rarest single anchor token
+        rare_top1 = ranked_anchors[0] if ranked_anchors else ""
 
         with db_session() as conn:
             cur = conn.cursor()
-            if tier1_clauses:
-                _run_fts(" OR ".join(tier1_clauses), top_k, boost=5.0)
-            if len(merged_rows) < min(top_k, 15) and tier2_expr:
-                _run_fts(tier2_expr, top_k, boost=1.0)
-            if len(merged_rows) < min(top_k, 6) and rare_top1:
+            if tier0_clauses:
+                _run_fts(" OR ".join(tier0_clauses), top_k, boost=6.0)
+            if len(merged_rows) < top_k and tier1_clauses:
+                _run_fts(" OR ".join(tier1_clauses), top_k, boost=4.0)
+            if len(merged_rows) < top_k and pair_clauses:
+                _run_fts(" OR ".join(pair_clauses[:4]), top_k, boost=1.5)
+            if len(merged_rows) < min(top_k, 8) and rare_top1:
                 _run_fts(f'"{rare_top1}"', top_k, boost=0.0)
 
         results: List[Dict[str, Any]] = []
@@ -532,7 +587,8 @@ class HybridRetrievalEngine:
         if any(term in q_clean for term in ["blood cancer", "leukemia", "hematolog"]):
             hema_terms = [
                 "leukemia", "leukaemia", "lymphoma", "myeloma", "hematolog", "haematolog",
-                "blood cell", "leukocyte", "white blood", "bone marrow", "blast cell", "aml", "all",
+                "blood cell", "leukocyte", "white blood", "bone marrow", "blast cell", "aml",
+                "acute lymphoblastic", "acute lymphocytic", "acute myeloid",
             ]
             if not any(re.search(r"\b" + re.escape(h) + r"(?:s)?\b", combined) for h in hema_terms):
                 return False
@@ -589,7 +645,7 @@ class HybridRetrievalEngine:
             return dict(self._search_cache[cache_key])
 
         # Configurable bounded candidate pool improves recall while staying sub-second on CPU
-        pool_size = min(max(top_k * 3 + 12, 30), config.RETRIEVAL_POOL_SIZE)
+        pool_size = self._pool_size(top_k)
         bm25_hits = self.bm25_search(query, top_k=pool_size)
         sem_hits = self.semantic_search(query, top_k=pool_size)
 
@@ -886,7 +942,7 @@ class HybridRetrievalEngine:
         Pure Sentence-Transformer semantic reranking over BM25 FTS5 candidates (without RRF).
         Explicitly operates over BM25 candidate pools rather than full-corpus FAISS vectors.
         """
-        pool_size = min(max(top_k * 3 + 12, 30), config.RETRIEVAL_POOL_SIZE)
+        pool_size = self._pool_size(top_k)
         bm25_hits = self.bm25_search(query, top_k=pool_size)
         if not bm25_hits:
             return []
