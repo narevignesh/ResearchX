@@ -515,8 +515,8 @@ class AnalysisService:
                 ver = ai_engine.generate_json(
                     prompt=(
                         f"Paper Title: {meta['title']} (ID: {cid}, Source Mode: {source_mode})\n"
-                        f"=== VERIFIED SOURCE TEXT ===\n{evidence_block[:5200 if ai_engine.is_groq_configured() else 16000]}\n\n"
-                        f"=== GENERATED DRAFT SUMMARY ===\n{json.dumps(draft, ensure_ascii=False)[:4200 if ai_engine.is_groq_configured() else 14000]}\n\n"
+                        f"=== VERIFIED SOURCE TEXT ===\n{evidence_block[:9500 if ai_engine.is_groq_configured() else 16000]}\n\n"
+                        f"=== GENERATED DRAFT SUMMARY ===\n{json.dumps(draft, ensure_ascii=False)[:6500 if ai_engine.is_groq_configured() else 14000]}\n\n"
                         "Verify model names, datasets, sample sizes, evaluation metrics, numeric results, "
                         "and author vs. cited-work attribution strictly against VERIFIED SOURCE TEXT.\n"
                         "- Note: Catalog metadata dates (e.g. arXiv posting date) are valid metadata and should NOT be flagged as unsupported.\n"
@@ -547,8 +547,8 @@ class AnalysisService:
                 regen = ai_engine.generate_json(
                     prompt=(
                         f"Title: {meta['title']}\nID: {cid}\nSource Mode: {source_mode}\n"
-                        f"=== VERIFIED SOURCE TEXT ===\n{evidence_block[:8500 if ai_engine.is_groq_configured() else 16000]}\n\n"
-                        f"=== PREVIOUS DRAFT JSON ===\n{json.dumps(draft_clean, ensure_ascii=False)[:6800 if ai_engine.is_groq_configured() else 14000]}\n\n"
+                        f"=== VERIFIED SOURCE TEXT ===\n{evidence_block[:11500 if ai_engine.is_groq_configured() else 16000]}\n\n"
+                        f"=== PREVIOUS DRAFT JSON ===\n{json.dumps(draft_clean, ensure_ascii=False)[:7500 if ai_engine.is_groq_configured() else 14000]}\n\n"
                         "Issues found in the previous draft:\n"
                         + "\n".join(f"- {x}" for x in ver_issues[:6])
                         + "\n\nRepair ONLY the flagged issues and return the COMPLETE JSON object using the EXACT SAME schema keys "
@@ -725,7 +725,7 @@ class AnalysisService:
                         return cached
 
         all_chunks = RAGEngine.validate_chunks_belong_to_selection(all_chunks, [cid])
-        chunk_budget = 6800 if ai_engine.is_groq_configured() else 26000
+        chunk_budget = 12500 if ai_engine.is_groq_configured() else 26000
         selected_chunks = _select_representative_chunks(all_chunks, max_chars=chunk_budget)
         evidence_block = _build_hierarchical_context(
             all_chunks=all_chunks,
@@ -811,6 +811,7 @@ Return ONLY a valid JSON object matching this exact schema. Populate `executive_
 CRITICAL ACADEMIC RULES:
 - Never equate F1 score with accuracy: if metrics appear, define F1 = 2*(Precision*Recall)/(Precision+Recall) as the harmonic mean of precision and recall, and explain accuracy, precision, recall, and F1 separately.
 - Separate internal/controlled benchmark evaluations from external/real-world evaluations whenever both appear, and note any data-leakage precautions or subset restrictions explicitly reported by the authors.
+- Never conflate pretrained checkpoint identifiers (e.g., `facebook/bart-large-cnn` trained on CNN/DailyMail news text) with unrelated neural architectures (such as Convolutional Neural Networks) unless explicitly combined in the paper; preserve exact subject/class counts verbatim without inventing unprinted future-work claims.
 - Distinguish author-reported findings from system interpretation (`[Interpretation]`). Never repeat identical sentences across sections:
 {{
   "executive_summary": "Coherent 120-180 word high-level narrative covering the core research goal, study type, primary datasets/models, key quantitative outcomes with evaluation context (controlled vs external / abstract vs table), and main conclusion.",
@@ -1385,7 +1386,7 @@ STRICT ACADEMIC SYNTHESIS RULES (MANDATORY):
 1. Study-Type Consistency: Use the EXACT verified study-type counts ({counts_summary}). NEVER treat a Survey / Literature Review as a primary experimental study, and keep primary experimental findings separate from secondary metrics quoted by a survey.
 2. Source Percentages & Discrepancies: Report source numbers and percentages verbatim without silent alteration; if any study reports arithmetic discrepancies or abstract-vs-table gaps, preserve both values and note the discrepancy explicitly.
 3. Metric Split Separation: Label training, validation, test, and external-test metrics separately. NEVER compare training accuracy directly against independent test accuracy or controlled benchmarks against external evaluations as equivalent.
-4. Resource/Latency Claims: Distinguish author-stated targets or design thresholds from actual measured runtime benchmarks and hardware conditions.
+4. Resource/Latency Claims: Distinguish author-stated targets or design thresholds from actual measured runtime benchmarks and hardware conditions. Never interpret lower loss, perplexity, MAE/RMSE, or inference latency as worse performance, never convert negative reinforcement-learning rewards into percentage cost reductions, and never assign discrete class counts to continuous/unlabeled corpora.
 5. No Unverified Generalizations: Never assume shared transfer-learning backbones, pretraining sources, or optimizers across studies unless each individual paper explicitly confirms them. Distinguish original conference/journal publication years from later arXiv upload dates.
 6. Cross-Paper Synthesis & Evidence-Backed Gaps: Synthesize methodological evolution, dataset acquisition differences, accuracy-vs-efficiency trade-offs, and cite supporting Paper IDs for every research gap (explaining why unresolved, why it matters, and a realistic direction).
 
@@ -1443,6 +1444,43 @@ Return ONLY a valid JSON object matching this exact schema (set null or [] when 
             ("references", "References", "references", references),
         ]
 
+        def _format_prose_value(val: Any) -> Optional[str]:
+            """Converts nested LLM dict/list section payloads cleanly into academic prose rather than Python repr strings."""
+            if isinstance(val, str):
+                return val.strip() if _is_meaningful(val) else None
+            if isinstance(val, list):
+                parts = [_format_prose_value(x) for x in val]
+                joined = " ".join(p for p in parts if p)
+                return joined if _is_meaningful(joined) else None
+            if isinstance(val, dict):
+                sentences: List[str] = []
+                for dk, dv in val.items():
+                    label = str(dk).replace("_", " ").strip().capitalize()
+                    if isinstance(dv, list):
+                        for item in dv:
+                            if isinstance(item, dict):
+                                desc = "; ".join(
+                                    f"{str(sk).replace('_', ' ')}: {sv}"
+                                    for sk, sv in item.items()
+                                    if _is_meaningful(sv)
+                                )
+                                if desc:
+                                    sentences.append(f"{label}: {desc}.")
+                            else:
+                                sub_txt = _format_prose_value(item)
+                                if sub_txt:
+                                    sentences.append(f"{label}: {sub_txt}.")
+                    elif isinstance(dv, dict):
+                        sub_txt = _format_prose_value(dv)
+                        if sub_txt:
+                            sentences.append(f"{label}: {sub_txt}")
+                    elif _is_meaningful(dv):
+                        sentences.append(f"{label}: {str(dv).strip()}.")
+                joined = " ".join(sentences).strip()
+                return joined if _is_meaningful(joined) else None
+            s = str(val or "").strip()
+            return s if _is_meaningful(s) else None
+
         sections_dynamic: List[Dict[str, Any]] = []
         unavailable_sections: List[str] = []
         next_num = 1
@@ -1450,8 +1488,7 @@ Return ONLY a valid JSON object matching this exact schema (set null or [] when 
         for key, base_title, kind, raw_val in candidate_defs:
             accepted_val = None
             if kind == "prose":
-                if _is_meaningful(raw_val):
-                    accepted_val = str(raw_val).strip()
+                accepted_val = _format_prose_value(raw_val)
             elif kind == "list":
                 items = _clean_list(raw_val)
                 if items:

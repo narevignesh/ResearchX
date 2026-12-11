@@ -455,10 +455,28 @@ class RAGEngine:
     def _validate_evidence_citations(
         self, raw_evidence: Any, chunks: List[Dict[str, Any]]
     ) -> Tuple[List[Dict[str, Any]], List[str]]:
-        """Validates citation page numbers and section names against actual retrieved chunks."""
+        """Validates citation page numbers, sections, and textual alignment against retrieved chunks."""
         valid_pages = {int(ch["page_number"]) for ch in chunks if ch.get("page_number") is not None}
         is_abstract_only = len(valid_pages) == 0
         valid_sections = {str(ch.get("section_name", "")).strip().lower() for ch in chunks}
+        page_text_map: Dict[int, str] = {}
+        full_chunks_low = " ".join((ch.get("text") or "").lower() for ch in chunks)
+        for ch in chunks:
+            if ch.get("page_number") is not None:
+                pnum = int(ch["page_number"])
+                page_text_map[pnum] = (page_text_map.get(pnum, "") + " " + (ch.get("text") or "").lower()).strip()
+
+        def _quote_support(q_str: str, target_low: str) -> float:
+            """Computes normalized quote-to-chunk token & numeric overlap in [0, 1]."""
+            q_low = re.sub(r"\s+", " ", (q_str or "").lower()).strip()
+            t_low = re.sub(r"\s+", " ", target_low or "")
+            if len(q_low) >= 28 and q_low[:60] in t_low:
+                return 1.0
+            toks = [w for w in re.findall(r"[a-z0-9]{4,}", q_low) if w not in _RAG_STOPWORDS]
+            if not toks:
+                return 1.0 if not q_low else 0.0
+            return sum(1 for w in toks if w in t_low) / len(toks)
+
         valid_items: List[Dict[str, Any]] = []
         issues: List[str] = []
 
@@ -467,11 +485,15 @@ class RAGEngine:
                 continue
             quote = str(item.get("quote") or "").strip()
             sec = str(item.get("section_name") or "").strip()
+            if not quote:
+                continue
             if is_abstract_only:
                 if item.get("page_number") is not None:
                     issues.append("Page citation disallowed when only abstract metadata is available")
-                if quote:
+                if _quote_support(quote, full_chunks_low) >= 0.30:
                     valid_items.append({"quote": quote, "page_number": None, "section_name": "Abstract Only"})
+                else:
+                    issues.append("Citation quote ungrounded in abstract metadata")
                 continue
 
             try:
@@ -481,12 +503,24 @@ class RAGEngine:
 
             if pg not in valid_pages:
                 issues.append(f"Invalid page_number={pg} outside retrieved chunks {sorted(valid_pages)}")
-                pg = sorted(valid_pages)[0]
+                pg = max(valid_pages, key=lambda p: _quote_support(quote, page_text_map.get(p, "")))
+            else:
+                claimed_sup = _quote_support(quote, page_text_map.get(pg, ""))
+                if claimed_sup < 0.35:
+                    best_pg = max(valid_pages, key=lambda p: _quote_support(quote, page_text_map.get(p, "")))
+                    best_sup = _quote_support(quote, page_text_map.get(best_pg, ""))
+                    if best_sup >= 0.45 and best_sup > claimed_sup + 0.15:
+                        pg = best_pg
+                        sec = ""
+
+            if _quote_support(quote, full_chunks_low) < 0.25:
+                issues.append("Citation quote ungrounded in retrieved paper chunks")
+                continue
+
             if not sec or (valid_sections and sec.lower() not in valid_sections):
                 matching = [ch["section_name"] for ch in chunks if ch.get("page_number") == pg]
                 sec = matching[0] if matching else (chunks[0]["section_name"] if chunks else "Document Excerpt")
-            if quote:
-                valid_items.append({"quote": quote, "page_number": pg, "section_name": sec})
+            valid_items.append({"quote": quote, "page_number": pg, "section_name": sec})
 
         return valid_items, issues
 

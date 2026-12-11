@@ -1,8 +1,7 @@
-# Byte-compiled / optimized files & test caches
+# Byte-compiled / optimized files
 __pycache__/
 *.py[cod]
 *$py.class
-.pytest_cache/
 
 # Virtual environments
 .venv/

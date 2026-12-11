@@ -1,0 +1,13 @@
+{
+  "embedding_model": "all-MiniLM-L6-v2",
+  "embedding_dim": 384,
+  "index_type": "IndexFlatIP",
+  "max_seq_length": 96,
+  "text_template": "title + abstract[:260]",
+  "dataset_signature": "622b87e37fb9a7ee",
+  "total_unique_papers": 287421,
+  "indexed_records": 287421,
+  "is_complete": true,
+  "updated_at": 1796930638.4943144,
+  "build_elapsed_seconds": 6969.52
+}

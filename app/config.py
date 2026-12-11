@@ -74,15 +74,16 @@ EMBEDDING_DIM = 384
 CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "800"))
 CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "150"))
 RRF_K = int(os.getenv("RRF_K", "60"))
-RETRIEVAL_POOL_SIZE = int(os.getenv("RETRIEVAL_POOL_SIZE", "42"))
-# 0 = keep the legacy formula min(max(top_k*3+12, 30), RETRIEVAL_POOL_SIZE). Any value > 0 sets the BM25
-# candidate-pool size exactly (used by the evaluation sweep; the legacy formula silently caps the pool at 42
-# when top_k=10 no matter how large RETRIEVAL_POOL_SIZE is).
-RETRIEVAL_POOL_OVERRIDE = int(os.getenv("RETRIEVAL_POOL_OVERRIDE", "0"))
-# Wordpiece truncation length of the shared SentenceTransformer. Defaults preserve the previous behaviour (96).
-# Longer values embed more of each abstract/chunk at the cost of encoding speed; change only on evidence
-# from `python -m app.evaluation` sweeps.
-EMBEDDING_MAX_SEQ_LENGTH = int(os.getenv("EMBEDDING_MAX_SEQ_LENGTH", "96"))
+RETRIEVAL_POOL_SIZE = int(os.getenv("RETRIEVAL_POOL_SIZE", "100"))
+# 0 = keep the legacy formula min(max(top_k*3+12, 30), RETRIEVAL_POOL_SIZE). Evidence-based Phase 1 dev/val
+# selection adopts BM25=100 + Dense FAISS=150 candidates with Calibrated Bi-Encoder fusion (Cross-Encoder rejected on val).
+RETRIEVAL_POOL_OVERRIDE = int(os.getenv("RETRIEVAL_POOL_OVERRIDE", "100"))
+RETRIEVAL_DENSE_POOL_OVERRIDE = int(os.getenv("RETRIEVAL_DENSE_POOL_OVERRIDE", "150"))
+RETRIEVAL_USE_CROSS_ENCODER = os.getenv("RETRIEVAL_USE_CROSS_ENCODER", "false").strip().lower() in {"1", "true", "yes"}
+RETRIEVAL_CROSS_ENCODER_TOP_N = int(os.getenv("RETRIEVAL_CROSS_ENCODER_TOP_N", "25"))
+RETRIEVAL_DEFAULT_FUSION_MODE = os.getenv("RETRIEVAL_DEFAULT_FUSION_MODE", "calibrated").strip().lower() or "calibrated"
+# Wordpiece truncation length for search snippet encoding (160 covers title + ~480-char abstract) vs RAG chunks (96).
+EMBEDDING_MAX_SEQ_LENGTH = int(os.getenv("EMBEDDING_MAX_SEQ_LENGTH", "160"))
 RAG_EMBEDDING_MAX_SEQ_LENGTH = int(os.getenv("RAG_EMBEDDING_MAX_SEQ_LENGTH", "96"))
 
 # ---------------------------------------------------------------------------

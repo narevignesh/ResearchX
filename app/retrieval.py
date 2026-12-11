@@ -13,6 +13,7 @@ Combines:
 
 from difflib import SequenceMatcher
 import json
+import os
 import re
 import threading
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -82,9 +83,17 @@ def is_same_canonical_paper(p1: Optional[Dict[str, Any]], p2: Optional[Dict[str,
     if h1 and h2 and h1 == h2:
         return True
 
+    # Fast mathematical length bound: SequenceMatcher(a, b) <= 2*min(|a|,|b|) / (|a|+|b|)
     nt1 = normalize_title(p1.get("title") or "")
     nt2 = normalize_title(p2.get("title") or "")
     if len(nt1) >= 12 and len(nt2) >= 12:
+        max_len = max(len(nt1), len(nt2))
+        if (2.0 * min(len(nt1), len(nt2)) / (len(nt1) + len(nt2))) < 0.90:
+            return False
+        # Token-overlap precheck avoids SequenceMatcher on clearly unrelated titles
+        w1, w2 = set(nt1.split()), set(nt2.split())
+        if w1 and w2 and (len(w1 & w2) / max(len(w1), len(w2))) < 0.55:
+            return False
         sim = SequenceMatcher(None, nt1, nt2).ratio()
         if sim >= 0.90:
             s1 = set(extract_author_surnames(p1.get("authors") or ""))
@@ -121,6 +130,8 @@ SCIENTIFIC_ACRONYMS: Dict[str, str] = {
     "ppo": "proximal policy optimization",
     "gat": "graph attention network",
     "gcn": "graph convolutional network",
+    "gnn": "graph neural network",
+    "gnns": "graph neural networks",
     "ldm": "latent diffusion model",
     "ddpm": "denoising diffusion probabilistic model",
     "bert": "bidirectional encoder representations transformers",
@@ -128,8 +139,63 @@ SCIENTIFIC_ACRONYMS: Dict[str, str] = {
     "llms": "large language models",
     "cnn": "convolutional neural network",
     "rl": "reinforcement learning",
+    "rlhf": "reinforcement learning human feedback",
     "nlp": "natural language processing",
     "gan": "generative adversarial network",
+    "mri": "magnetic resonance imaging",
+    "fmri": "functional magnetic resonance imaging",
+    "ct": "computed tomography",
+    "cbct": "cone beam computed tomography",
+    "eeg": "electroencephalogram electroencephalography",
+    "ecg": "electrocardiogram",
+    "ehr": "electronic health records",
+    "ner": "named entity recognition",
+    "oct": "optical coherence tomography",
+    "octa": "optical coherence tomography angiography",
+    "vqa": "visual question answering",
+    "grn": "gene regulatory network",
+    "lora": "low rank adaptation",
+    "dpo": "direct preference optimization",
+    "moe": "mixture of experts",
+    "pinn": "physics informed neural network",
+    "pinns": "physics informed neural networks",
+    "vqe": "variational quantum eigensolver",
+    "qaoa": "quantum approximate optimization algorithm",
+    "qec": "quantum error correction",
+    "qem": "quantum error mitigation",
+    "nv": "nitrogen vacancy",
+}
+
+PHRASE_TO_ACRONYMS: Dict[str, List[str]] = {
+    "retrieval augmented generation": ["rag"],
+    "vision transformer": ["vit"],
+    "magnetic resonance imaging": ["mri"],
+    "computed tomography": ["ct"],
+    "electronic health records": ["ehr"],
+    "named entity recognition": ["ner", "bioner"],
+    "optical coherence tomography": ["oct", "octa"],
+    "gene regulatory network": ["grn", "grns"],
+    "low rank adaptation": ["lora"],
+    "direct preference optimization": ["dpo"],
+    "mixture of experts": ["moe"],
+    "physics informed neural": ["pinn", "pinns"],
+    "variational quantum eigensolver": ["vqe"],
+    "quantum error mitigation": ["qem"],
+    "quantum error correction": ["qec"],
+    "exact attention": ["flashattention"],
+    "io aware attention": ["flashattention"],
+    "visual instruction tuning": ["llava"],
+    "continuous wave": ["cw"],
+    "contrastive self supervised": ["simclr", "moco", "contrastive learning"],
+    "contrastive representation learning": ["simclr", "moco", "momentum contrast"],
+    "knowledge distillation": ["distillation", "teacher student", "model compression"],
+    "compressing deep neural": ["knowledge distillation", "pruning", "quantization"],
+    "gradient based meta learning": ["maml", "meta learning", "few shot"],
+    "model agnostic meta learning": ["maml", "meta learning"],
+    "denoising diffusion probabilistic": ["ddpm", "diffusion"],
+    "style based generator": ["stylegan", "gan"],
+    "generative image synthesis": ["ddpm", "diffusion", "gan", "stylegan"],
+    "sparse mixture of experts": ["moe", "mixture of experts", "gating", "routing"],
 }
 
 DOMAIN_CONCEPTS: List[str] = [
@@ -177,6 +243,17 @@ SCIENTIFIC_EXPANSIONS: Dict[str, List[str]] = {
     "brain tumor": ["glioma", "glioblastoma", "meningioma", "brain mri", "brain neoplasm"],
     "lung cancer": ["pulmonary nodule", "lung adenocarcinoma", "nsclc", "chest ct"],
     "skin cancer": ["melanoma", "dermoscopy", "skin lesion", "basal cell carcinoma"],
+    "exact attention": ["flashattention", "tiled attention"],
+    "visual instruction tuning": ["llava", "multimodal instruction tuning"],
+    "low rank adaptation": ["lora", "peft"],
+    "physics informed neural": ["pinn", "pinns", "partial differential equations"],
+    "contrastive self supervised": ["simclr", "moco", "momentum contrast", "instance discrimination"],
+    "knowledge distillation": ["teacher student", "distilling", "model compression", "soft targets"],
+    "mixture of experts": ["moe", "sparse gating", "expert routing", "switch transformer"],
+    "meta learning": ["maml", "model agnostic meta learning", "few shot adaptation", "bilevel"],
+    "denoising diffusion": ["ddpm", "diffusion probabilistic model", "score matching"],
+    "style based generator": ["stylegan", "adaptive instance normalization", "latent style"],
+    "direct preference optimization": ["dpo", "preference alignment", "safety alignment", "hallucination"],
 }
 
 # Conflicting topic modifiers to prevent single-word false positives (e.g. "cancer" -> breast/prostate)
@@ -216,12 +293,11 @@ class EmbeddingService:
     def get_model(self) -> SentenceTransformer:
         """Lazily loads the pretrained SentenceTransformer model (prefers local cache)."""
         if self._model is None:
-            torch.set_num_threads(max(4, min(8, torch.get_num_threads() or 4)))
+            torch.set_num_threads(min(6, max(4, os.cpu_count() or 6)))
             try:
                 self._model = SentenceTransformer(config.EMBEDDING_MODEL_NAME, local_files_only=True)
             except Exception:
                 self._model = SentenceTransformer(config.EMBEDDING_MODEL_NAME)
-            # 96 wordpieces covers titles + the start of an abstract (~3x faster CPU encoding than 256)
             self._model.max_seq_length = config.EMBEDDING_MAX_SEQ_LENGTH
         return self._model
 
@@ -258,6 +334,44 @@ class EmbeddingService:
 embedding_service = EmbeddingService()
 
 
+class CrossEncoderService:
+    """Lazy singleton wrapper around a lightweight CPU CrossEncoder reranker."""
+
+    _instance: Optional["CrossEncoderService"] = None
+
+    def __new__(cls):
+        """Enforces a process-wide singleton so CrossEncoder weights load at most once."""
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance._model = None
+            cls._instance._model_name = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+            cls._instance._lock = threading.Lock()
+        return cls._instance
+
+    def get_model(self):
+        """Lazily loads the CrossEncoder model (prefers local cache)."""
+        if self._model is None:
+            from sentence_transformers import CrossEncoder
+            torch.set_num_threads(min(6, max(4, os.cpu_count() or 6)))
+            try:
+                self._model = CrossEncoder(self._model_name, local_files_only=True)
+            except Exception:
+                self._model = CrossEncoder(self._model_name)
+        return self._model
+
+    def score_pairs(self, pairs: List[Tuple[str, str]], batch_size: int = 32) -> np.ndarray:
+        """Scores `(query, document)` pairs in batches using full cross-attention."""
+        if not pairs:
+            return np.zeros((0,), dtype=np.float32)
+        model = self.get_model()
+        with self._lock:
+            scores = model.predict(pairs, batch_size=batch_size, show_progress_bar=False)
+        return np.asarray(scores, dtype=np.float32)
+
+
+cross_encoder_service = CrossEncoderService()
+
+
 class KeywordExtractor:
     """Extracts core scientific concepts, bigrams, and clean lexical tokens from user queries."""
 
@@ -278,19 +392,23 @@ class KeywordExtractor:
         # Normalize hyphenated compound terms into searchable subwords alongside raw words
         q_norm = q_clean.replace("-", " ")
 
-        # Expand standalone scientific acronyms without discarding original tokens
+        # Expand standalone scientific acronyms and bidirectional domain phrases without discarding tokens
         raw_words = re.findall(r"\b[a-zA-Z0-9]{2,}\b", q_norm)
         acronym_extras: List[str] = []
         for w in raw_words:
             if w in SCIENTIFIC_ACRONYMS:
                 acronym_extras.extend(SCIENTIFIC_ACRONYMS[w].split())
+        for phrase, acs in PHRASE_TO_ACRONYMS.items():
+            if re.search(r"\b" + re.escape(phrase) + r"\b", q_norm):
+                acronym_extras.extend(acs)
 
         extracted_concepts = [
             c for c in DOMAIN_CONCEPTS if re.search(r"\b" + re.escape(c) + r"\b", q_clean)
         ]
 
         tokens = re.findall(r"\b[a-zA-Z0-9]{2,}\b", q_norm)
-        clean_tokens = list(dict.fromkeys([t for t in tokens if t not in STOP_WORDS] + acronym_extras))
+        base_tokens = list(dict.fromkeys([t for t in tokens if t not in STOP_WORDS]))
+        clean_tokens = list(dict.fromkeys(base_tokens + [a for a in acronym_extras if a not in STOP_WORDS]))
 
         bigrams = []
         for i in range(len(clean_tokens) - 1):
@@ -308,6 +426,8 @@ class KeywordExtractor:
             "primary_topic": primary_topic,
             "extracted_concepts": extracted_concepts,
             "keywords": keywords[:14],
+            "base_tokens": base_tokens,
+            "acronym_extras": [a for a in acronym_extras if a not in STOP_WORDS],
             "tokens": clean_tokens,
         }
 
@@ -328,26 +448,52 @@ class HybridRetrievalEngine:
         self.faiss_index: Optional[faiss.Index] = None
         self.id_map: Optional[np.ndarray] = None
         self.faiss_ready: bool = False
+        self.faiss_status_reason: str = "Not checked"
+        self._faiss_id_to_row: Dict[str, int] = {}
+        self._query_vec_cache: Dict[str, np.ndarray] = {}
         self._query_expansion_cache: Dict[str, List[str]] = {}
         self._search_cache: Dict[Tuple[Any, ...], Dict[str, Any]] = {}
+        self._df_cache: Dict[str, int] = {}
+        self._author_surname_map: Optional[Dict[str, List[int]]] = None
+        self._author_lock = threading.Lock()
+        self._last_stage_timings: Dict[str, float] = {}
         self._load_faiss_if_valid()
 
     def _load_faiss_if_valid(self) -> None:
         """
-        Loads the FAISS index ONLY if index_manifest.json verifies it was built
-        with the active pretrained SentenceTransformer model (never loads stale/fake indexes).
+        Loads the full-corpus FAISS index ONLY if verification confirms complete DB coverage,
+        matching embedding model/dimension, and non-corrupt ID mapping.
         """
-        manifest = dataset_manager.load_manifest()
-        if manifest.get("embedding_model") != config.EMBEDDING_MODEL_NAME:
-            self.faiss_ready = False
+        self.faiss_ready = False
+        self.faiss_index = None
+        self.id_map = None
+        self._faiss_id_to_row = {}
+        try:
+            ver = dataset_manager.verify_faiss_index()
+        except Exception as exc:
+            self.faiss_status_reason = f"Verification error: {exc}"
             return
-        if config.FAISS_INDEX_PATH.exists() and config.FAISS_IDS_PATH.exists():
-            try:
-                self.faiss_index = faiss.read_index(str(config.FAISS_INDEX_PATH))
-                self.id_map = np.load(str(config.FAISS_IDS_PATH), allow_pickle=True)
-                self.faiss_ready = self.faiss_index.ntotal > 0 and len(self.id_map) == self.faiss_index.ntotal
-            except Exception:
-                self.faiss_ready = False
+        if not ver.get("valid"):
+            self.faiss_status_reason = str(ver.get("reason") or "Incomplete or invalid FAISS index.")
+            return
+        try:
+            faiss.omp_set_num_threads(min(6, max(4, os.cpu_count() or 6)))
+            idx_obj = faiss.read_index(str(config.FAISS_INDEX_PATH))
+            ids_arr = np.load(str(config.FAISS_IDS_PATH), allow_pickle=True)
+            if idx_obj.ntotal <= 0 or len(ids_arr) != idx_obj.ntotal or idx_obj.ntotal < int(ver.get("total_unique_papers", 0)):
+                self.faiss_status_reason = f"Incomplete/corrupt vector counts ({idx_obj.ntotal}/{len(ids_arr)})."
+                return
+            self.faiss_index = idx_obj
+            self.id_map = ids_arr
+            self._faiss_id_to_row = {str(pid): int(i) for i, pid in enumerate(ids_arr)}
+            self.faiss_ready = True
+            self.faiss_status_reason = str(ver.get("reason") or "Verified complete.")
+        except Exception as exc:
+            self.faiss_index = None
+            self.id_map = None
+            self._faiss_id_to_row = {}
+            self.faiss_ready = False
+            self.faiss_status_reason = f"FAISS load error: {exc}"
 
     @staticmethod
     def _pool_size(top_k: int) -> int:
@@ -402,17 +548,59 @@ class HybridRetrievalEngine:
         except Exception:
             return []
 
+    def _get_token_df_capped(self, cur: Any, tok: str, cap: int = 3000) -> int:
+        """Returns cached capped SQLite FTS5 document frequency (`<= cap`) for IDF ordering."""
+        t = re.sub(r"[^a-zA-Z0-9]", "", tok.lower())
+        if not t:
+            return cap
+        cached = self._df_cache.get(t)
+        if cached is not None:
+            return cached
+        try:
+            cnt = int(
+                cur.execute(
+                    f'SELECT count(*) FROM (SELECT 1 FROM papers_fts WHERE papers_fts MATCH ? LIMIT {int(cap)})',
+                    (f'"{t}"',),
+                ).fetchone()[0]
+            )
+        except Exception:
+            cnt = cap
+        self._df_cache[t] = cnt
+        return cnt
+
+    def _get_author_surname_map(self, conn: Any) -> Dict[str, List[int]]:
+        """Lazily builds an in-memory map of lowercase first-author surnames to SQLite rowids."""
+        if self._author_surname_map is not None:
+            return self._author_surname_map
+        with self._author_lock:
+            if self._author_surname_map is not None:
+                return self._author_surname_map
+            mapping: Dict[str, List[int]] = {}
+            try:
+                for rowid, fa in conn.execute("SELECT rowid, first_author FROM papers"):
+                    parts = (fa or "").strip("'\" ").split()
+                    if parts:
+                        sur = re.sub(r"[^a-z]", "", parts[-1].lower())
+                        if len(sur) >= 3:
+                            mapping.setdefault(sur, []).append(int(rowid))
+            except Exception:
+                mapping = {}
+            self._author_surname_map = mapping
+            return mapping
+
     def bm25_search(self, query: str, top_k: int = 80, extra_terms: Optional[List[str]] = None) -> List[Dict[str, Any]]:
         """
-        Runs tiered SQLite FTS5 Okapi BM25 retrieval across the 287,421-paper corpus.
+        Runs IDF-ordered SQLite FTS5 Okapi BM25 retrieval + author-aware lookup across the corpus.
 
-        Cascades from strict phrase/conjunction matching -> relaxed core token pairs ->
-        disjunctive weighted OR matching whenever earlier tiers return fewer than `top_k`
-        candidates, using strong title weighting (`12.0` title vs `1.0` abstract).
+        Cascades from exact phrases / conjunctions of low-DF anchors -> pairwise anchor matches
+        and bidirectional acronym clauses -> weighted disjunctive BM25 OR matching, using canonical
+        version-stripped ID deduplication (`0%` duplicate pool rate) and title weight `12.0`.
         """
         q_info = self.extractor.extract(query)
         q_clean = q_info["cleaned_query"]
+        base_tokens = q_info.get("base_tokens") or q_info["tokens"]
         tokens = q_info["tokens"]
+        acronym_extras = list(dict.fromkeys(q_info.get("acronym_extras") or []))
         if not tokens and not extra_terms:
             return []
 
@@ -432,90 +620,194 @@ class HybridRetrievalEngine:
         seen_ids: Set[str] = set()
         merged_rows: List[Tuple[Any, float]] = []
 
-        def _run_fts(fts_expr: str, limit_n: int, boost: float = 0.0) -> None:
-            """Executes one FTS5 MATCH expression safely and merges unseen rows cleanly."""
+        def _canon_key(row: Any) -> str:
+            cid = clean_arxiv_id(str(row["clean_id"] or row["id"]))
+            return strip_arxiv_version(cid) or str(row["id"])
+
+        def _run_fts(fts_expr: str, limit_n: int, boost: float = 0.0, max_add: Optional[int] = None) -> None:
+            """Executes one FTS5 MATCH expression safely and merges unseen canonical rows cleanly."""
             if not fts_expr or len(merged_rows) >= top_k:
                 return
             try:
                 cur_rows = cur.execute(sql, (fts_expr, limit_n)).fetchall()
             except Exception:
                 return
+            added = 0
             for r in cur_rows:
-                pid = str(r["id"])
+                pid = _canon_key(r)
                 if pid not in seen_ids:
                     seen_ids.add(pid)
-                    raw_bm = max(0.0, -float(r["bm_score"] or 0.0)) + boost
-                    merged_rows.append((r, raw_bm))
-                    if len(merged_rows) >= top_k:
+                    # Clamp negative bm25 within [0, 90] so tier separation (>=150) is never inverted
+                    bm_mag = min(90.0, max(0.0, -float(r["bm_score"] or 0.0)))
+                    merged_rows.append((r, bm_mag + boost))
+                    added += 1
+                    if len(merged_rows) >= top_k or (max_add is not None and added >= max_add):
                         break
 
-        # Build selective, fast FTS5 query tiers prioritizing rare/distinctive domain tokens first
         generic_framing = {
             "deep", "learning", "neural", "network", "networks", "image", "images", "classification",
             "detection", "prediction", "predicting", "large", "language", "model", "models", "modeling",
-            "training", "data", "representation", "representations", "high", "method", "methods",
-            "methodology", "approach", "approaches", "framework", "frameworks", "system", "systems",
-            "algorithm", "algorithms", "analysis", "evaluation", "automated", "automatic", "efficient",
-            "effective", "improving", "reducing", "real", "time", "applications", "application",
-            "clinical", "medical", "scientific", "based", "multi", "modal", "novel",
-            "using", "scans", "profiles", "protocols", "recordings", "estimation", "quantification",
-            "design", "scale", "problem", "problems", "tasks", "task", "information", "features",
+            "training", "data", "dataset", "datasets", "representation", "representations", "high",
+            "low", "method", "methods", "methodology", "approach", "approaches", "framework", "frameworks",
+            "system", "systems", "algorithm", "algorithms", "analysis", "evaluation", "automated",
+            "automatic", "efficient", "effective", "improving", "improved", "reducing", "real", "time",
+            "applications", "application", "clinical", "medical", "scientific", "based", "multi",
+            "modal", "multimodal", "novel", "using", "used", "scans", "profiles", "protocols",
+            "recordings", "estimation", "quantification", "design", "scale", "problem", "problems",
+            "tasks", "task", "information", "features", "notes", "abstracts", "literature", "studies",
+            "techniques", "architecture", "architectures", "applying", "applied", "strategies",
+            "extending", "extended", "general", "robust", "scalable", "without", "across",
+            "aware", "post", "bit", "pre", "sub", "long", "short", "context", "end", "single",
+            "controlled", "driven", "free", "zero", "few", "shot", "self", "supervised",
+            "unsupervised", "accelerated", "undersampled", "measurements", "outcome", "updates",
+            "signals", "properties", "devices",
         }
-        # Rejoin hyphenated compounds (e.g., pre-training -> pretraining, single-cell -> singlecell)
-        compounds = list(dict.fromkeys(
-            m.group(1) + m.group(2)
-            for m in re.finditer(r"\b([a-z0-9]+)-([a-z0-9]+)\b", (query or "").lower())
-            if len(m.group(1) + m.group(2)) >= 4
-        ))
-        specific = [t for t in tokens if t not in generic_framing and len(t) >= 3]
-        anchor_tokens = list(dict.fromkeys(specific + compounds))
-        if len(anchor_tokens) < 2:
-            anchor_tokens = list(dict.fromkeys([t for t in tokens if len(t) >= 2] + compounds))
-        ranked_anchors = sorted(anchor_tokens, key=lambda t: (-len(t), anchor_tokens.index(t)))
 
-        # Tier 0: Exact short phrase + leading token AND + 4-anchor AND (highest precision)
-        tier0_clauses: List[str] = []
-        safe_phrase = re.sub(r"[^a-zA-Z0-9\s]", " ", q_clean).strip()
-        if safe_phrase and len(safe_phrase.split()) <= 5:
-            tier0_clauses.append(f'"{safe_phrase}"')
-        if len(tokens) >= 2:
-            tier0_clauses.append("(" + " AND ".join(f'"{t}"' for t in tokens[:5]) + ")")
-        elif len(tokens) == 1:
-            tier0_clauses.append(f'"{tokens[0]}"')
-        if len(ranked_anchors) >= 4:
-            tier0_clauses.append("(" + " AND ".join(f'"{t}"' for t in ranked_anchors[:4]) + ")")
+        raw_query_caps = re.findall(r"\b[A-Z][a-z]{2,}\b", query or "")
+        cap_lowers = {w.lower() for w in raw_query_caps if w.lower() not in STOP_WORDS and w.lower() not in generic_framing}
 
-        # Tier 1: Core 3-anchor AND + domain expansions
-        tier1_clauses: List[str] = []
-        if len(ranked_anchors) >= 3:
-            tier1_clauses.append("(" + " AND ".join(f'"{t}"' for t in ranked_anchors[:3]) + ")")
-        elif len(ranked_anchors) >= 2:
-            tier1_clauses.append("(" + " AND ".join(f'"{t}"' for t in ranked_anchors[:2]) + ")")
-        for ex in expansions[:3]:
-            safe_ex = re.sub(r"[^a-zA-Z0-9\s]", " ", ex).strip()
-            if safe_ex:
-                tier1_clauses.append(f'"{safe_ex}"')
-
-        # Tier 2: Pairwise combinations of top-4 domain anchors to fill candidate pool
-        pair_clauses: List[str] = []
-        top_a = ranked_anchors[:4]
-        for i in range(len(top_a)):
-            for j in range(i + 1, len(top_a)):
-                pair_clauses.append(f'("{top_a[i]}" AND "{top_a[j]}")')
-
-        # Tier 3: Bounded fallback on rarest single anchor token
-        rare_top1 = ranked_anchors[0] if ranked_anchors else ""
+        clean_base = [re.sub(r"[^a-z0-9]", "", t) for t in base_tokens]
+        clean_base = [t for t in dict.fromkeys(clean_base) if len(t) >= 2]
+        specific = [t for t in clean_base if t not in generic_framing]
+        if len(specific) < 2:
+            specific = clean_base
 
         with db_session() as conn:
             cur = conn.cursor()
+            # Measure corpus DF for every candidate token and rank rarest-first (preserving order on ties)
+            df_map = {t: self._get_token_df_capped(cur, t, cap=3000) for t in specific}
+            zero_df_tokens = [t for t in specific if df_map.get(t, 0) == 0]
+            in_fts_specific = [t for t in specific if df_map.get(t, 0) > 0]
+            ranked_anchors = sorted(in_fts_specific, key=lambda t: (df_map[t], specific.index(t)))
+
+            # Trigger author-surname lookup ONLY for zero-DF tokens or genuine surname candidates
+            non_author_starters = {
+                "what", "how", "which", "where", "when", "why", "can", "continuous", "hardware",
+                "certified", "empirical", "progressive", "loss", "dual", "multi", "adaptive",
+                "scalable", "reliable", "beyond", "towards", "toward", "exploring", "reducing",
+                "quantification", "learning", "teaching", "designing", "identifying", "inferring",
+                "pulmonary", "osteosarcoma", "diabetic", "epileptic", "cardiac", "spectroscopic",
+            }
+            cand_surnames: List[str] = list(dict.fromkeys(
+                [t for t in zero_df_tokens]
+                + [
+                    t for t in specific
+                    if t in cap_lowers
+                    and t not in non_author_starters
+                    and (df_map.get(t, 3000) < 400 or specific.index(t) == 0)
+                ]
+            ))
+            author_hits_added: List[Tuple[Any, float]] = []
+            if cand_surnames and len(clean_base) >= 2:
+                auth_map = self._get_author_surname_map(conn)
+                for sur in cand_surnames:
+                    rowids = auth_map.get(sur)
+                    if not rowids:
+                        continue
+                    topic_toks = [t for t in ranked_anchors if t != sur][:6]
+                    cand_rows: List[Any] = []
+                    if len(rowids) <= 450:
+                        ph = ",".join("?" * len(rowids))
+                        cand_rows = cur.execute(f"SELECT * FROM papers WHERE rowid IN ({ph})", rowids).fetchall()
+                    elif topic_toks:
+                        # Intersect FTS matches with preindexed surname rowids in Python (avoids slow LIKE table scans)
+                        fts_t = " OR ".join(f'"{t}"' for t in topic_toks[:4])
+                        sur_set = set(rowids)
+                        try:
+                            fts_rows = cur.execute(
+                                "SELECT p.* FROM papers_fts f JOIN papers p ON f.id = p.id WHERE papers_fts MATCH ? LIMIT 400",
+                                (fts_t,),
+                            ).fetchall()
+                            cand_rows = [r for r in fts_rows if r["rowid"] in sur_set][:40]
+                        except Exception:
+                            cand_rows = []
+                    for r in cand_rows:
+                        txt_t = (r["title"] or "").lower()
+                        txt_a = (r["abstract"] or "").lower()
+                        t_ov = sum(1 for t in topic_toks if t in txt_t)
+                        a_ov = sum(1 for t in topic_toks if t in txt_a)
+                        if t_ov >= 1 or a_ov >= 2:
+                            sc = 1000.0 + 30.0 * t_ov + 10.0 * a_ov
+                            author_hits_added.append((r, sc))
+                if author_hits_added:
+                    author_hits_added.sort(key=lambda x: x[1], reverse=True)
+                    for r, sc in author_hits_added[:min(12, top_k)]:
+                        pid = _canon_key(r)
+                        if pid not in seen_ids:
+                            seen_ids.add(pid)
+                            merged_rows.append((r, sc))
+
+            # Separate topic tokens from matched rare author surnames so FTS AND never demands the surname in title/abstract
+            matched_author_zeros = {s for s in zero_df_tokens}
+            fts_tokens = [t for t in clean_base if t not in matched_author_zeros and df_map.get(t, 1) > 0]
+            fts_anchors = [t for t in ranked_anchors if t not in matched_author_zeros]
+
+            # Build bidirectional OR groups combining core terms + acronyms/expansions cleanly
+            ac_clean = [re.sub(r"[^a-z0-9]", "", a.lower()) for a in acronym_extras if len(a) >= 2]
+            ac_clean = [a for a in dict.fromkeys(ac_clean) if a not in fts_anchors and df_map.get(a, self._get_token_df_capped(cur, a, 3000)) > 0]
+
+            # Tier 0: Exact phrase + tight conjunction of top-4 lowest-DF tokens
+            tier0_clauses: List[str] = []
+            safe_phrase = re.sub(r"[^a-zA-Z0-9\s]", " ", q_clean).strip()
+            if safe_phrase and len(safe_phrase.split()) <= 8:
+                tier0_clauses.append(f'"{safe_phrase}"')
+            if 2 <= len(fts_tokens) <= 5:
+                tier0_clauses.append("(" + " AND ".join(f'"{t}"' for t in fts_tokens) + ")")
+            elif len(fts_tokens) == 1:
+                tier0_clauses.append(f'"{fts_tokens[0]}"')
+            if len(fts_anchors) >= 4:
+                tier0_clauses.append("(" + " AND ".join(f'"{t}"' for t in fts_anchors[:4]) + ")")
+
+            # Tier 1: Core 3-anchor AND + non-acronym conjunction (prevents acronym + phrase queries like "... DDPM" from excluding original papers) + expansion phrases
+            tier1_clauses: List[str] = []
+            non_ac_anchors = [t for t in fts_anchors if t not in SCIENTIFIC_ACRONYMS]
+            if len(fts_anchors) >= 3:
+                tier1_clauses.append("(" + " AND ".join(f'"{t}"' for t in fts_anchors[:3]) + ")")
+            elif len(fts_anchors) >= 2:
+                tier1_clauses.append("(" + " AND ".join(f'"{t}"' for t in fts_anchors[:2]) + ")")
+            if non_ac_anchors and len(non_ac_anchors) < len(fts_anchors):
+                k_na = min(3, len(non_ac_anchors))
+                if k_na >= 2:
+                    na_clause = "(" + " AND ".join(f'"{t}"' for t in non_ac_anchors[:k_na]) + ")"
+                    if na_clause not in tier1_clauses:
+                        tier1_clauses.append(na_clause)
+            if ac_clean and fts_anchors:
+                for ac in ac_clean[:2]:
+                    others = [a for a in fts_anchors[:3] if a != ac]
+                    if others:
+                        tier1_clauses.append(f'("{ac}" AND (' + " OR ".join(f'"{o}"' for o in others) + "))")
+            for ex in expansions[:4]:
+                safe_ex = re.sub(r"[^a-zA-Z0-9\s]", " ", ex).strip()
+                if safe_ex:
+                    tier1_clauses.append(f'"{safe_ex}"')
+
+            # Tier 2: Pairwise combinations across top-5 rarest domain anchors + acronyms
+            pair_clauses: List[str] = []
+            top_a = list(dict.fromkeys(fts_anchors[:5] + ac_clean[:2]))[:6]
+            for i in range(len(top_a)):
+                for j in range(i + 1, len(top_a)):
+                    pair_clauses.append(f'("{top_a[i]}" AND "{top_a[j]}")')
+
+            # Tier 3: Disjunctive IDF-weighted OR over rarest domain tokens & acronyms (capped for bounded FTS5 latency)
+            or_terms = list(dict.fromkeys([t for t in fts_anchors if df_map.get(t, 3000) < 1800][:5] + ac_clean[:2]))
+            if len(or_terms) < 2:
+                or_terms = list(dict.fromkeys(fts_anchors[:4] + ac_clean[:2]))
+
             if tier0_clauses:
-                _run_fts(" OR ".join(tier0_clauses), top_k, boost=6.0)
-            if len(merged_rows) < top_k and tier1_clauses:
-                _run_fts(" OR ".join(tier1_clauses), top_k, boost=4.0)
-            if len(merged_rows) < top_k and pair_clauses:
-                _run_fts(" OR ".join(pair_clauses[:4]), top_k, boost=1.5)
-            if len(merged_rows) < min(top_k, 8) and rare_top1:
-                _run_fts(f'"{rare_top1}"', top_k, boost=0.0)
+                _run_fts(" OR ".join(tier0_clauses), top_k, boost=500.0)
+            if len(merged_rows) < top_k:
+                # Split remaining capacity cleanly while avoiding expensive tail FTS5 OR scans when pool is already healthy
+                t1_cap = max(14, int(top_k * 0.45))
+                t2_cap = max(14, int(top_k * 0.40))
+                if tier1_clauses:
+                    _run_fts(" OR ".join(tier1_clauses[:6]), t1_cap + 10, boost=250.0, max_add=t1_cap)
+                if len(merged_rows) < min(top_k, max(35, int(top_k * 0.65))) and pair_clauses:
+                    _run_fts(" OR ".join(pair_clauses[:5]), t2_cap + 10, boost=100.0, max_add=t2_cap)
+                if len(merged_rows) < min(top_k, 35) and or_terms:
+                    fast_or = [t for t in or_terms if df_map.get(t, 3000) < 1800][:4] or or_terms[:3]
+                    _run_fts(" OR ".join(f'"{t}"' for t in fast_or), min(top_k, 40), boost=0.0)
+            merged_rows.sort(key=lambda x: x[1], reverse=True)
+            merged_rows = merged_rows[:top_k]
 
         results: List[Dict[str, Any]] = []
         for rank, (row, score_val) in enumerate(merged_rows, 1):
@@ -527,10 +819,23 @@ class HybridRetrievalEngine:
             })
         return results
 
-    def semantic_search(self, query: str, top_k: int = 80) -> List[Dict[str, Any]]:
+    def _encode_query_vec(self, q_text: str, bypass_cache: bool = False) -> np.ndarray:
+        """Encodes one normalized 96-wordpiece query vector aligned with the FAISS corpus index."""
+        key = q_text.strip()
+        if not bypass_cache and key in self._query_vec_cache:
+            return self._query_vec_cache[key]
+        vec = self.embedder.encode([key], max_seq_length=96)
+        if not bypass_cache:
+            if len(self._query_vec_cache) >= 512:
+                self._query_vec_cache.clear()
+            self._query_vec_cache[key] = vec
+        return vec
+
+    def semantic_search(self, query: str, top_k: int = 80, bypass_cache: bool = False) -> List[Dict[str, Any]]:
         """
-        Runs genuine Sentence-Transformer dense vector search against FAISS IndexFlatIP.
-        Returns empty list if Sentence-Transformer FAISS index is not yet built.
+        Runs genuine Sentence-Transformer full-corpus dense vector search against FAISS IndexFlatIP.
+        Validates completeness cleanly, deduplicates canonical paper versions (`0%` duplicate rate),
+        and returns empty list if the full-corpus index is incomplete or unavailable.
         """
         if not self.faiss_ready:
             self._load_faiss_if_valid()
@@ -538,10 +843,13 @@ class HybridRetrievalEngine:
             return []
 
         q_info = self.extractor.extract(query)
-        q_text = q_info["cleaned_query"] or query
-        q_vec = self.embedder.encode([q_text])
+        q_text = q_info["cleaned_query"] or query.strip()
+        if not q_text:
+            return []
+        q_vec = self._encode_query_vec(q_text, bypass_cache=bypass_cache)
 
-        k = min(top_k, self.faiss_index.ntotal)
+        # Fetch modest headroom so canonical base-ID deduplication preserves full `top_k` results
+        k = min(max(top_k * 2, top_k + 20), self.faiss_index.ntotal)
         sims, indices = self.faiss_index.search(q_vec, k)
         sims_row, idx_row = sims[0], indices[0]
 
@@ -549,18 +857,28 @@ class HybridRetrievalEngine:
         papers_map = dataset_manager.get_papers_by_ids(target_ids)
 
         results: List[Dict[str, Any]] = []
-        for rank, (idx, sim) in enumerate(zip(idx_row, sims_row), 1):
+        seen_bases: Set[str] = set()
+        for idx, sim in zip(idx_row, sims_row):
             if idx < 0 or idx >= len(self.id_map):
                 continue
             pid = str(self.id_map[idx])
             paper = papers_map.get(pid)
             if not paper:
                 continue
+            canon_base = strip_arxiv_version(clean_arxiv_id(str(paper.get("clean_id") or pid))) or pid
+            if canon_base in seen_bases:
+                continue
+            seen_bases.add(canon_base)
+            score_val = round(max(0.0, float(sim)), 4)
             results.append({
-                "rank": rank,
-                "semantic_score": round(max(0.0, float(sim)), 4),
+                "rank": len(results) + 1,
+                "semantic_score": score_val,
+                "dense_score": score_val,
+                "faiss_row_idx": int(idx),
                 "paper": paper,
             })
+            if len(results) >= top_k:
+                break
         return results
 
     def _validate_domain_intent(
@@ -617,16 +935,21 @@ class HybridRetrievalEngine:
         query: str,
         top_k: int = 10,
         category_filter: Optional[str] = None,
-        min_relevance: float = 0.45,
+        min_relevance: float = 0.35,
         use_gemini_fallback: bool = True,
         bypass_cache: bool = False,
         exclude_paper: Optional[Dict[str, Any]] = None,
         include_uploaded: bool = True,
+        bm25_pool_size: Optional[int] = None,
+        dense_pool_size: Optional[int] = None,
+        fusion_mode: Optional[str] = None,
+        use_cross_encoder: Optional[bool] = None,
+        cross_encoder_top_n: Optional[int] = None,
     ) -> Dict[str, Any]:
         """
-        Executes full Hybrid Retrieval + Semantic Reranking + RRF + Validation.
-        Merges/deduplicates canonical papers across uploaded PDFs and database records,
-        optionally excludes a primary uploaded paper so it appears separately,
+        Executes Combined Hybrid Retrieval (BM25 + Full-Corpus Dense FAISS) + Fusion + Validation.
+        Merges/deduplicates canonical papers across BM25, dense search, and uploaded PDFs while
+        preserving retrieval provenance, optionally excludes a primary uploaded paper,
         and never pads sparse results with unrelated papers.
         """
         q_info = self.extractor.extract(query)
@@ -638,57 +961,103 @@ class HybridRetrievalEngine:
         upload_sig = tuple(
             sorted((str(r.get("canonical_id") or r.get("id") or ""), str(r.get("document_hash") or "")) for r in uploaded_list)
         )
+        bm25_pool = max(int(bm25_pool_size or self._pool_size(top_k)), top_k)
+        dense_default = max(int(config.RETRIEVAL_DENSE_POOL_OVERRIDE or 0), self._pool_size(top_k), top_k)
+        dense_pool = max(int(dense_pool_size or dense_default), top_k)
+        fusion_mode_eff = (fusion_mode or config.RETRIEVAL_DEFAULT_FUSION_MODE or "calibrated").strip().lower()
+        ce_enabled = config.RETRIEVAL_USE_CROSS_ENCODER if use_cross_encoder is None else bool(use_cross_encoder)
+        ce_top_n = max(1, int(cross_encoder_top_n or config.RETRIEVAL_CROSS_ENCODER_TOP_N))
         cache_read_eligible = not bypass_cache and exclude_paper is None
         cache_write_eligible = exclude_paper is None
-        cache_key = (q_clean, top_k, category_filter or "", round(min_relevance, 2), self.faiss_ready, upload_sig)
+        cache_key = (
+            q_clean, top_k, category_filter or "", round(min_relevance, 2),
+            self.faiss_ready, upload_sig, bm25_pool, dense_pool, fusion_mode_eff, ce_enabled, ce_top_n,
+        )
         if cache_read_eligible and cache_key in self._search_cache:
             return dict(self._search_cache[cache_key])
 
-        # Configurable bounded candidate pool improves recall while staying sub-second on CPU
-        pool_size = self._pool_size(top_k)
-        bm25_hits = self.bm25_search(query, top_k=pool_size)
-        sem_hits = self.semantic_search(query, top_k=pool_size)
+        import time as _time
+        _t_hyb0 = _time.perf_counter()
+        _t_cand0 = _time.perf_counter()
+        _t_bm0 = _time.perf_counter()
+        bm25_hits = self.bm25_search(query, top_k=bm25_pool)
+        _t_bm_ms = (_time.perf_counter() - _t_bm0) * 1000.0
+        _t_den0 = _time.perf_counter()
+        sem_hits = self.semantic_search(query, top_k=dense_pool, bypass_cache=bypass_cache)
+        _t_den_ms = (_time.perf_counter() - _t_den0) * 1000.0
+        _t_cand_ms = (_time.perf_counter() - _t_cand0) * 1000.0
 
         # Selective Gemini expansion ONLY when initial candidate pool is very small
         if use_gemini_fallback and (len(bm25_hits) + len(sem_hits)) < 8:
             gemini_terms = self._gemini_expand_query_if_needed(query)
             if gemini_terms:
                 expansions = list(dict.fromkeys(expansions + gemini_terms))
-                bm25_hits = self.bm25_search(query, top_k=pool_size, extra_terms=gemini_terms)
+                bm25_hits = self.bm25_search(query, top_k=bm25_pool, extra_terms=gemini_terms)
 
-        # Build unified candidate dictionary keyed by canonical paper ID
+        # Build unified candidate dictionary keyed strictly by canonical base ID (merging BM25 + Dense)
+        up_by_id: Dict[str, Dict[str, Any]] = {}
+        up_by_base: Dict[str, Dict[str, Any]] = {}
+        if include_uploaded and uploaded_list:
+            for rec in uploaded_list:
+                rcid = str(rec.get("canonical_id") or rec.get("id") or "")
+                if rcid:
+                    up_by_id[rcid] = rec
+                rarx = strip_arxiv_version(clean_arxiv_id(str(rec.get("arxiv_id") or rec.get("clean_id") or rcid)))
+                if rarx:
+                    up_by_base[rarx] = rec
+
         candidates: Dict[str, Dict[str, Any]] = {}
+        bm25_bases: Set[str] = set()
+        dense_bases: Set[str] = set()
         for item in bm25_hits:
             p = item["paper"]
-            pid = uploaded_paper_registry.resolve_canonical_id(p["clean_id"])
-            up_match = uploaded_paper_registry.get_paper(pid)
-            if up_match and up_match.get("fulltext_available"):
-                # Use merged canonical uploaded metadata while keeping relevance stats
-                p = {**p, **up_match, "id": pid, "clean_id": pid, "canonical_id": pid}
-            candidates[pid] = {
+            raw_cid = str(p["clean_id"])
+            canon_base = strip_arxiv_version(clean_arxiv_id(raw_cid)) or raw_cid
+            bm25_bases.add(canon_base)
+            up_match = up_by_id.get(raw_cid) or up_by_base.get(canon_base)
+            if up_match:
+                pid = str(up_match.get("canonical_id") or up_match.get("id") or raw_cid)
+                canon_key = strip_arxiv_version(clean_arxiv_id(pid)) or pid
+                if up_match.get("fulltext_available"):
+                    p = {**p, **up_match, "id": pid, "clean_id": pid, "canonical_id": pid}
+            else:
+                canon_key = canon_base
+            candidates[canon_key] = {
                 "paper": p,
                 "bm25_rank": item["rank"],
                 "bm25_raw": item["bm25_raw"],
                 "sem_rank": None,
                 "semantic_score": 0.0,
+                "provenance": "bm25",
             }
         for item in sem_hits:
             p = item["paper"]
-            pid = uploaded_paper_registry.resolve_canonical_id(p["clean_id"])
-            if pid not in candidates:
-                up_match = uploaded_paper_registry.get_paper(pid)
+            raw_cid = str(p["clean_id"])
+            canon_base = strip_arxiv_version(clean_arxiv_id(raw_cid)) or raw_cid
+            dense_bases.add(canon_base)
+            up_match = up_by_id.get(raw_cid) or up_by_base.get(canon_base)
+            canon_key = (
+                (strip_arxiv_version(clean_arxiv_id(str(up_match.get("canonical_id") or up_match.get("id") or raw_cid))) or canon_base)
+                if up_match else canon_base
+            )
+            if canon_key not in candidates:
                 if up_match and up_match.get("fulltext_available"):
+                    pid = str(up_match.get("canonical_id") or up_match.get("id") or raw_cid)
                     p = {**p, **up_match, "id": pid, "clean_id": pid, "canonical_id": pid}
-                candidates[pid] = {
+                candidates[canon_key] = {
                     "paper": p,
                     "bm25_rank": None,
                     "bm25_raw": 0.0,
                     "sem_rank": item["rank"],
                     "semantic_score": item["semantic_score"],
+                    "provenance": "dense",
                 }
             else:
-                candidates[pid]["sem_rank"] = item["rank"]
-                candidates[pid]["semantic_score"] = item["semantic_score"]
+                candidates[canon_key]["sem_rank"] = item["rank"]
+                candidates[canon_key]["semantic_score"] = item["semantic_score"]
+                candidates[canon_key]["provenance"] = "both"
+
+        overlap_count = len(bm25_bases & dense_bases)
 
         # Include uploaded PDFs & their extracted body passages in Topic Search when relevant
         if include_uploaded and uploaded_list:
@@ -755,34 +1124,100 @@ class HybridRetrievalEngine:
                 continue
             filtered_list.append(data)
 
-        # Compute true Sentence-Transformer cosine similarity across query + filtered candidates in ONE batch
+        # Compute semantic similarity cleanly via O(1) FAISS reconstruct when indexed, else batch MiniLM
+        _t_rerank0 = _time.perf_counter()
         if filtered_list:
-            q_str = f"{q_clean} {' '.join(expansions[:3])}".strip()
-            doc_texts = [
-                f"{d['paper']['title']}. {(d['paper'].get('abstract') or d.get('matched_passage') or '')[:170]}"
-                for d in filtered_list
-            ]
-            all_vecs = self.embedder.encode([q_str] + doc_texts, batch_size=64)
-            q_vec = all_vecs[0]
-            doc_vecs = all_vecs[1:]
-            cos_scores = np.dot(doc_vecs, q_vec)
+            q_str = f"{q_clean} {' '.join(expansions[:3])}".strip() if not self.faiss_ready else q_clean
+            if self.faiss_ready and self.faiss_index is not None:
+                q_vec = self._encode_query_vec(q_str, bypass_cache=False)[0]
+                cos_list: List[float] = []
+                need_encode_idxs: List[int] = []
+                for idx_c, d in enumerate(filtered_list):
+                    if d.get("semantic_score", 0.0) > 0.0 and d.get("sem_rank") is not None:
+                        cos_list.append(float(d["semantic_score"]))
+                    else:
+                        row_i = self._faiss_id_to_row.get(str(d["paper"].get("id") or ""))
+                        if row_i is not None and 0 <= row_i < self.faiss_index.ntotal:
+                            vec = self.faiss_index.reconstruct(row_i)
+                            cos_list.append(max(0.0, float(np.dot(vec, q_vec))))
+                        else:
+                            cos_list.append(0.0)
+                            need_encode_idxs.append(idx_c)
+                if need_encode_idxs:
+                    sub_texts = [
+                        f"{filtered_list[i]['paper']['title']}. {(filtered_list[i]['paper'].get('abstract') or filtered_list[i].get('matched_passage') or '')[:260]}"
+                        for i in need_encode_idxs
+                    ]
+                    sub_vecs = self.embedder.encode(sub_texts, batch_size=64, max_seq_length=96)
+                    for i_pos, sv in zip(need_encode_idxs, sub_vecs):
+                        cos_list[i_pos] = max(0.0, float(np.dot(sv, q_vec)))
+                cos_scores = np.asarray(cos_list, dtype=np.float32)
+            else:
+                doc_texts = [
+                    f"{d['paper']['title']}. {(d['paper'].get('abstract') or d.get('matched_passage') or '')[:480]}"
+                    for d in filtered_list
+                ]
+                all_vecs = self.embedder.encode([q_str] + doc_texts, batch_size=64)
+                q_vec = all_vecs[0]
+                doc_vecs = all_vecs[1:]
+                cos_scores = np.dot(doc_vecs, q_vec)
 
-            # Assign semantic ranks based on real cosine similarity
+            # Assign semantic ranks across ALL merged candidates based on full cosine similarity
             sem_order = np.argsort(-cos_scores)
             sem_rank_map = {int(idx): rank + 1 for rank, idx in enumerate(sem_order)}
         else:
             cos_scores = np.array([], dtype=np.float32)
             sem_rank_map = {}
 
+        # Optional CrossEncoder full-attention reranking over top-N bi-encoder/combined candidates
+        ce_scores_map: Dict[int, float] = {}
+        if ce_enabled and filtered_list and fusion_mode_eff in {"weighted_hybrid", "calibrated"}:
+            # Select top-N union of top bi-encoder and top BM25 candidates for full-attention Cross-Encoder scoring
+            bm_order = sorted(range(len(filtered_list)), key=lambda i: (filtered_list[i]["bm25_rank"] or 9999))
+            ce_idxs = list(dict.fromkeys(
+                [int(i) for i in sem_order[:max(16, (ce_top_n * 2) // 3)]]
+                + bm_order[:max(10, ce_top_n // 2)]
+            ))[:ce_top_n]
+            pairs = [
+                (q_clean or query.strip(), f"{filtered_list[i]['paper']['title']}. {(filtered_list[i]['paper'].get('abstract') or '')[:420]}")
+                for i in ce_idxs
+            ]
+            raw_ce = cross_encoder_service.score_pairs(pairs, batch_size=25)
+            norm_ce = 1.0 / (1.0 + np.exp(-np.clip(raw_ce, -15.0, 15.0)))
+            for idx_c, sc in zip(ce_idxs, norm_ce):
+                ce_scores_map[idx_c] = float(sc)
+
+        _t_fuse0 = _time.perf_counter()
         rrf_k = config.RRF_K
         max_rrf = (1.0 / (rrf_k + 1)) + (1.0 / (rrf_k + 1))
-        max_bm25 = max([d["bm25_raw"] for d in filtered_list], default=1.0) or 1.0
+        bm_raws = [float(d["bm25_raw"] % 100.0) for d in filtered_list if d["bm25_rank"] is not None]
+        max_bm_mag = max(bm_raws, default=1.0) or 1.0
+        sem_vals = [float(cos_scores[i]) for i in range(len(filtered_list))] if len(cos_scores) else [1.0]
+        min_sem, max_sem = min(sem_vals), max(sem_vals)
+        sem_span = (max_sem - min_sem) if (max_sem - min_sem) > 1e-6 else 1.0
+
+        # Precompile token/expansion regexes & author surname hints ONCE per query (saves ~2,000 ms/query)
+        generic_concept_words = {
+            "deep", "learning", "neural", "network", "networks", "image", "images", "classification",
+            "detection", "prediction", "predicting", "large", "language", "model", "models", "modeling",
+            "training", "data", "method", "methods", "approach", "approaches", "framework", "using",
+            "used", "based", "analysis", "evaluation", "automated", "efficient", "clinical", "medical",
+            "multi", "modal", "novel", "scans", "studies", "techniques", "algorithm", "algorithms",
+        }
+        core_tokens = [t for t in (q_info.get("base_tokens") or tokens) if t not in generic_concept_words]
+        if not core_tokens:
+            core_tokens = list(tokens)
+        core_pat = [(t, re.compile(r"\b" + re.escape(t) + r"(?:s|es)?\b")) for t in core_tokens]
+        exp_pat = [(ex, re.compile(r"\b" + re.escape(ex) + r"\b")) for ex in expansions]
+        kw_pat = [(kw, re.compile(r"\b" + re.escape(kw.lower()) + r"\b")) for kw in (q_info["keywords"] + expansions)]
+        cap_author_hints = [w.lower() for w in re.findall(r"\b[A-Z][a-z]{2,}\b", query or "") if w.lower() not in STOP_WORDS and w.lower() not in generic_concept_words]
 
         scored_results: List[Dict[str, Any]] = []
         for idx, data in enumerate(filtered_list):
             paper = data["paper"]
             t_low = paper["title"].lower()
             a_low = paper["abstract"].lower()
+            auth_low = (paper.get("authors") or paper.get("first_author") or "").lower()
 
             real_sem = max(0.0, float(cos_scores[idx])) if len(cos_scores) > idx else 0.0
             b_rank = data["bm25_rank"] if data["bm25_rank"] is not None else 150
@@ -790,24 +1225,20 @@ class HybridRetrievalEngine:
 
             rrf_score = (1.0 / (rrf_k + b_rank)) + (1.0 / (rrf_k + s_rank))
             rrf_norm = rrf_score / max_rrf
-            bm25_norm = min(1.0, data["bm25_raw"] / max_bm25) if data["bm25_rank"] is not None else 0.0
+            # Within-tier BM25 magnitude + rank decay cleanly bounded in [0, 1]
+            bm25_mag_norm = min(1.0, (data["bm25_raw"] % 100.0) / max_bm_mag) if data["bm25_rank"] is not None else 0.0
+            bm25_norm = (1.0 / (1.0 + 0.12 * max(0, b_rank - 1))) if data["bm25_rank"] is not None else 0.0
+            sem_minmax = (real_sem - min_sem) / sem_span
 
-            # Lexical & expansion concept coverage with strict word boundaries
-            t_hits = sum(
-                1 for t in tokens if re.search(r"\b" + re.escape(t) + r"(?:s|es)?\b", t_low)
-            )
-            a_hits = sum(
-                1 for t in tokens if re.search(r"\b" + re.escape(t) + r"(?:s|es)?\b", a_low)
-            )
-            exp_title_hits = [
-                ex for ex in expansions if re.search(r"\b" + re.escape(ex) + r"\b", t_low)
-            ]
-            exp_abs_hits = [
-                ex for ex in expansions if re.search(r"\b" + re.escape(ex) + r"\b", a_low)
-            ]
+            # Lexical, expansion & author alignment using precompiled patterns
+            t_hits = sum(1 for _, rx in core_pat if rx.search(t_low))
+            a_hits = sum(1 for _, rx in core_pat if rx.search(a_low))
+            exp_title_hits = [ex for ex, rx in exp_pat if rx.search(t_low)]
+            exp_abs_hits = [ex for ex, rx in exp_pat if rx.search(a_low)]
+            author_hit = any(h in auth_low for h in cap_author_hints) if auth_low and cap_author_hints else False
 
-            c_title = t_hits / max(len(tokens), 1)
-            c_abs = a_hits / max(len(tokens), 1)
+            c_title = t_hits / max(len(core_tokens), 1)
+            c_abs = a_hits / max(len(core_tokens), 1)
             exact_title = q_clean in t_low
             exact_abs = q_clean in a_low
 
@@ -816,23 +1247,40 @@ class HybridRetrievalEngine:
                 (0.55 * c_title)
                 + (0.25 * c_abs)
                 + (0.30 if exact_title else (0.22 if exp_title_hits else 0.0))
+                + (0.25 if (author_hit and (c_title >= 0.25 or c_abs >= 0.25)) else 0.0)
                 + (0.15 if exact_abs else (0.10 if exp_abs_hits else 0.0)),
             )
 
-            # Calibrated hybrid relevance combining real cosine similarity, RRF, and concept alignment
-            relevance = (0.42 * real_sem) + (0.24 * rrf_norm) + (0.14 * bm25_norm) + (0.20 * concept_score)
-            if exact_title or (c_title >= 0.85 and len(tokens) >= 2):
-                relevance = max(relevance, 0.78 + 0.18 * real_sem)
-            elif exp_title_hits and (c_abs >= 0.45 or len(tokens) <= 3):
-                relevance = max(relevance, 0.72 + 0.16 * real_sem)
+            # Fusion alternatives (dev-calibrated CrossEncoder+BiEncoder blend vs pure RRF / norm_score / rank_fusion / bi-encoder calibrated)
+            in_both_sources = (data["bm25_rank"] is not None) and (data.get("sem_rank") is not None)
+            if ce_enabled and fusion_mode_eff in {"weighted_hybrid", "calibrated"}:
+                ce_term = ce_scores_map[idx] if idx in ce_scores_map else real_sem
+                relevance = (
+                    (0.25 * ce_term)
+                    + (0.40 * real_sem)
+                    + (0.20 * rrf_norm)
+                    + (0.12 * concept_score)
+                    + (0.03 if in_both_sources else 0.0)
+                )
+            elif fusion_mode_eff == "rrf":
+                relevance = rrf_norm
+            elif fusion_mode_eff == "norm_score":
+                relevance = (0.65 * sem_minmax) + (0.35 * bm25_mag_norm)
+            elif fusion_mode_eff == "rank_fusion":
+                relevance = (0.65 / (1.0 + 0.15 * (s_rank - 1))) + (0.35 / (1.0 + 0.15 * max(0, b_rank - 1)))
+            elif fusion_mode_eff == "calibrated":
+                relevance = (0.52 * real_sem) + (0.22 * rrf_norm) + (0.10 * bm25_norm) + (0.16 * concept_score) + (0.06 if in_both_sources else 0.0)
+            else:
+                relevance = (0.65 * real_sem) + (0.15 * rrf_norm) + (0.05 * bm25_norm) + (0.15 * concept_score)
+
+            # Preserve strict exact-title and strong author-title matches without letting noisy expansion hits override dense scores
+            if exact_title or (author_hit and c_title >= 0.50):
+                relevance = max(relevance, 0.85 + 0.12 * real_sem)
 
             if data.get("matched_passage"):
                 mp_low = data["matched_passage"].lower()
-                p_hits = sum(
-                    1 for t in tokens
-                    if re.search(r"\b" + re.escape(t) + r"(?:s|es)?\b", mp_low)
-                )
-                if (q_clean and q_clean in mp_low) or p_hits >= max(1, len(tokens) // 2):
+                p_hits = sum(1 for _, rx in core_pat if rx.search(mp_low))
+                if (q_clean and q_clean in mp_low) or p_hits >= max(1, len(core_tokens) // 2):
                     relevance = max(relevance, 0.78 + 0.14 * real_sem)
 
             relevance = round(min(0.99, max(0.0, relevance)), 4)
@@ -844,10 +1292,12 @@ class HybridRetrievalEngine:
             reasons: List[str] = []
             if exact_title:
                 reasons.append(f"Exact query topic in title ('{q_clean}')")
+            elif author_hit and c_title >= 0.25:
+                reasons.append("Author & title match")
             elif exp_title_hits:
                 reasons.append(f"Domain concept '{exp_title_hits[0]}' matched in title")
-            elif c_title >= 0.5 and tokens:
-                reasons.append(f"{t_hits}/{len(tokens)} query terms in title")
+            elif c_title >= 0.5 and core_tokens:
+                reasons.append(f"{t_hits}/{len(core_tokens)} query terms in title")
 
             if data.get("matched_passage"):
                 pg_lbl = f"Page {data['matched_page']}" if data.get("matched_page") else "Uploaded PDF"
@@ -862,10 +1312,8 @@ class HybridRetrievalEngine:
             elif not reasons:
                 reasons.append("Relevant keyword and topic alignment")
 
-            matched_kws = [
-                kw for kw in (q_info["keywords"] + exp_title_hits + exp_abs_hits)
-                if re.search(r"\b" + re.escape(kw.lower()) + r"\b", f"{t_low} {a_low} {(data.get('matched_passage') or '').lower()}")
-            ]
+            combined_text = f"{t_low} {a_low} {(data.get('matched_passage') or '').lower()}"
+            matched_kws = [kw for kw, rx in kw_pat if rx.search(combined_text)]
 
             item_dict: Dict[str, Any] = {
                 "paper": paper,
@@ -874,6 +1322,8 @@ class HybridRetrievalEngine:
                 "relevance_pct": int(round(relevance * 100)),
                 "semantic_score": round(real_sem, 4),
                 "bm25_rank": data["bm25_rank"],
+                "dense_rank": data.get("sem_rank"),
+                "provenance": data.get("provenance", "bm25"),
                 "rrf_score": round(rrf_score, 6),
                 "match_reason": " · ".join(reasons),
                 "matching_keywords": list(dict.fromkeys(matched_kws))[:6],
@@ -887,10 +1337,30 @@ class HybridRetrievalEngine:
         scored_results.sort(key=lambda x: (x["relevance_score"], x["rrf_score"]), reverse=True)
         deduped: List[Dict[str, Any]] = []
         internal_dups = 0
+        seen_cids: Set[str] = set()
+        seen_arx: Set[str] = set()
+        seen_dois: Set[str] = set()
+        seen_hashes: Set[str] = set()
         for item in scored_results:
-            if any(is_same_canonical_paper(item["paper"], kept["paper"]) for kept in deduped):
+            p = item["paper"]
+            cid = str(p.get("canonical_id") or p.get("clean_id") or p.get("id") or "").strip()
+            arx = strip_arxiv_version(clean_arxiv_id(cid)) if cid else ""
+            doi = normalize_doi(p.get("doi") or "")
+            dh = str(p.get("document_hash") or "").strip()
+            if (cid and cid in seen_cids) or (arx and arx in seen_arx) or (doi and doi in seen_dois) or (dh and dh in seen_hashes):
                 internal_dups += 1
                 continue
+            if any(is_same_canonical_paper(p, kept["paper"]) for kept in deduped):
+                internal_dups += 1
+                continue
+            if cid:
+                seen_cids.add(cid)
+            if arx:
+                seen_arx.add(arx)
+            if doi:
+                seen_dois.add(doi)
+            if dh:
+                seen_hashes.add(dh)
             deduped.append(item)
 
         top_candidates = deduped[:top_k]
@@ -918,9 +1388,11 @@ class HybridRetrievalEngine:
                 f"Did not pad the remaining {top_k - len(top_results)} slots with unrelated results."
             )
 
+        _t_fuse_ms = (_time.perf_counter() - _t_fuse0) * 1000.0
         payload = {
             "query": query,
             "cleaned_query": q_clean,
+            "expanded_terms": list(dict.fromkeys((q_info.get("acronym_extras") or []) + expansions)),
             "primary_topic": q_info["primary_topic"],
             "keywords": q_info["keywords"],
             "faiss_index_active": self.faiss_ready,
@@ -928,11 +1400,27 @@ class HybridRetrievalEngine:
             "total_relevant_found": len(top_results) if exclude_paper is not None else len(deduped),
             "returned_count": len(top_results),
             "duplicates_excluded": duplicates_excluded,
+            "candidate_stats": {
+                "bm25_count": len(bm25_hits),
+                "dense_count": len(sem_hits),
+                "combined_unique": len(candidates),
+                "overlap_count": overlap_count,
+            },
             "insufficient_warning": warning_msg,
             "results": top_results,
         }
+        _t_total_ms = (_time.perf_counter() - _t_hyb0) * 1000.0
+        _t_rerank_ms = (_time.perf_counter() - _t_rerank0) * 1000.0
+        self._last_stage_timings = {
+            "bm25_ms": round(_t_bm_ms, 2),
+            "dense_ms": round(_t_den_ms, 2),
+            "candidate_generation_ms": round(_t_cand_ms, 2),
+            "reranking_and_fusion_ms": round(_t_rerank_ms, 2),
+            "fusion_ms": round(_t_fuse_ms, 2),
+            "total_ms": round(_t_total_ms, 2),
+        }
         if cache_write_eligible:
-            if len(self._search_cache) >= 64:
+            if len(self._search_cache) >= 512:
                 self._search_cache.clear()
             self._search_cache[cache_key] = payload
         return dict(payload)
@@ -942,15 +1430,27 @@ class HybridRetrievalEngine:
         Pure Sentence-Transformer semantic reranking over BM25 FTS5 candidates (without RRF).
         Explicitly operates over BM25 candidate pools rather than full-corpus FAISS vectors.
         """
+        import time as _time
+        _t0 = _time.perf_counter()
         pool_size = self._pool_size(top_k)
+        _t_c0 = _time.perf_counter()
         bm25_hits = self.bm25_search(query, top_k=pool_size)
+        _cand_ms = (_time.perf_counter() - _t_c0) * 1000.0
         if not bm25_hits:
+            self._last_stage_timings = {
+                "candidate_generation_ms": round(_cand_ms, 2),
+                "reranking_ms": 0.0,
+                "total_ms": round((_time.perf_counter() - _t0) * 1000.0, 2),
+            }
             return []
+        _t_r0 = _time.perf_counter()
         doc_texts = [
-            f"{h['paper']['title']}. {(h['paper'].get('abstract') or '')[:170]}"
+            f"{h['paper']['title']}. {(h['paper'].get('abstract') or '')[:480]}"
             for h in bm25_hits
         ]
-        all_vecs = self.embedder.encode([query.strip()] + doc_texts, batch_size=64)
+        q_info = self.extractor.extract(query)
+        q_embed = q_info["cleaned_query"] or query.strip()
+        all_vecs = self.embedder.encode([q_embed] + doc_texts, batch_size=64)
         q_vec = all_vecs[0]
         doc_vecs = all_vecs[1:]
         cos_scores = np.dot(doc_vecs, q_vec)
@@ -959,7 +1459,7 @@ class HybridRetrievalEngine:
         seen: Set[str] = set()
         for idx in order:
             h = bm25_hits[int(idx)]
-            cid = h["paper"]["clean_id"]
+            cid = strip_arxiv_version(clean_arxiv_id(h["paper"]["clean_id"]))
             if cid in seen:
                 continue
             seen.add(cid)
@@ -970,6 +1470,12 @@ class HybridRetrievalEngine:
             })
             if len(reranked) >= top_k:
                 break
+        _rerank_ms = (_time.perf_counter() - _t_r0) * 1000.0
+        self._last_stage_timings = {
+            "candidate_generation_ms": round(_cand_ms, 2),
+            "reranking_ms": round(_rerank_ms, 2),
+            "total_ms": round((_time.perf_counter() - _t0) * 1000.0, 2),
+        }
         return reranked
 
 
