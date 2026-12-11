@@ -1070,7 +1070,7 @@ CRITICAL ACADEMIC RULES:
         return result
 
     def _summarize_papers_concurrently(
-        self, paper_ids: List[str], max_workers: int = 5
+        self, paper_ids: List[str], max_workers: Optional[int] = None
     ) -> Tuple[List[Dict[str, Any]], List[Dict[str, str]]]:
         """
         Independently summarizes papers with bounded concurrency while preserving exact input order
@@ -1078,8 +1078,10 @@ CRITICAL ACADEMIC RULES:
         """
         results_by_id: Dict[str, Dict[str, Any]] = {}
         failed_by_id: Dict[str, str] = {}
+        # Cap concurrency on Groq free-tier keys to prevent multi-paper burst TPM rate limits.
+        eff_workers = max_workers if max_workers is not None else (2 if ai_engine.is_groq_configured() else 4)
 
-        with ThreadPoolExecutor(max_workers=min(max_workers, max(1, len(paper_ids)))) as pool:
+        with ThreadPoolExecutor(max_workers=min(eff_workers, max(1, len(paper_ids)))) as pool:
             future_map = {pool.submit(self.summarize_paper, pid): pid for pid in paper_ids}
             for fut in as_completed(future_map):
                 pid = future_map[fut]
@@ -1171,7 +1173,7 @@ CRITICAL ACADEMIC RULES:
                     ),
                     system_instruction="You are ResearchX, correcting a literature review while preserving verified schema fields.",
                     temperature=0.05,
-                    max_output_tokens=2600 if ai_engine.is_groq_configured() else 4096,
+                    max_output_tokens=4096,
                 )
                 if isinstance(regen, dict) and _is_meaningful(regen.get("executive_summary")) and _is_meaningful(regen.get("introduction")):
                     # Merge omitted non-flagged keys from draft_clean so trailing schema sections
@@ -1375,7 +1377,8 @@ CRITICAL ACADEMIC RULES:
                  "No multi-database systematic screening protocol or external exclusion counts were recorded."
         )
 
-        digests_str = chr(10).join("---" + chr(10) + (d[:1050] if ai_engine.is_groq_configured() and len(study_digests) > 3 else d) for d in study_digests)
+        per_digest_cap = 950 if len(study_digests) > 4 else 1050
+        digests_str = chr(10).join("---" + chr(10) + (d[:per_digest_cap] if ai_engine.is_groq_configured() and len(study_digests) > 3 else d) for d in study_digests)
         prompt = f"""Write a rigorous, evidence-grounded {review_type} on '{query}' covering ONLY these {len(processed)} verified studies:
 
 {digests_str}
@@ -1390,7 +1393,7 @@ STRICT ACADEMIC SYNTHESIS RULES (MANDATORY):
 5. No Unverified Generalizations: Never assume shared transfer-learning backbones, pretraining sources, or optimizers across studies unless each individual paper explicitly confirms them. Distinguish original conference/journal publication years from later arXiv upload dates.
 6. Cross-Paper Synthesis & Evidence-Backed Gaps: Synthesize methodological evolution, dataset acquisition differences, accuracy-vs-efficiency trade-offs, and cite supporting Paper IDs for every research gap (explaining why unresolved, why it matters, and a realistic direction).
 
-Return ONLY a valid JSON object matching this exact schema (set null or [] when evidence across these studies is insufficient; NEVER invent external papers, screening numbers, or false cross-dataset rankings):
+Return ONLY a valid JSON object matching this exact schema (escape any internal double quotes or use single quotes; set null or [] when evidence across these studies is insufficient; NEVER invent external papers, screening numbers, or false cross-dataset rankings):
 {{
   "review_scope": "Short 1-2 sentence scope statement clearly specifying that this {review_type} analyzes {len(processed)} selected papers without inventing an unperformed multi-database systematic screening protocol.",
   "executive_summary": "Academic abstract/synthesis paragraph stating the exact verified study-type counts ({counts_summary}), overarching goal, methodological evolution, split-aware empirical contexts, and central limitations.",

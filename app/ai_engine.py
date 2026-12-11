@@ -1023,23 +1023,174 @@ class LLMProviderManager:
         )
 
     @staticmethod
-    def _extract_json_payload(raw_text: str) -> Dict[str, Any]:
-        """Strips optional `<think>` blocks or markdown fences and parses a single JSON object."""
+    def _sanitize_json_state_machine(text: str, close_truncated: bool = False) -> str:
+        """
+        Deterministically repairs common LLM JSON syntax errors:
+        - Escapes raw newlines/tabs/control chars inside JSON string literals.
+        - Escapes unescaped inner double quotes inside JSON string values using
+          key/value context and delimiter lookahead (including quotes before commas/colons).
+        - Optionally closes an open string literal and unclosed `{`/`[` delimiters on truncation.
+        """
+        out: List[str] = []
+        stack: List[str] = []
+        key_state: List[str] = []  # Tracks per-container phase: 'key' | 'val' | 'arr'
+        in_str = False
+        escaped = False
+        str_is_key = False
+        n = len(text)
+        i = 0
+
+        def _skip_ws(idx: int) -> int:
+            while idx < n and text[idx] in " \t\r\n":
+                idx += 1
+            return idx
+
+        while i < n:
+            ch = text[i]
+            if in_str:
+                if escaped:
+                    out.append(ch)
+                    escaped = False
+                elif ch == "\\":
+                    out.append(ch)
+                    escaped = True
+                elif ch == '"':
+                    j = _skip_ws(i + 1)
+                    nxt = text[j] if j < n else ""
+                    top_phase = key_state[-1] if key_state else "val"
+                    is_closing = False
+
+                    if str_is_key:
+                        is_closing = nxt == ":"
+                    elif nxt == "":
+                        is_closing = True
+                    elif nxt == "}":
+                        k = _skip_ws(j + 1)
+                        after_brace = text[k] if k < n else ""
+                        is_closing = (not stack or stack[-1] == "}") and after_brace in ("", ",", "}", "]")
+                    elif nxt == "]":
+                        k = _skip_ws(j + 1)
+                        after_brack = text[k] if k < n else ""
+                        is_closing = bool(stack and stack[-1] == "]") and after_brack in ("", ",", "}", "]")
+                    elif nxt == ",":
+                        k = _skip_ws(j + 1)
+                        after_comma = text[k] if k < n else ""
+                        if top_phase == "val":
+                            # Next property in an object must begin with `"key":` (or closing brace)
+                            if after_comma == "}":
+                                is_closing = True
+                            elif after_comma == '"':
+                                is_closing = bool(re.match(r'^"[^"\r\n]{1,100}"\s*:', text[k : min(n, k + 120)]))
+                        elif top_phase == "arr":
+                            if after_comma in ('"', "{", "[", "]") or text[k : k + 4] in ("true", "null") or text[k : k + 5] == "false" or (after_comma and (after_comma.isdigit() or after_comma == "-")):
+                                is_closing = True
+                    elif nxt == ":":
+                        # Only JSON keys precede `:`, never string values
+                        is_closing = False
+
+                    if is_closing:
+                        in_str = False
+                        str_is_key = False
+                        out.append(ch)
+                    else:
+                        out.append('\\"')
+                elif ch == "\n":
+                    out.append("\\n")
+                elif ch == "\r":
+                    out.append("\\r")
+                elif ch == "\t":
+                    out.append("\\t")
+                elif ord(ch) < 0x20:
+                    out.append(" ")
+                else:
+                    out.append(ch)
+            else:
+                if ch == '"':
+                    in_str = True
+                    str_is_key = bool(key_state and key_state[-1] == "key")
+                    out.append(ch)
+                elif ch == "{":
+                    stack.append("}")
+                    key_state.append("key")
+                    out.append(ch)
+                elif ch == "[":
+                    stack.append("]")
+                    key_state.append("arr")
+                    out.append(ch)
+                elif ch in ("}", "]"):
+                    if stack and stack[-1] == ch:
+                        stack.pop()
+                        key_state.pop()
+                    out.append(ch)
+                elif ch == ":":
+                    if key_state and key_state[-1] == "key":
+                        key_state[-1] = "val"
+                    out.append(ch)
+                elif ch == ",":
+                    if key_state and key_state[-1] == "val":
+                        key_state[-1] = "key"
+                    out.append(ch)
+                else:
+                    out.append(ch)
+            i += 1
+
+        res = "".join(out)
+        if close_truncated:
+            if in_str:
+                if res.endswith("\\"):
+                    res = res[:-1]
+                res += '"'
+            res = re.sub(r",\s*$", "", res.rstrip())
+            while stack:
+                res += stack.pop()
+        res = re.sub(r",\s*([}\]])", r"\1", res)
+        return res
+
+    @classmethod
+    def _extract_json_payload(cls, raw_text: str) -> Dict[str, Any]:
+        """Strips optional `<think>` blocks or markdown fences and parses/repairs a single JSON object."""
         cleaned = re.sub(r"<think>.*?</think>", "", raw_text or "", flags=re.DOTALL | re.IGNORECASE).strip()
         fence_match = re.match(r"^```(?:json)?\s*(.*?)\s*```$", cleaned, re.DOTALL | re.IGNORECASE)
         if fence_match:
             cleaned = fence_match.group(1).strip()
+        else:
+            # Strip incomplete leading/trailing markdown fences if truncated before closing ```
+            cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE).strip()
+            cleaned = re.sub(r"\s*```$", "", cleaned).strip()
 
-        if not cleaned.startswith("{"):
-            start = cleaned.find("{")
+        start = cleaned.find("{")
+        if start != -1:
             end = cleaned.rfind("}")
-            if start != -1 and end != -1 and end > start:
-                cleaned = cleaned[start : end + 1]
+            sliced = cleaned[start : end + 1] if end > start else cleaned[start:]
+        else:
+            sliced = cleaned
 
-        parsed = json.loads(cleaned)
-        if not isinstance(parsed, dict):
-            raise ValueError("Expected top-level JSON object.")
-        return parsed
+        candidates = [sliced]
+        candidates.append(cls._sanitize_json_state_machine(sliced, close_truncated=False))
+        if start != -1:
+            candidates.append(cls._sanitize_json_state_machine(cleaned[start:], close_truncated=True))
+
+        last_exc: Optional[Exception] = None
+        decoder = json.JSONDecoder()
+        for cand in candidates:
+            if not cand:
+                continue
+            try:
+                parsed = json.loads(cand)
+                if isinstance(parsed, dict):
+                    return parsed
+            except Exception as exc:
+                last_exc = exc
+            try:
+                parsed_obj, _ = decoder.raw_decode(cand)
+                if isinstance(parsed_obj, dict):
+                    return parsed_obj
+            except Exception as exc:
+                last_exc = exc
+
+        if last_exc:
+            raise last_exc
+        raise ValueError("Expected top-level JSON object.")
 
     def generate_json(
         self,
@@ -1096,10 +1247,11 @@ class LLMProviderManager:
                         prompt=repair_prompt,
                         system_instruction="You fix malformed JSON into strict valid JSON without altering facts.",
                         temperature=0.0,
-                        max_output_tokens=max_output_tokens,
+                        max_output_tokens=max(max_output_tokens, 4096),
                         response_mime_type="application/json",
                         thinking_level=thinking_level,
                         response_schema=response_schema,
+                        prefer_fast=prefer_fast,
                     )
                     total_retries += r_cnt2
                     try:
